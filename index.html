@@ -38677,8 +38677,6 @@ window.baroyamAsk=function(title,body,okText){
   /* 바로얌 로고(11-29 사용자 요청 · 라라스윗처럼 로고로 퀄리티) · 주황 원본을 흰색으로 쓸 때는 .wh(filter) */
   #bs .wh { filter:brightness(0) invert(1); }
   @keyframes bsPop { 0% { opacity:0; transform:translate3d(0,30px,0) scale(.6) rotate(-6deg); } 60% { opacity:1; transform:translate3d(0,-6px,0) scale(1.06) rotate(2deg); } 100% { opacity:1; transform:none; } }
-  @keyframes bsSpin { to { transform:rotate(360deg); } }
-  @keyframes bsWob { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(6deg); } }
 
   /* 1. 첫 화면 */
   #bs .hero { position:relative; text-align:center; padding:96px 0 40px; }
@@ -38694,16 +38692,6 @@ window.baroyamAsk=function(title,body,okText){
   #bs .float .p2 { right:0;  top:120px; --r:7deg;  width:46%; }
   #bs .float .p3 { left:14%; top:330px; --r:4deg;  width:44%; }
   #bs .float .p4 { right:6%; top:400px; --r:-6deg; width:38%; }
-  /* 사진 사이 도는 로고 스티커 · 글자 고리는 천천히 돌고 가운데 로고는 흔들림 */
-  #bs .float .stk { width:132px; height:132px; border-radius:50%; overflow:visible; box-shadow:0 14px 30px rgba(0,0,0,.2); background:#fff; z-index:3; }
-  #bs .float .s1 { left:40%; top:250px; --r:-10deg; }
-  #bs .float .s2 { left:4%; top:560px; --r:8deg; width:104px; height:104px; background:#2b2b2b; }
-  #bs .stk svg { position:absolute; inset:0; width:100%; height:100%; animation:bsSpin 16s linear infinite; }
-  #bs .stk text { font-size:11px; font-weight:800; fill:var(--o); }
-  #bs .s2 text { fill:#fff; font-size:12px; }
-  #bs .float .stk img { aspect-ratio:auto; object-fit:contain; height:auto; position:absolute; left:50%; top:50%; width:58%; margin:-11% 0 0 -29%; animation:bsWob 3.2s ease-in-out infinite; }
-  #bs .float .s2 img { width:56%; margin:-28% 0 0 -28%; }
-
   /* 1-2. 엇갈려 흐르는 로고 띠 */
   #bs .rib { position:relative; height:220px; overflow:hidden; margin:10px 0 0; }
   #bs .rib .band { position:absolute; left:-10%; right:-10%; top:50%; height:68px; display:flex; align-items:center; overflow:hidden; }
@@ -38781,7 +38769,6 @@ window.baroyamAsk=function(title,body,okText){
   @media (max-width:768px) {
     #bs .hero { padding:60px 0 20px; }
     #bs .hero .logo { width:160px; margin-bottom:26px; }
-    #bs .float .stk { width:100px; height:100px; } #bs .float .s1 { top:190px; left:38%; } #bs .float .s2 { width:82px; height:82px; top:400px; }
     #bs .rib { height:170px; } #bs .rib .band { height:54px; } #bs .rib .run img { height:23px; } #bs .rib .run b { font-size:17px; }
     #bs .story .wm { width:300px; right:-70px; }
     #bs .hero h1 { font-size:34px; }
@@ -38798,7 +38785,7 @@ window.baroyamAsk=function(title,body,okText){
   }
   @media (prefers-reduced-motion: reduce) {
     #bs .up { opacity:1; transform:none; transition:none; }
-    #bs .track, #bs .rib .run, #bs .stk svg, #bs .stk img { animation:none; }
+    #bs .track, #bs .rib .run { animation:none; }
     #bs .hero .logo, #bs .cta .logo { opacity:1; animation:none; }
   }
 </style>
@@ -38812,31 +38799,22 @@ window.baroyamAsk=function(title,body,okText){
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function br(s) { return e(s).replace(/\n/g, '<br>'); }
   function img(u) { return u ? '<img src="' + e(u) + '" alt="">' : ''; }
-  var h = D.hero || {}, f = D.fill || {}, n = D.nums || {}, b = D.brands || {}, s = D.story || {}, c = D.cta || {}, pr = D.promise || {};
+  var h = D.hero || {}, f = D.fill || {}, n = D.nums || {}, b = D.brands || {}, s = D.story || {}, c = D.cta || {};
   var SP = [0.18, 0.32, 0.1, 0.26], PC = ['p1', 'p2', 'p3', 'p4'];
   /* 바로얌 로고 · ERP(erp.baroyam.com) 저장소 logos/ 에 둔 주황 원본(흰색은 .wh) */
   var LG = 'https://erp.baroyam.com/logos/brand-baroyam.png', LE = 'https://erp.baroyam.com/logos/brand-baroyam-en.png';
   function logo(u, cls) { return '<img class="' + cls + '" src="' + u + '" alt="바로얌">'; }
-  var ring = function (id, t) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="' + id + '" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#' + id + '" textLength="232" lengthAdjust="spacing">' + t + '</textPath></text></svg>'; };
-  var rib = function (k) { var x = ''; for (var i = 0; i < 6; i++) x += (k === 1 ? logo(LE, '') + '<b>바로 맛있게</b><i>✦</i>' : logo(LE, 'wh') + '<b>데우기만 하면 한 끼</b><i>✦</i>'); return '<div class="run">' + x + x + '</div>'; };
+  var rib = function (k) { var x = ''; for (var i = 0; i < 6; i++) x += (k === 1 ? logo(LE, '') + '<b>간편하게 바로</b><i>✦</i>' : logo(LE, 'wh') + '<b>맛있게 얌</b><i>✦</i>'); return '<div class="run">' + x + x + '</div>'; };
   var out = '';
   out += '<section class="hero"><div class="col">' + logo(LG, 'logo wh up') +
     (h.eyebrow ? '<p class="eb up">' + e(h.eyebrow) + '</p>' : '') +
     '<h1 class="up">' + br(h.title) + '</h1>' +
     (h.sub ? '<p class="sub up">' + br(h.sub) + '</p>' : '') +
     '<div class="float">' + (h.imgs || []).slice(0, 4).map(function (u, i) { return u ? '<div class="p ' + PC[i] + '" data-speed="' + SP[i] + '">' + img(u) + '</div>' : ''; }).join('') +
-    '<div class="p stk s1" data-speed="0.24">' + ring('bsR1', 'BAROYAM · 바로 맛있게 · ') + logo(LG, '') + '</div>' +
-    '<div class="p stk s2" data-speed="0.14">' + ring('bsR2', 'EASY · TASTY · HEARTY · ') + logo(LE, 'wh') + '</div>' +
     '</div></div></section>';
   out += '<section class="rib" aria-hidden="true"><div class="band b2">' + rib(2) + '</div><div class="band b1">' + rib(1) + '</div></section>';
   if (f.text) out += '<section class="fill"><div class="col">' + (f.lead ? '<p class="t up">' + e(f.lead) + '</p>' : '') + '<p class="js-fill">' + e(f.text) + '</p></div></section>';
-  /* 고객과의 약속(11-29 사용자 요청) · 따로 칸 대신 카드 뒤에 이어 쌓는다 · 번호는 앞 카드에 이어서 */
-  var PEN = ['SAFE', 'PATENT', 'CLEAN', 'PROMISE', 'PROMISE'], cl = (D.cards || []).length;
-  var allCards = (D.cards || []).concat((pr.items || []).map(function (x, i) {
-    var no = cl + i + 1;
-    return { no: (no < 10 ? '0' : '') + no + ' ' + (x.en || PEN[i] || 'PROMISE'), title: x.k, img: x.img || ((D.cards || [])[i % Math.max(1, cl)] || {}).img, head: x.tag, body: x.d, promise: true };
-  }));
-  if (allCards.length) out += '<section class="stack"><div class="col">' + allCards.map(function (k, i) {
+  if ((D.cards || []).length) out += '<section class="stack"><div class="col">' + D.cards.map(function (k, i) {
     return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
       '<div class="pic">' + img(k.img) + '<div class="tx">' + (k.head ? '<b>' + br(k.head) + '</b>' : '') + br(k.body) + '</div></div></div>';
   }).join('') + '</div></section>';
@@ -38910,19 +38888,22 @@ window.baroyamAsk=function(title,body,okText){
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const KEY='shop_brand_page_v1', BUCKET='brand-files', DB=()=>window.BAROYAM_DB, PAGE='/brand-info.html';
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
+  /* rev 2(11-29 사용자 요청) · 첫 화면 "간편하게 바로, 맛있게 얌" · 문구를 짧게 · 고객과의 약속은 ③ 카드로 합침(따로 칸 없음) */
+  const DEF_REV=2;
   const DEF={
-    hero:{eyebrow:'BRAND STORY',title:'바쁜 하루에도,\n바로 맛있게.',sub:'데우기만 하면 완성되는 한 끼, 바로얌',
+    rev:2,
+    hero:{eyebrow:'BRAND STORY',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
       imgs:[IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg']},
-    fill:{lead:'간편식, 대충 먹는 음식 말고',text:'제대로 차려 먹기엔 힘들고 대충 때우기엔 아쉬운 순간. 바로얌은 그 순간을 위해 시작했어요. 에어프라이어 하나로, 먹고 나면 기분 좋아지는 한 끼. 그게 바로얌이 만드는 간편식이에요.'},
+    fill:{lead:'대충 때우는 간편식 말고',text:'차려 먹긴 힘들고 대충 먹긴 아쉬울 때. 에어프라이어 하나로 기분 좋아지는 한 끼를 만듭니다.'},
     cards:[
-      {no:'01 DELICIOUS',title:'0순위는, 맛있게',img:IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',head:'간편식이라 타협하지 않아요.',body:'치즈는 넉넉하게, 소스는 진하게. 한 번 먹어 본 분이 다시 찾는 맛을 만들어요.'},
-      {no:'02 EASY',title:'15분이면, 간편하게',img:IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',head:'꺼내서 넣으면 끝.',body:'설거지도 복잡한 조리도 없이 에어프라이어에서 따뜻한 한 끼가 돼요.'},
-      {no:'03 HEARTY',title:'한 끼를, 든든하게',img:IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',head:'아이 간식부터 어른 야식까지.',body:'가족이 각자 좋아하는 맛을 고르도록 골라담기로 준비했어요.'},
-      {no:'04 JOYFUL',title:'먹는 순간이, 즐겁게',img:IMG+'20261105/0d8093f6065de54e31b265ccdfe91074.jpg',head:'익숙한 메뉴에 새로운 재미를.',body:'소떡 위에 피자를, 돈카츠 안에 밥을. 먹는 순간이 즐거워지도록 고민해요.'}],
-    nums:{title:'바로얌은\n숫자로 말합니다.',lead:'고객의 식탁에 쌓인 선택의 기록.',items:[
-      {num:'4000',unit:'만+',k:'누적 판매 개수',d:'4천만 개가 넘는 바로얌 간편식이\n식탁에 올랐어요.'},
-      {num:'8',unit:'만+',k:'쇼핑몰 종합 리뷰',d:'직접 먹어 본 분들이 남긴\n솔직한 이야기들.'},
-      {num:'60',unit:'%',k:'재구매율',d:'맛있으면 설명이 필요 없어요.\n다시 찾는 분들이 말해 줘요.'}]},
+      {no:'01 DELICIOUS',title:'0순위는, 맛있게',img:IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',head:'간편식이라 타협하지 않아요.',body:'치즈는 넉넉하게, 소스는 진하게.'},
+      {no:'02 SAFE',title:'돌려도 안심인 포장',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',head:'PP 젖병 소재',body:'환경호르몬 걱정 없는 PP 재질만 써요.'},
+      {no:'03 PATENT',title:'뜯지 않고 바로, 찜팩',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg',head:'특허 제10-1391841호',body:'포장째 데워도 맛있게 익어요.'},
+      {no:'04 CLEAN',title:'좋은 재료, 깨끗한 공장',img:IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',head:'HACCP',body:'엄선한 재료로 HACCP 시설에서 만들어요.'}],
+    nums:{title:'숫자로 보는\n바로얌',lead:'',items:[
+      {num:'4000',unit:'만+',k:'누적 판매',d:'4천만 개 넘게 식탁에 올랐어요.'},
+      {num:'8',unit:'만+',k:'종합 리뷰',d:'직접 먹어 본 분들의 이야기.'},
+      {num:'60',unit:'%',k:'재구매율',d:'다시 찾는 분들이 말해 줘요.'}]},
     brands:{title:'바로얌의 간편식 브랜드',items:[
       {name:'오꾸밥',desc:'오븐에 꾸운 주먹밥',img:IMG+'20260922/e8329240a621ad8338ef49d14a0f0b47.png',link:'/product/search.html?keyword=오꾸밥'},
       {name:'홀떡피자',desc:'소떡 위에 올린 피자',img:IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',link:'/product/search.html?keyword=홀떡피자'},
@@ -38930,29 +38911,23 @@ window.baroyamAsk=function(title,body,okText){
       {name:'이응떡볶이',desc:'소스 품은 구멍 떡볶이',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',link:'/product/search.html?keyword=이응떡볶이'},
       {name:'파스타스',desc:'셰프도 반한 파스타',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg',link:'/product/search.html?keyword=파스타스'},
       {name:'방구석포차',desc:'집에서 즐기는 포차 안주',img:IMG+'20261105/0d8093f6065de54e31b265ccdfe91074.jpg',link:'/product/search.html?keyword=방구석포차'}]},
-    promise:{eyebrow:'OUR PROMISE',intro:'바로얌은 카페이노스(주)에서 만든 프리미엄 간편식 브랜드예요.\n모든 제품은 고객의 건강과 안전을 생각하며 만듭니다.',title:'고객과의 약속',items:[
-      {en:'SAFE',tag:'PP 젖병 소재',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',k:'전자레인지에 돌려도\n걱정 없는 포장',d:'환경호르몬(미세플라스틱) 검출 걱정 없는 PP 재질, 젖병에 쓰는 소재로만 포장해요.'},
-      {en:'PATENT',tag:'특허 제10-1391841호',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg',k:'뜯지 않고 그대로,\n맛있게 익는 찜팩',d:'포장을 뜯지 않아도 제품이 맛있게 조리되는 특허 찜팩 용기를 씁니다.'},
-      {en:'CLEAN',tag:'HACCP',img:IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',k:'좋은 재료,\n깨끗한 공장',d:'엄선한 좋은 재료로, 최고의 위생시설(HACCP)에서 만들어요.'}]},
-    story:{eyebrow:'OUR STORY',title:'"오늘 뭐 먹지?"에 대한\n바로얌의 대답',
-      paras:['퇴근하고 지친 저녁,\n아이 간식이 필요한 오후,\n출출한 밤.','누구나 쉽게 만들 수 있지만\n먹고 나면 기분이 좋아지는 한 끼.\n그 기준으로 메뉴 하나하나를 만들어 왔어요.'],
-      em:'바쁜 하루 끝에 가장 먼저 떠오르는\n간편식, 바로얌이에요.',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg'},
+    story:{eyebrow:'OUR STORY',title:'"오늘 뭐 먹지?"\n바로얌의 대답',
+      paras:['지친 저녁, 출출한 밤.\n쉽게 만들고 기분 좋게 먹는 한 끼.'],
+      em:'간편하게 바로, 맛있게 얌.',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg'},
     cta:{title:'지금 바로얌을 만나 보세요',b1:{t:'베스트 상품 보러가기',u:'/category/%EB%B2%A0%EC%8A%A4%ED%8A%B8/96/'},b2:{t:'쇼핑몰 홈으로',u:'/'}}
   };
   /* 칸 모양 · [경로, 이름, 종류(text|area|img|imgs4|paras)] · list = 여러 개 넣는 묶음 */
   const SECS=[
     {k:'hero',t:'① 첫 화면',h:'큰 제목과 스크롤하면 움직이는 사진 4장',f:[['eyebrow','머리글'],['title','큰 제목 (Enter 로 줄바꿈)','area'],['sub','부제','area'],['imgs','움직이는 사진 4장','imgs4']]},
     {k:'fill',t:'② 읽는 만큼 밝아지는 글',h:'스크롤하면 한 낱말씩 하얗게 켜짐',f:[['lead','작은 제목'],['text','본문','area']]},
-    {k:'cards',t:'③ 겹쳐 쌓이는 카드',h:'위에 멈춰 서며 다음 카드가 덮음',arr:true,max:6,name:'카드',
+    {k:'cards',t:'③ 겹쳐 쌓이는 카드 · 바로얌 약속',h:'맛·안심 포장·특허 찜팩·HACCP · 위에 멈춰 서며 다음 카드가 덮음',arr:true,max:6,name:'카드',
       f:[['no','번호줄 (예: 01 DELICIOUS)'],['title','제목','area'],['img','사진','img'],['head','사진 위 굵은 줄','area'],['body','사진 위 설명','area']],blank:{no:'',title:'',img:'',head:'',body:''}},
     {k:'nums',t:'④ 숫자',h:'화면에 들어오면 0부터 올라감',f:[['title','제목','area'],['lead','설명','area']],list:'items',max:5,name:'숫자',
       lf:[['num','숫자 (예: 4000 · 1.6)'],['unit','단위 (예: 만+ · %)'],['k','제목'],['d','설명','area']],blank:{num:'',unit:'',k:'',d:''}},
-    {k:'promise',t:'③-2 고객과의 약속 카드',h:'③ 카드 뒤에 이어 쌓임 · 번호는 저절로',f:[],list:'items',max:5,name:'약속',
-      lf:[['en','영문 이름 (예: SAFE)'],['k','제목','area'],['img','사진','img'],['tag','사진 위 굵은 줄 (예: HACCP)'],['d','사진 위 설명','area']],blank:{en:'',tag:'',img:'',k:'',d:''}},
-    {k:'brands',t:'⑥ 흘러가는 브랜드 줄',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
+    {k:'brands',t:'⑤ 흘러가는 브랜드 줄',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
       lf:[['name','이름'],['desc','한 줄 설명'],['img','사진','img'],['link','누르면 갈 주소']],blank:{name:'',desc:'',img:'',link:''}},
-    {k:'story',t:'⑦ 이야기',h:'한 문단씩 떠오름',f:[['eyebrow','머리글'],['title','제목','area'],['paras','문단 (빈 줄로 문단을 나눔)','paras'],['em','강조 문단 (주황)','area'],['img','사진','img']]},
-    {k:'cta',t:'⑧ 버튼',h:'맨 아래',f:[['title','제목'],['b1.t','버튼 1 글'],['b1.u','버튼 1 주소'],['b2.t','버튼 2 글'],['b2.u','버튼 2 주소']]}
+    {k:'story',t:'⑥ 이야기',h:'한 문단씩 떠오름',f:[['eyebrow','머리글'],['title','제목','area'],['paras','문단 (빈 줄로 문단을 나눔)','paras'],['em','강조 문단 (주황)','area'],['img','사진','img']]},
+    {k:'cta',t:'⑦ 버튼',h:'맨 아래',f:[['title','제목'],['b1.t','버튼 1 글'],['b1.u','버튼 1 주소'],['b2.t','버튼 2 글'],['b2.u','버튼 2 주소']]}
   ];
   let D=null, pub=null, loaded=false, dirty=false, saving=false, saveT=null, pvT=null, upPath='', busy=false;
   const urls={};
@@ -39004,8 +38979,17 @@ window.baroyamAsk=function(title,body,okText){
     const db=DB(); if(!db||!db.loadSetting) return false;
     let v=null; try{ v=await db.loadSetting(KEY,true); }catch(e){ return false; }
     if(dirty||saving) return true;
-    D=(v&&v.data)?v.data:clone(DEF); Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
-    paint(); preview(); return true;
+    D=(v&&v.data)?v.data:clone(DEF); let moved=false;
+    if((D.rev||0)<DEF_REV){   /* 11-29 새 문구·약속 카드로 · 직접 올린 첫 화면 사진·브랜드 줄·이야기 사진은 그대로 둔다 */
+      const old=D, n=clone(DEF);
+      if(old.hero&&Array.isArray(old.hero.imgs)&&old.hero.imgs.some(Boolean)) n.hero.imgs=old.hero.imgs;
+      if(old.brands&&(old.brands.items||[]).length) n.brands=old.brands;
+      if(old.story&&old.story.img) n.story.img=old.story.img;
+      if(old.cta) n.cta=old.cta;
+      D=n; moved=true;
+    }
+    Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
+    paint(); preview(); if(moved&&can()) touch(); return true;
   }
   function touch(){ dirty=true; paintSave(); clearTimeout(saveT); saveT=setTimeout(flush,800); queuePv(); }
   async function flush(){
