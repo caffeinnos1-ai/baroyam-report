@@ -6708,7 +6708,6 @@ window.BAROYAM_FONT=(function(){
   }
   /* 쇼핑몰관리 · 판매처 칩 → 거르기 줄 → 상품(펼치면 옵션) 표 → 아래 붙는 반영 줄 */
   .sh-pane[hidden]{display:none}
-  #shopTabs [data-shop="link"]{margin-left:auto}   /* 연동 설정은 단추 줄 오른쪽 끝(11-20 사용자 요청) */
   .sh-chans{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
   .sh-chan{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;
     border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:13.5px;font-weight:500;color:var(--body);transition:border-color .15s,background .15s}
@@ -6916,6 +6915,27 @@ window.BAROYAM_FONT=(function(){
   .sh-lc-need span{display:block;margin-bottom:3px;font-size:11.5px;font-weight:600;color:var(--mute)}
   .sh-lc-foot{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}
   .sh-lc-foot .sh-st{cursor:default}
+  /* 관리자 설정 › 연동설정(11-29) · 판매처를 한 줄씩(위: 로고·이름·상태·단추 / 아래: 준비물·연결 정보) */
+  .lk .sh-link-note{margin:0}
+  .lk-h{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+  .lk-h strong{font-size:14.5px;font-weight:600;color:var(--ink)}
+  .lk-h .sh-link-cnt{font-size:12.5px;font-weight:400;color:var(--mute)}
+  .lk .sh-links{grid-template-columns:1fr;gap:8px}
+  .lk .sh-lc{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top foot" "need need";gap:8px 14px;padding:11px 14px;border-radius:12px}
+  .lk .sh-lc:hover{box-shadow:none}
+  .lk .sh-lc-top{grid-area:top;gap:10px}
+  .lk .sh-lc-top img{width:34px;height:34px;border-radius:10px}
+  .lk .sh-lc-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+  .lk .sh-lc-nm strong{display:inline;font-size:14.5px}
+  .lk .sh-lc-nm em{font-size:12px}
+  .lk .sh-lc-tag{font-size:11px;padding:2px 8px}
+  .lk .sh-lc-need{grid-area:need;margin:-4px 0 0 44px;padding:0;background:none;font-size:12.5px;line-height:1.5;color:var(--mute);word-break:break-all}
+  .lk .sh-lc-need span{display:inline;margin:0 6px 0 0;color:var(--body)}
+  .lk .sh-lc-foot{grid-area:foot;flex-wrap:nowrap;white-space:nowrap}
+  .lk .sh-lc-foot .pf-grow{display:none}
+  .lk .lk-tl{margin-top:0;padding:14px 16px;border-radius:12px}
+  .lk .lk-tl .sh-tl-rows{margin-top:10px}
+  @media (max-width:760px){ .lk .sh-lc-need{margin-left:0} .lk .sh-lc{grid-template-columns:1fr;grid-template-areas:"top" "need" "foot"} .lk .sh-lc-foot{flex-wrap:wrap;white-space:normal} }
   @media (max-width:1240px){ .sh-dock{left:24px;transform:none;width:calc(100vw - 150px)} }
   .sh-pane[data-shop-pane="stock"]{padding-bottom:70px}
   @media (max-width:760px){ .sh-search{width:100%} .sh-opt td.nm{padding-left:40px} }
@@ -10145,6 +10165,10 @@ window.BAROYAM_FONT=(function(){
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.1 5.6.8-4.05 3.95.96 5.6L12 16.4l-5.01 2.65.96-5.6L3.9 9.5l5.6-.8Z"/></svg>
               <span>브랜드전략실설정</span>
             </button>
+            <button class="mini-sb-item" type="button" data-settings-view="link" id="lkSettingsTab" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
+              <span>연동설정</span>
+            </button>
             <button class="mini-sb-item" type="button" data-settings-view="kimbiseo" id="kbSettingsTab">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="6" height="5" rx="1.4"/><rect x="14.5" y="15" width="6" height="5" rx="1.4"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2h9V15"/></svg>
               <span>워크플로우</span>
@@ -10239,6 +10263,26 @@ window.BAROYAM_FONT=(function(){
                 <div class="mg-list" id="bsLabelEditor"></div>
               </div>
             </section>
+            <!-- 연동설정(11-29 사용자 요청 · 쇼핑몰통합관리 › 연동 설정에서 옮김) · 판매처 연결 상태·카페24 다시 승인 · 톡상담 배너 링크 ·
+                 팀장과 권한설정 › "쇼핑몰통합관리 연동 설정"(editAccess shop) 받은 회원만 탭이 보인다 · 그리는 코드는 쇼핑몰통합관리 스크립트(paintLink) -->
+            <section class="settings-view" data-settings-panel="link" hidden>
+              <div class="mg-manager lk">
+                <p class="mg-hint">판매처마다 ERP 와 연결된 상태예요. 연결 순서대로 하나씩 붙이고, 키는 서버(VPS)에만 두고 화면에는 남기지 않습니다.<br>카페24 권한을 바꿨으면(개발자센터 앱 권한) <b>다시 승인</b>을 눌러 새 권한을 받아 주세요.</p>
+                <div class="sh-note sh-link-note" id="shLinkNote" hidden></div>
+                <div class="lk-h"><strong>판매처 연결</strong><span class="sh-link-cnt" id="shLinkCnt"></span></div>
+                <div class="sh-links lk-list" id="shLink"></div>
+                <div class="lk-h"><strong>톡상담 배너 링크</strong></div>
+                <section class="sh-tl lk-tl">
+                  <div class="sh-tl-h"><span>쇼핑몰통합관리 › CS 현황 아래 두 배너를 누르면 열리는 주소예요 · 채팅 목록 주소를 넣으면 바로 그 화면이 열려요</span></div>
+                  <div class="sh-tl-rows">
+                    <label class="sh-tl-row"><img src="logos/kakao.png" alt=""><span class="nm">카카오톡 상담</span><input class="ui-field" id="tlKakao" type="url" placeholder="https://center-pf.kakao.com/…/chats" autocomplete="off"></label>
+                    <label class="sh-tl-row"><img src="logos/naver.png" alt=""><span class="nm">네이버 톡톡 상담</span><input class="ui-field" id="tlNaver" type="url" placeholder="https://partner.talk.naver.com/…" autocomplete="off"></label>
+                  </div>
+                  <div class="sh-tl-ft"><span class="sh-tl-at" id="tlAt"></span><span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" id="tlReset">기본 주소로</button><button type="button" class="ui-btn sm primary" id="tlSave">링크 저장</button></div>
+                </section>
+              </div>
+            </section>
+
             <section class="settings-view" data-settings-panel="kimbiseo" hidden>
               <div class="wf-manager">
                 <p class="mg-hint">자동으로 도는 일을 모두 모아 둡니다. 슬랙 알림·대화 봇(<b>김비서</b> · 바로얌AI 봇)과 이지어드민·카페24 수집은 <b>VPS 서버</b>(카페24)에서 24시간 돌고, 구글트렌드·네이버데이터랩 수집은 <b>GitHub Actions</b>에서 돕니다. 실행할 때마다 정상·실패가 기록돼요. 이름에 마우스를 올리면 하는 일이 보여요.</p>
@@ -13266,7 +13310,6 @@ window.BAROYAM_FONT=(function(){
           <button type="button" class="hero-view-tab active" role="tab" data-shop="cs" data-sub="판매처마다 취소·반품·교환 요청과 답변 안 한 문의를 한 표로 봅니다.">CS 현황</button>
           <button type="button" class="hero-view-tab" role="tab" data-shop="stock" data-sub="판매처마다 상품의 옵션 설정된 재고·판매가·판매상태를 한 화면에서 보고 고칩니다.">상품·옵션 재고</button>
           <button type="button" class="hero-view-tab" role="tab" data-shop="register" data-sub="상품을 한 번 작성해 판매처에 등록하고, 상세페이지는 체크한 판매처에 한 번에 바꿉니다.">상품 관리</button>
-          <button type="button" class="hero-view-tab" role="tab" data-shop="link" data-sub="판매처마다 연결 상태와 마지막 수집 시각을 봅니다.">연동 설정</button>
         </div>
         <section class="section" style="padding-top:0">
           <div class="plan-hero sh-hero">
@@ -13334,20 +13377,6 @@ window.BAROYAM_FONT=(function(){
             </div>
             <div class="sh-note" id="rgNote" hidden></div>
             <input type="file" id="rgFile" accept="image/*" multiple hidden>
-          </div>
-          <div class="sh-pane" data-shop-pane="link" hidden>
-            <div class="sh-note sh-link-note" id="shLinkNote" hidden></div>
-            <!-- 톡상담 배너 링크 · CS 현황 표 아래 두 배너가 여는 주소 · app_settings 의 shop_talk_links_v1 = {kakao,naver,at,by} (saveMerged) -->
-            <section class="sh-tl">
-              <div class="sh-tl-h"><strong>톡상담 배너 링크</strong><span>CS 현황 아래 두 배너를 누르면 열리는 주소입니다 · 채팅 목록 주소를 넣으면 바로 그 화면이 열려요</span></div>
-              <div class="sh-tl-rows">
-                <label class="sh-tl-row"><img src="logos/kakao.png" alt=""><span class="nm">카카오톡 상담</span><input class="ui-field" id="tlKakao" type="url" placeholder="https://center-pf.kakao.com/…/chats" autocomplete="off"></label>
-                <label class="sh-tl-row"><img src="logos/naver.png" alt=""><span class="nm">네이버 톡톡 상담</span><input class="ui-field" id="tlNaver" type="url" placeholder="https://partner.talk.naver.com/…" autocomplete="off"></label>
-              </div>
-              <div class="sh-tl-ft"><span class="sh-tl-at" id="tlAt"></span><span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" id="tlReset">기본 주소로</button><button type="button" class="ui-btn sm primary" id="tlSave">링크 저장</button></div>
-            </section>
-            <div class="sh-link-head"><span class="sh-link-cnt" id="shLinkCnt"></span><span class="pf-grow"></span><span class="sh-link-tip">연결 순서대로 하나씩 붙입니다 · 키는 서버(VPS)에만 두고 화면에는 남기지 않습니다</span></div>
-            <div class="sh-links" id="shLink"></div>
           </div>
         </section>
       </div><!-- /view-shop -->
@@ -37639,8 +37668,9 @@ window.baroyamAsk=function(title,body,okText){
     const q=new URLSearchParams(location.search);
     if(q.get('state')!=='baroyam-shop') return;
     const code=q.get('code'), err=q.get('error');
-    history.replaceState(history.state,'',location.pathname+'#shop');
-    const go=()=>{ const sb=document.querySelector('.sidebar .sb-item[data-view="shop"]'); if(sb) sb.click(); const t=document.querySelector('#shopTabs [data-shop="link"]'); if(t) t.click(); };
+    history.replaceState(history.state,'',location.pathname+location.hash);
+    /* 관리자 설정 › 연동설정을 열어 진행을 보여 준다(11-29 옮김) */
+    const go=()=>{ const AM=window.baroyamAdminMode; if(AM&&AM.openSettings) AM.openSettings(); const t=$('lkSettingsTab'); if(t){ t.hidden=false; t.click(); } };
     go();
     if(!code){ note('카페24 승인을 하지 않았어요'+(err?' · '+(q.get('error_description')||err):''),'bad','shLinkNote'); return; }
     note('카페24 승인 코드를 서버로 넘기는 중… (로그인을 기다림)','run','shLinkNote');
@@ -37745,11 +37775,12 @@ window.baroyamAsk=function(title,body,okText){
     $('shLink').addEventListener('click',e=>{ const b=e.target.closest('[data-link]'); if(b) connect(b.dataset.link); });
     /* 연동 설정은 팀장과 권한설정 › 수정 권한 "쇼핑몰통합관리 연동 설정"(editAccess 영역 shop)을 받은 회원만 · 화면에서만 막음 */
     const canLink=()=>{ try{ return !!(window.BAROYAM_EDIT_ACCESS&&window.BAROYAM_EDIT_ACCESS.can('shop')); }catch(e){ return false; } };
-    const linkTab=document.querySelector('#shopTabs [data-shop="link"]');
+    /* 관리자 설정 › 연동설정 탭(11-29 옮김) · 권한이 없으면 숨기고, 열려 있었으면 회원설정으로 */
+    const linkTab=$('lkSettingsTab');
     const applyPerm=()=>{
       const ok=canLink(); if(linkTab.hidden===!ok) return;
       linkTab.hidden=!ok;
-      if(!ok&&linkTab.classList.contains('active')){ const t=document.querySelector('#shopTabs [data-shop="cs"]'); if(t) t.click(); }
+      if(!ok&&linkTab.classList.contains('active')){ const t=document.querySelector('.mini-sb-item[data-settings-view="members"]'); if(t) t.click(); }
     };
     applyPerm();
     ['baroyam:editaccess','baroyam:profiles'].forEach(ev=>document.addEventListener(ev,applyPerm));
@@ -37761,7 +37792,9 @@ window.baroyamAsk=function(title,body,okText){
       if(document.activeElement!==$('tlNaver')) $('tlNaver').value=v.naver||TLD.naver;
       $('tlAt').textContent=v.at?'마지막 저장 '+hm(v.at)+(v.by?' · '+v.by:''):'아직 기본 주소(관리자센터 첫 화면)';
     };
-    linkTab.addEventListener('click',()=>{ fillTL(); if(window.baroyamTalkLinks&&window.baroyamTalkLinks.load) window.baroyamTalkLinks.load().then(fillTL); });
+    /* 탭을 열 때마다 연결 상태만 새로 읽는다(상품 목록 loadCafe24 는 고친 재고를 지우므로 부르지 않음) */
+    const refreshLink=async()=>{ const [st,s11]=await Promise.all([readJson('shop/cafe24/status.json'),readJson('shop/st11/cs.json')]); if(st) STATUS=st; if(s11) ST11=s11; paintLink(); };
+    linkTab.addEventListener('click',()=>{ paintLink(); refreshLink(); fillTL(); if(window.baroyamTalkLinks&&window.baroyamTalkLinks.load) window.baroyamTalkLinks.load().then(fillTL); });
     $('tlReset').addEventListener('click',()=>{ $('tlKakao').value=TLD.kakao; $('tlNaver').value=TLD.naver; });
     $('tlSave').addEventListener('click',async()=>{
       if(!canLink()){ note('연동 설정 권한이 없습니다','bad','shLinkNote'); return; }
@@ -39078,4 +39111,3 @@ window.baroyamAsk=function(title,body,okText){
 </script>
 </body>
 </html>
-
