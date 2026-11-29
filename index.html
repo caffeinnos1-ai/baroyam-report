@@ -38889,10 +38889,10 @@ window.baroyamAsk=function(title,body,okText){
   const KEY='shop_brand_page_v1', BUCKET='brand-files', DB=()=>window.BAROYAM_DB, PAGE='/brand-info.html';
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
   /* rev 2(11-29 사용자 요청) · 첫 화면 "간편하게 바로, 맛있게 얌" · 문구를 짧게 · 고객과의 약속은 ③ 카드로 합침(따로 칸 없음) */
-  const DEF_REV=2;
+  const DEF_REV=3;   /* 3 = 첫 화면 머리글 BRAND STORY 뺌(11-29) */
   const DEF={
-    rev:2,
-    hero:{eyebrow:'BRAND STORY',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
+    rev:3,
+    hero:{eyebrow:'',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
       imgs:[IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg']},
     fill:{lead:'대충 때우는 간편식 말고',text:'차려 먹긴 힘들고 대충 먹긴 아쉬울 때. 에어프라이어 하나로 기분 좋아지는 한 끼를 만듭니다.'},
     cards:[
@@ -38980,7 +38980,7 @@ window.baroyamAsk=function(title,body,okText){
     let v=null; try{ v=await db.loadSetting(KEY,true); }catch(e){ return false; }
     if(dirty||saving) return true;
     D=(v&&v.data)?v.data:clone(DEF); let moved=false;
-    if((D.rev||0)<DEF_REV){   /* 11-29 새 문구·약속 카드로 · 직접 올린 첫 화면 사진·브랜드 줄·이야기 사진은 그대로 둔다 */
+    if((D.rev||0)<2){   /* 11-29 새 문구·약속 카드로 · 직접 올린 첫 화면 사진·브랜드 줄·이야기 사진은 그대로 둔다 */
       const old=D, n=clone(DEF);
       if(old.hero&&Array.isArray(old.hero.imgs)&&old.hero.imgs.some(Boolean)) n.hero.imgs=old.hero.imgs;
       if(old.brands&&(old.brands.items||[]).length) n.brands=old.brands;
@@ -38988,6 +38988,7 @@ window.baroyamAsk=function(title,body,okText){
       if(old.cta) n.cta=old.cta;
       D=n; moved=true;
     }
+    if((D.rev||0)<3){ if(D.hero&&D.hero.eyebrow==='BRAND STORY') D.hero.eyebrow=''; D.rev=3; moved=true; }   /* 머리글 BRAND STORY 뺌(사용자 요청) */
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(moved&&can()) touch(); return true;
   }
