@@ -38671,8 +38671,16 @@ window.baroyamAsk=function(title,body,okText){
   #bs .up { opacity:0; transform:translate3d(0,60px,0); transition:opacity .9s cubic-bezier(.25,1,.5,1), transform .9s cubic-bezier(.25,1,.5,1); }
   #bs .up.on { opacity:1; transform:none; }
 
+  /* 바로얌 로고(11-29 사용자 요청 · 라라스윗처럼 로고로 퀄리티) · 주황 원본을 흰색으로 쓸 때는 .wh(filter) */
+  #bs .wh { filter:brightness(0) invert(1); }
+  @keyframes bsPop { 0% { opacity:0; transform:translate3d(0,30px,0) scale(.6) rotate(-6deg); } 60% { opacity:1; transform:translate3d(0,-6px,0) scale(1.06) rotate(2deg); } 100% { opacity:1; transform:none; } }
+  @keyframes bsSpin { to { transform:rotate(360deg); } }
+  @keyframes bsWob { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(6deg); } }
+
   /* 1. 첫 화면 */
-  #bs .hero { position:relative; text-align:center; padding:110px 0 40px; }
+  #bs .hero { position:relative; text-align:center; padding:96px 0 40px; }
+  #bs .hero .logo { width:210px; margin:0 auto 34px; opacity:0; }
+  #bs .hero .logo.on { animation:bsPop 1s cubic-bezier(.3,1.4,.5,1) both; }
   #bs .hero .eb { font-size:14px; letter-spacing:.25em; opacity:.85; margin:0 0 18px; }
   #bs .hero h1 { font-size:46px; line-height:1.28; font-weight:800; margin:0; color:#fff; }
   #bs .hero .sub { font-size:17px; opacity:.9; margin:18px 0 0; }
@@ -38683,6 +38691,27 @@ window.baroyamAsk=function(title,body,okText){
   #bs .float .p2 { right:0;  top:120px; --r:7deg;  width:46%; }
   #bs .float .p3 { left:14%; top:330px; --r:4deg;  width:44%; }
   #bs .float .p4 { right:6%; top:400px; --r:-6deg; width:38%; }
+  /* 사진 사이 도는 로고 스티커 · 글자 고리는 천천히 돌고 가운데 로고는 흔들림 */
+  #bs .float .stk { width:132px; height:132px; border-radius:50%; overflow:visible; box-shadow:0 14px 30px rgba(0,0,0,.2); background:#fff; z-index:3; }
+  #bs .float .s1 { left:40%; top:250px; --r:-10deg; }
+  #bs .float .s2 { left:4%; top:560px; --r:8deg; width:104px; height:104px; background:#2b2b2b; }
+  #bs .stk svg { position:absolute; inset:0; width:100%; height:100%; animation:bsSpin 16s linear infinite; }
+  #bs .stk text { font-size:11px; font-weight:800; fill:var(--o); }
+  #bs .s2 text { fill:#fff; font-size:12px; }
+  #bs .float .stk img { aspect-ratio:auto; object-fit:contain; height:auto; position:absolute; left:50%; top:50%; width:58%; margin:-11% 0 0 -29%; animation:bsWob 3.2s ease-in-out infinite; }
+  #bs .float .s2 img { width:56%; margin:-28% 0 0 -28%; }
+
+  /* 1-2. 엇갈려 흐르는 로고 띠 */
+  #bs .rib { position:relative; height:220px; overflow:hidden; margin:10px 0 0; }
+  #bs .rib .band { position:absolute; left:-10%; right:-10%; top:50%; height:68px; display:flex; align-items:center; overflow:hidden; }
+  #bs .rib .b1 { background:#fff; transform:translateY(-50%) rotate(-5deg); z-index:2; box-shadow:0 10px 30px rgba(0,0,0,.12); }
+  #bs .rib .b2 { background:#2b2b2b; transform:translateY(-50%) rotate(4deg); }
+  #bs .rib .run { display:flex; align-items:center; gap:34px; width:max-content; padding-right:34px; animation:bsFlow 26s linear infinite; }
+  #bs .rib .b2 .run { animation-direction:reverse; animation-duration:30s; }
+  #bs .rib .run img { height:30px; width:auto; flex:none; }
+  #bs .rib .run b { font-size:22px; font-weight:800; white-space:nowrap; color:var(--o); }
+  #bs .rib .b2 .run b { color:#fff; }
+  #bs .rib .run i { font-style:normal; font-size:20px; color:var(--o); }
 
   /* 2. 읽는 만큼 밝아지는 글 */
   #bs .fill { padding:80px 0 120px; }
@@ -38705,6 +38734,7 @@ window.baroyamAsk=function(title,body,okText){
 
   /* 4. 숫자 */
   #bs .nums { padding:120px 0 100px; }
+  #bs .nums .mk { width:120px; margin:0 0 22px; }
   #bs .nums h2 { font-size:40px; line-height:1.25; font-weight:800; margin:0 0 14px; color:#fff; }
   #bs .nums .lead { font-size:17px; opacity:.85; margin:0 0 40px; }
   #bs .nums ul { list-style:none; margin:0; padding:0; border-top:1px solid rgba(255,255,255,.45); }
@@ -38726,7 +38756,9 @@ window.baroyamAsk=function(title,body,okText){
   @keyframes bsFlow { to { transform:translateX(-50%); } }
 
   /* 6. 이야기 */
-  #bs .story { background:#fff3ea; color:var(--ink); padding:120px 0 0; }
+  #bs .story { position:relative; overflow:hidden; background:#fff3ea; color:var(--ink); padding:120px 0 0; }
+  #bs .story .wm { position:absolute; right:-60px; top:40px; width:440px; max-width:none; opacity:.07; transform:rotate(-12deg); pointer-events:none; }
+  #bs .story .col { position:relative; }
   #bs .story .eb { font-size:14px; letter-spacing:.2em; color:var(--o); font-weight:700; margin:0 0 16px; }
   #bs .story h2 { font-size:34px; line-height:1.35; font-weight:800; margin:0 0 40px; color:var(--ink); }
   #bs .story p { font-size:19px; line-height:1.75; font-weight:600; margin:0 0 34px; color:#444; }
@@ -38736,12 +38768,19 @@ window.baroyamAsk=function(title,body,okText){
 
   /* 7. 버튼 */
   #bs .cta { background:#fff; color:var(--ink); text-align:center; padding:90px 0 110px; }
+  #bs .cta .logo { width:170px; margin:0 auto 26px; opacity:0; }
+  #bs .cta .logo.on { animation:bsPop 1s cubic-bezier(.3,1.4,.5,1) both; }
   #bs .cta h2 { font-size:30px; font-weight:800; margin:0 0 28px; color:var(--ink); }
+  #bs .cta .sign { width:92px; margin:34px auto 0; opacity:.35; }
   #bs .cta a { display:block; max-width:360px; margin:0 auto 12px; padding:19px; border-radius:999px; font-size:17px; font-weight:700; text-decoration:none; background:var(--o); color:#fff; }
   #bs .cta a.line { background:#fff; color:var(--o); border:1.5px solid var(--o); }
 
   @media (max-width:768px) {
-    #bs .hero { padding:70px 0 20px; }
+    #bs .hero { padding:60px 0 20px; }
+    #bs .hero .logo { width:160px; margin-bottom:26px; }
+    #bs .float .stk { width:100px; height:100px; } #bs .float .s1 { top:190px; left:38%; } #bs .float .s2 { width:82px; height:82px; top:400px; }
+    #bs .rib { height:170px; } #bs .rib .band { height:54px; } #bs .rib .run img { height:23px; } #bs .rib .run b { font-size:17px; }
+    #bs .story .wm { width:300px; right:-70px; }
     #bs .hero h1 { font-size:34px; }
     #bs .float { height:470px; }
     #bs .float .p2 { top:90px; } #bs .float .p3 { top:250px; } #bs .float .p4 { top:300px; }
@@ -38756,7 +38795,8 @@ window.baroyamAsk=function(title,body,okText){
   }
   @media (prefers-reduced-motion: reduce) {
     #bs .up { opacity:1; transform:none; transition:none; }
-    #bs .track { animation:none; }
+    #bs .track, #bs .rib .run, #bs .stk svg, #bs .stk img { animation:none; }
+    #bs .hero .logo, #bs .cta .logo { opacity:1; animation:none; }
   }
 </style>
 <div id="bs"></div>
@@ -38771,18 +38811,27 @@ window.baroyamAsk=function(title,body,okText){
   function img(u) { return u ? '<img src="' + e(u) + '" alt="">' : ''; }
   var h = D.hero || {}, f = D.fill || {}, n = D.nums || {}, b = D.brands || {}, s = D.story || {}, c = D.cta || {};
   var SP = [0.18, 0.32, 0.1, 0.26], PC = ['p1', 'p2', 'p3', 'p4'];
+  /* 바로얌 로고 · ERP(erp.baroyam.com) 저장소 logos/ 에 둔 주황 원본(흰색은 .wh) */
+  var LG = 'https://erp.baroyam.com/logos/brand-baroyam.png', LE = 'https://erp.baroyam.com/logos/brand-baroyam-en.png';
+  function logo(u, cls) { return '<img class="' + cls + '" src="' + u + '" alt="바로얌">'; }
+  var ring = function (id, t) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="' + id + '" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#' + id + '" textLength="232" lengthAdjust="spacing">' + t + '</textPath></text></svg>'; };
+  var rib = function (k) { var x = ''; for (var i = 0; i < 6; i++) x += (k === 1 ? logo(LE, '') + '<b>바로 맛있게</b><i>✦</i>' : logo(LE, 'wh') + '<b>데우기만 하면 한 끼</b><i>✦</i>'); return '<div class="run">' + x + x + '</div>'; };
   var out = '';
-  out += '<section class="hero"><div class="col">' +
+  out += '<section class="hero"><div class="col">' + logo(LG, 'logo wh up') +
     (h.eyebrow ? '<p class="eb up">' + e(h.eyebrow) + '</p>' : '') +
     '<h1 class="up">' + br(h.title) + '</h1>' +
     (h.sub ? '<p class="sub up">' + br(h.sub) + '</p>' : '') +
-    '<div class="float">' + (h.imgs || []).slice(0, 4).map(function (u, i) { return u ? '<div class="p ' + PC[i] + '" data-speed="' + SP[i] + '">' + img(u) + '</div>' : ''; }).join('') + '</div></div></section>';
+    '<div class="float">' + (h.imgs || []).slice(0, 4).map(function (u, i) { return u ? '<div class="p ' + PC[i] + '" data-speed="' + SP[i] + '">' + img(u) + '</div>' : ''; }).join('') +
+    '<div class="p stk s1" data-speed="0.24">' + ring('bsR1', 'BAROYAM · 바로 맛있게 · ') + logo(LG, '') + '</div>' +
+    '<div class="p stk s2" data-speed="0.14">' + ring('bsR2', 'EASY · TASTY · HEARTY · ') + logo(LE, 'wh') + '</div>' +
+    '</div></div></section>';
+  out += '<section class="rib" aria-hidden="true"><div class="band b2">' + rib(2) + '</div><div class="band b1">' + rib(1) + '</div></section>';
   if (f.text) out += '<section class="fill"><div class="col">' + (f.lead ? '<p class="t up">' + e(f.lead) + '</p>' : '') + '<p class="js-fill">' + e(f.text) + '</p></div></section>';
   if ((D.cards || []).length) out += '<section class="stack"><div class="col">' + D.cards.map(function (k, i) {
     return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
       '<div class="pic">' + img(k.img) + '<div class="tx">' + (k.head ? '<b>' + br(k.head) + '</b>' : '') + br(k.body) + '</div></div></div>';
   }).join('') + '</div></section>';
-  if ((n.items || []).length) out += '<section class="nums"><div class="col"><h2 class="up">' + br(n.title) + '</h2>' + (n.lead ? '<p class="lead up">' + br(n.lead) + '</p>' : '') +
+  if ((n.items || []).length) out += '<section class="nums"><div class="col">' + logo(LE, 'mk wh up') + '<h2 class="up">' + br(n.title) + '</h2>' + (n.lead ? '<p class="lead up">' + br(n.lead) + '</p>' : '') +
     '<ul>' + n.items.map(function (x) {
       var num = parseFloat(String(x.num).replace(/,/g, ''));
       var big = isFinite(num) ? '<span class="js-count" data-to="' + num + '">0</span>' : e(x.num);
@@ -38791,12 +38840,12 @@ window.baroyamAsk=function(title,body,okText){
   if ((b.items || []).length) out += '<section class="flow">' + (b.title ? '<h2 class="up">' + e(b.title) + '</h2>' : '') + '<div class="track">' + b.items.map(function (x) {
     return '<a class="bc" href="' + e(x.link || '#') + '">' + img(x.img) + '<span>' + e(x.name) + (x.desc ? '<em>' + e(x.desc) + '</em>' : '') + '</span></a>';
   }).join('') + '</div></section>';
-  if (s.title || (s.paras || []).length) out += '<section class="story"><div class="col">' + (s.eyebrow ? '<p class="eb up">' + e(s.eyebrow) + '</p>' : '') + '<h2 class="up">' + br(s.title) + '</h2>' +
+  if (s.title || (s.paras || []).length) out += '<section class="story">' + logo(LG, 'wm') + '<div class="col">' + (s.eyebrow ? '<p class="eb up">' + e(s.eyebrow) + '</p>' : '') + '<h2 class="up">' + br(s.title) + '</h2>' +
     (s.paras || []).map(function (p) { return p ? '<p class="up">' + br(p) + '</p>' : ''; }).join('') + (s.em ? '<p class="up em">' + br(s.em) + '</p>' : '') +
     (s.img ? '<div class="shot up">' + img(s.img) + '</div>' : '') + '</div></section>';
-  out += '<section class="cta"><div class="col">' + (c.title ? '<h2 class="up">' + br(c.title) + '</h2>' : '') +
+  out += '<section class="cta"><div class="col">' + logo(LG, 'logo up') + (c.title ? '<h2 class="up">' + br(c.title) + '</h2>' : '') +
     (c.b1 && c.b1.t ? '<a class="up" href="' + e(c.b1.u || '/') + '">' + e(c.b1.t) + '</a>' : '') +
-    (c.b2 && c.b2.t ? '<a class="up line" href="' + e(c.b2.u || '/') + '">' + e(c.b2.t) + '</a>' : '') + '</div></section>';
+    (c.b2 && c.b2.t ? '<a class="up line" href="' + e(c.b2.u || '/') + '">' + e(c.b2.t) + '</a>' : '') + logo(LE, 'sign') + '</div></section>';
   root.innerHTML = out;
 
   var track = root.querySelector('.track');
