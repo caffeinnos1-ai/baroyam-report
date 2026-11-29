@@ -38736,16 +38736,14 @@ window.baroyamAsk=function(title,body,okText){
   @keyframes bsFlow { to { transform:translateX(-50%); } }
 
   /* 6. 이야기 */
-  /* 6. 이야기(11-29 다시 짬 · AI 티 나는 영문 머리글·흐린 워터마크 대신) · 첫 줄은 주황 말풍선, 사진 위에는 검정 테이프 글 */
-  #bs .story { background:#fff3ea; color:var(--ink); padding:110px 0 0; }
-  #bs .story .q { position:relative; display:inline-block; background:var(--o); color:#fff; font-size:24px; font-weight:800; line-height:1.3; padding:13px 22px; border-radius:20px; transform:rotate(-3deg); margin:0 0 22px; }
-  #bs .story .q::after { content:""; position:absolute; left:30px; bottom:-11px; border:12px solid transparent; border-top-color:var(--o); border-bottom:0; }
-  #bs .story h2 { font-size:40px; line-height:1.25; font-weight:800; margin:0 0 26px; color:var(--ink); }
-  #bs .story p { font-size:18px; line-height:1.75; font-weight:500; margin:0 0 18px; color:#555; }
-  #bs .story p.em { color:var(--o); font-size:21px; font-weight:800; }
-  #bs .story .shot { position:relative; margin-top:44px; }
-  #bs .story .shot img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:18px 18px 0 0; }
-  #bs .story .tape { position:absolute; left:-10px; top:-20px; z-index:1; background:#2b2b2b; color:#fff; font-size:17px; font-weight:800; padding:10px 18px; transform:rotate(-4deg); box-shadow:0 6px 14px rgba(0,0,0,.18); }
+  /* 6. 이야기(11-29 세 번째 · 라라스윗 OUR STORY 느낌) · 밝은 주황 바탕 · 흰 글 왼쪽 정렬 · 마지막 줄은 진하게 · 사진은 맨 아래 바닥까지 꽉 차게 */
+  #bs .story { background:var(--o2); color:#fff; padding:96px 0 0; overflow:hidden; }
+  #bs .story .eb { font-size:13px; letter-spacing:.32em; font-weight:800; margin:0 0 14px; color:#fff; }
+  #bs .story h2 { font-size:38px; line-height:1.3; font-weight:800; margin:0 0 44px; color:#fff; }
+  #bs .story p { font-size:17px; line-height:1.75; font-weight:600; margin:0 0 26px; color:rgba(255,255,255,.82); }
+  #bs .story p.em { color:#fff; font-size:19px; font-weight:800; margin-bottom:0; }
+  #bs .story .shot { max-width:760px; margin:64px auto 0; }   /* 화면이 넓어도 사진이 흐려지지 않게 폭을 묶음 */
+  #bs .story .shot img { width:100%; max-height:620px; object-fit:cover; }
 
   /* 7. 마지막 칸(11-29 세 번째 · 라라스윗 brand-info 끝부분 구조) · 흰 바탕 가운데 로고 → 브랜드 사진이 위아래로 엇갈려 흐르는 줄(글 없음 · 누르면 그 브랜드) → 큰 주황 글 → 주황 알약 단추 */
   #bs .cta { background:#fff; color:var(--ink); text-align:center; padding:104px 0 80px; overflow:hidden; }
@@ -38774,7 +38772,7 @@ window.baroyamAsk=function(title,body,okText){
     #bs .card h3 { font-size:26px; }
     #bs .nums h2 { font-size:32px; }
     #bs .nums .big { font-size:42px; }
-    #bs .story h2 { font-size:30px; } #bs .story .q { font-size:20px; }
+    #bs .story { padding-top:72px; } #bs .story h2 { font-size:29px; margin-bottom:34px; } #bs .story .shot { margin-top:48px; }
     #bs .story p { font-size:17px; }
     #bs .cta { padding:76px 0 60px; } #bs .cta .lg { width:100px; margin-bottom:34px; } #bs .cta .tr a { width:40vw; } #bs .cta .tr { gap:14px; }
     #bs .cta h2 { font-size:34px; margin-bottom:32px; } #bs .cta .go { min-width:0; width:100%; max-width:320px; padding:18px 24px; font-size:16px; }
@@ -38820,12 +38818,11 @@ window.baroyamAsk=function(title,body,okText){
       var big = isFinite(num) ? '<span class="js-count" data-to="' + num + '">0</span>' : e(x.num);
       return '<li class="up"><div class="big">' + big + (x.unit ? '<sup>' + e(x.unit) + '</sup>' : '') + '</div><div><p class="k">' + br(x.k) + '</p><p class="d">' + br(x.d) + '</p></div></li>';
     }).join('') + '</ul></div></section>';
-  /* 이야기 · 제목 첫 줄이 따옴표로 시작하면 말풍선으로(따옴표는 뗌) · 강조 문단은 사진이 있으면 사진 위 테이프 */
-  var tl = String(s.title || '').split('\n'), qq = tl.length > 1 && /^["“]/.test(tl[0]) ? tl.shift().replace(/^["“]|["”]$/g, '') : '';
-  if (s.title || (s.paras || []).length) out += '<section class="story"><div class="col">' + (qq ? '<div class="up"><span class="q">' + e(qq) + '</span></div>' : '') +
-    (tl.join('') ? '<h2 class="up">' + br(tl.join('\n')) + '</h2>' : '') +
-    (s.paras || []).map(function (p) { return p ? '<p class="up">' + br(p) + '</p>' : ''; }).join('') + (s.em && !s.img ? '<p class="up em">' + br(s.em) + '</p>' : '') +
-    (s.img ? '<div class="shot up">' + (s.em ? '<span class="tape">' + br(s.em) + '</span>' : '') + img(s.img) + '</div>' : '') + '</div></section>';
+  /* 이야기 · 글은 가운데 폭, 사진은 화면 폭 그대로 맨 아래에 */
+  if (s.title || (s.paras || []).length) out += '<section class="story"><div class="col">' + (s.eyebrow ? '<p class="eb up">' + e(s.eyebrow) + '</p>' : '') +
+    (s.title ? '<h2 class="up">' + br(s.title) + '</h2>' : '') +
+    (s.paras || []).map(function (p) { return p ? '<p class="up">' + br(p) + '</p>' : ''; }).join('') + (s.em ? '<p class="up em">' + br(s.em) + '</p>' : '') + '</div>' +
+    (s.img ? '<div class="shot up">' + img(s.img) + '</div>' : '') + '</section>';
   /* 마지막 칸 · 브랜드 줄(⑤) 사진을 위아래로 엇갈려 흘림 · 화면이 넓어도 끊기지 않게 네 번 이어 붙이고 반만큼 움직임 */
   var bi = (b.items || []).filter(function (x) { return x && x.img; });
   if (!bi.length) bi = (h.imgs || []).filter(Boolean).map(function (u) { return { img: u, link: '' }; });
@@ -38889,9 +38886,9 @@ window.baroyamAsk=function(title,body,okText){
   const KEY='shop_brand_page_v1', BUCKET='brand-files', DB=()=>window.BAROYAM_DB, PAGE='/brand-info.html';
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
   /* rev 2(11-29 사용자 요청) · 첫 화면 "간편하게 바로, 맛있게 얌" · 문구를 짧게 · 고객과의 약속은 ③ 카드로 합침(따로 칸 없음) */
-  const DEF_REV=4;   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
+  const DEF_REV=5;   /* 5 = 이야기 칸 라라스윗 느낌 새 문구 */   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
   const DEF={
-    rev:4,
+    rev:5,
     hero:{eyebrow:'',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
       imgs:[IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg']},
     fill:{lead:'대충 때우는 간편식 말고',text:'차려 먹긴 힘들고 대충 먹긴 아쉬울 때. 에어프라이어 하나로 기분 좋아지는 한 끼를 만듭니다.'},
@@ -38911,8 +38908,8 @@ window.baroyamAsk=function(title,body,okText){
       {name:'이응떡볶이',desc:'소스 품은 구멍 떡볶이',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',link:'/product/search.html?keyword=이응떡볶이'},
       {name:'파스타스',desc:'셰프도 반한 파스타',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg',link:'/product/search.html?keyword=파스타스'},
       {name:'방구석포차',desc:'집에서 즐기는 포차 안주',img:IMG+'20261105/0d8093f6065de54e31b265ccdfe91074.jpg',link:'/product/search.html?keyword=방구석포차'}]},
-    story:{eyebrow:'',title:'"오늘 뭐 먹지?"\n바로얌의 대답',
-      paras:['지친 저녁, 출출한 밤.\n쉽게 만들고 기분 좋게 먹는 한 끼.'],
+    story:{eyebrow:'OUR STORY',title:'바쁜 하루에도\n제대로 된 한 끼를',
+      paras:['오늘 뭐 먹지?\n바쁜 날엔 이 질문이 제일 어려워요.','대충 때우면 아쉽고\n제대로 차리긴 힘들죠.','그래서 바로얌은\n데우기만 하면 완성되는 한 끼를 만들어요.'],
       em:'간편하게 바로, 맛있게 얌.',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg'},
     cta:{title:'간편하게 바로\n맛있게 얌!',b1:{t:'바로얌 제품 보러가기',u:'/category/%EB%B2%A0%EC%8A%A4%ED%8A%B8/96/'},b2:{t:'쇼핑몰 홈으로',u:'/'}}
   };
@@ -38926,7 +38923,7 @@ window.baroyamAsk=function(title,body,okText){
       lf:[['num','숫자 (예: 60 · 4천만 · 글이 섞이면 세지 않음)'],['unit','단위 (예: 만+ · %)'],['k','제목'],['d','설명','area']],blank:{num:'',unit:'',k:'',d:''}},
     {k:'brands',t:'⑤ 브랜드 사진 줄 (맨 아래에서 흐름)',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
       lf:[['name','이름'],['desc','한 줄 설명'],['img','사진','img'],['link','누르면 갈 주소']],blank:{name:'',desc:'',img:'',link:''}},
-    {k:'story',t:'⑥ 이야기',h:'제목 첫 줄을 "따옴표"로 쓰면 말풍선 · 강조 문단은 사진 위 테이프',f:[['title','제목','area'],['paras','문단 (빈 줄로 문단을 나눔)','paras'],['em','강조 문단 (주황)','area'],['img','사진','img']]},
+    {k:'story',t:'⑥ 이야기',h:'밝은 주황 바탕 · 흰 글 · 마지막 강조 줄은 진하게 · 사진은 맨 아래 꽉 차게',f:[['eyebrow','머리글 (예: OUR STORY)'],['title','제목','area'],['paras','문단 (빈 줄로 문단을 나눔)','paras'],['em','마지막 강조 줄 (진하게)','area'],['img','사진','img']]},
     {k:'cta',t:'⑦ 마지막 글·버튼',h:'맨 아래 · 큰 주황 글 + 주황 단추 + 작은 글 링크',f:[['title','큰 글 (Enter 로 줄바꿈)','area'],['b1.t','단추 글'],['b1.u','단추 주소'],['b2.t','아래 작은 링크 글'],['b2.u','작은 링크 주소']]}
   ];
   let D=null, pub=null, loaded=false, dirty=false, saving=false, saveT=null, pvT=null, upPath='', busy=false;
@@ -38994,6 +38991,7 @@ window.baroyamAsk=function(title,body,okText){
       if(D.cta){ D.cta.title=DEF.cta.title; if(D.cta.b1&&D.cta.b1.t==='베스트 상품 보러가기') D.cta.b1.t=DEF.cta.b1.t; }
       D.rev=4; moved=true;
     }
+    if((D.rev||0)<5){ const img=(D.story||{}).img; D.story=clone(DEF.story); if(img) D.story.img=img; D.rev=5; moved=true; }   /* 이야기 칸 새 모양·문구(사진은 그대로) */
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(moved&&can()) touch(); return true;
   }
