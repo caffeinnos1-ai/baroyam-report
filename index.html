@@ -38643,7 +38643,7 @@ window.baroyamAsk=function(title,body,okText){
   #bs .hero .eb { font-size:14px; letter-spacing:.25em; opacity:.85; margin:0 0 18px; }
   #bs .hero h1 { font-size:46px; line-height:1.28; font-weight:800; margin:0; color:#fff; }
   #bs .hero .sub { font-size:17px; opacity:.9; margin:18px 0 0; }
-  #bs .float { position:relative; height:620px; margin-top:20px; }
+  #bs .float { position:relative; height:620px; margin-top:44px; }
   #bs .float .p { position:absolute; width:52%; border-radius:22px; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,.22); will-change:transform; }
   #bs .float .p img { width:100%; aspect-ratio:1/1; object-fit:cover; }
   #bs .float .p1 { left:2%;  top:0;    --r:-8deg; }
@@ -38795,7 +38795,8 @@ window.baroyamAsk=function(title,body,okText){
     var vh = window.innerHeight;
     if (!calm) for (var a = 0; a < floats.length; a++) {
       var p = floats[a], r = p.parentNode.getBoundingClientRect();
-      p.style.transform = 'translate3d(0,' + (-(vh - r.top) * (+p.getAttribute('data-speed') || 0.2)).toFixed(1) + 'px,0) rotate(var(--r))';
+      /* 사진은 제자리보다 아래에서 시작해 스크롤할수록 제자리로 올라옴 · 제자리보다 위로는 가지 않아 위 제목·부제를 덮지 않음(11-29) */
+      p.style.transform = 'translate3d(0,' + (Math.min(Math.max(0, r.top), vh) * (+p.getAttribute('data-speed') || 0.2)).toFixed(1) + 'px,0) rotate(var(--r))';
     }
     for (var w = 0; w < words.length; w++) words[w].classList.toggle('lit', words[w].getBoundingClientRect().top < vh * 0.62);
   }
