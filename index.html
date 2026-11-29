@@ -6916,13 +6916,16 @@ window.BAROYAM_FONT=(function(){
   .sh-lc-foot{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}
   .sh-lc-foot .sh-st{cursor:default}
   /* 관리자 설정 › 연동설정(11-29) · 판매처를 한 줄씩(위: 로고·이름·상태·단추 / 아래: 준비물·연결 정보) */
+  .lk{gap:10px;padding-bottom:28px}
   .lk .sh-link-note{margin:0}
-  .lk-h{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+  .lk-h{display:flex;align-items:baseline;gap:10px;margin:0 0 2px}
+  .lk-h~.lk-h{margin-top:18px}
   .lk-h strong{font-size:14.5px;font-weight:600;color:var(--ink)}
   .lk-h .sh-link-cnt{font-size:12.5px;font-weight:400;color:var(--mute)}
   .lk .sh-links{grid-template-columns:1fr;gap:8px}
   .lk .sh-lc{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top foot" "need need";gap:8px 14px;padding:11px 14px;border-radius:12px}
   .lk .sh-lc:hover{box-shadow:none}
+  .lk .sh-lc:not(:has(.sh-lc-need)){grid-template-areas:"top foot";align-items:center;min-height:58px}
   .lk .sh-lc-top{grid-area:top;gap:10px}
   .lk .sh-lc-top img{width:34px;height:34px;border-radius:10px}
   .lk .sh-lc-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
@@ -6933,8 +6936,9 @@ window.BAROYAM_FONT=(function(){
   .lk .sh-lc-need span{display:inline;margin:0 6px 0 0;color:var(--body)}
   .lk .sh-lc-foot{grid-area:foot;flex-wrap:nowrap;white-space:nowrap}
   .lk .sh-lc-foot .pf-grow{display:none}
-  .lk .lk-tl{margin-top:0;padding:14px 16px;border-radius:12px}
-  .lk .lk-tl .sh-tl-rows{margin-top:10px}
+  .lk .lk-tl{margin-top:0;padding:16px 18px;border-radius:12px}
+  .lk .lk-tl .sh-tl-rows{margin-top:12px}
+  .lk .lk-tl .sh-tl-ft{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   @media (max-width:760px){ .lk .sh-lc-need{margin-left:0} .lk .sh-lc{grid-template-columns:1fr;grid-template-areas:"top" "need" "foot"} .lk .sh-lc-foot{flex-wrap:wrap;white-space:normal} }
   @media (max-width:1240px){ .sh-dock{left:24px;transform:none;width:calc(100vw - 150px)} }
   .sh-pane[data-shop-pane="stock"]{padding-bottom:70px}
@@ -10267,7 +10271,6 @@ window.BAROYAM_FONT=(function(){
                  팀장과 권한설정 › "쇼핑몰통합관리 연동 설정"(editAccess shop) 받은 회원만 탭이 보인다 · 그리는 코드는 쇼핑몰통합관리 스크립트(paintLink) -->
             <section class="settings-view" data-settings-panel="link" hidden>
               <div class="mg-manager lk">
-                <p class="mg-hint">판매처마다 ERP 와 연결된 상태예요. 연결 순서대로 하나씩 붙이고, 키는 서버(VPS)에만 두고 화면에는 남기지 않습니다.<br>카페24 권한을 바꿨으면(개발자센터 앱 권한) <b>다시 승인</b>을 눌러 새 권한을 받아 주세요.</p>
                 <div class="sh-note sh-link-note" id="shLinkNote" hidden></div>
                 <div class="lk-h"><strong>판매처 연결</strong><span class="sh-link-cnt" id="shLinkCnt"></span></div>
                 <div class="sh-links lk-list" id="shLink"></div>
@@ -37650,8 +37653,8 @@ window.baroyamAsk=function(title,body,okText){
         +'<div class="sh-lc-need"><span>연결 정보</span>API 키 · 서버 IP 등록 · 지금은 CS 현황(취소·반품·교환·Q&amp;A)만 씀</div>'
         +'<div class="sh-lc-foot"><span class="sh-st on">연결됨</span>마지막 수집 '+hm(ST11.at)+'<span class="pf-grow"></span></div></div>';
       const last=ok?'마지막 수집 '+hm(STATUS.synced||STATUS.at)+(STATUS.count!=null?' · 상품 '+STATUS.count+'개':''):'마지막 수집 —';
-      return '<div class="sh-lc"><div class="sh-lc-top"><img src="'+c.logo+'" alt=""><div class="sh-lc-nm"><strong>'+esc(c.name)+'</strong><em>'+(i>=0?(i+1)+'순위 · ':'')+esc(c.how)+'</em></div><span class="sh-lc-tag '+t[0]+'">'+t[1]+'</span></div>'
-        +'<div class="sh-lc-need"><span>'+(ok?'연결 정보':'준비물')+'</span>'+(ok?'쇼핑몰 '+esc(STATUS.mall||'')+' · 권한 '+esc((STATUS.scopes||'').replace(/mall\./g,'')):esc(c.need))+'</div>'
+      return '<div class="sh-lc"><div class="sh-lc-top"><img src="'+c.logo+'" alt=""><div class="sh-lc-nm"><strong>'+esc(c.name)+'</strong>'+(c.lv<3?'<em>'+(i>=0?(i+1)+'순위 · ':'')+esc(c.how)+'</em>':'')+'</div><span class="sh-lc-tag '+t[0]+'">'+t[1]+'</span></div>'
+        +(ok?'<div class="sh-lc-need"><span>연결 정보</span>쇼핑몰 '+esc(STATUS.mall||'')+' · 권한 '+esc((STATUS.scopes||'').replace(/mall\./g,''))+'</div>':'')
         +'<div class="sh-lc-foot">'+pill+last+'<span class="pf-grow"></span><button type="button" class="ui-btn sm soft" data-link="'+c.id+'">'+(ok?'다시 승인':'연결하기')+'</button></div></div>'; }).join('');
   }
   async function connect(id){
