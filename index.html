@@ -38758,13 +38758,22 @@ window.baroyamAsk=function(title,body,okText){
   #bs .story .shot img { width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:28px 28px 0 0; }
 
   /* 7. 버튼 */
-  #bs .cta { background:#fff; color:var(--ink); text-align:center; padding:90px 0 110px; }
-  #bs .cta .logo { width:170px; margin:0 auto 26px; opacity:0; }
-  #bs .cta .logo.on { animation:bsPop 1s cubic-bezier(.3,1.4,.5,1) both; }
-  #bs .cta h2 { font-size:30px; font-weight:800; margin:0 0 28px; color:var(--ink); }
-  #bs .cta .sign { width:92px; margin:34px auto 0; opacity:.35; }
-  #bs .cta a { display:block; max-width:360px; margin:0 auto 12px; padding:19px; border-radius:999px; font-size:17px; font-weight:700; text-decoration:none; background:var(--o); color:#fff; }
-  #bs .cta a.line { background:#fff; color:var(--o); border:1.5px solid var(--o); }
+  /* 7. 마지막 칸(11-29 다시 짬) · 주황 바탕 · 사진 세 장이 부채꼴로 펼쳐짐 · 화살표 흰 단추 · 바닥에 걸친 큰 로고 */
+  #bs .cta { position:relative; overflow:hidden; background:var(--o); color:#fff; text-align:center; padding:96px 0 0; }
+  #bs .cta .fan { position:relative; height:210px; max-width:420px; margin:0 auto 34px; }
+  #bs .cta .fan img { position:absolute; left:50%; top:24px; width:150px; aspect-ratio:1/1; object-fit:cover; border-radius:22px; border:4px solid #fff; box-shadow:0 18px 36px rgba(0,0,0,.25);
+                       transform:translateX(-50%) rotate(0); transition:transform 1s cubic-bezier(.3,1.3,.5,1) .15s; }
+  #bs .cta .fan img:nth-child(2) { top:0; z-index:2; }
+  #bs .cta .fan.on img:nth-child(1) { transform:translateX(-118%) rotate(-11deg); }
+  #bs .cta .fan.on img:nth-child(2) { transform:translateX(-50%) translateY(-6px) rotate(0); }
+  #bs .cta .fan.on img:nth-child(3) { transform:translateX(18%) rotate(11deg); }
+  #bs .cta h2 { font-size:36px; line-height:1.3; font-weight:800; margin:0 0 30px; color:#fff; }
+  #bs .cta a { display:flex; align-items:center; justify-content:center; gap:12px; max-width:360px; margin:0 auto 12px; padding:9px 9px 9px 30px; border-radius:999px; font-size:17px; font-weight:800; text-decoration:none; background:#fff; color:var(--o); box-shadow:0 12px 28px rgba(0,0,0,.16); transition:transform .2s; }
+  #bs .cta a .ar { margin-left:auto; flex:none; width:44px; height:44px; border-radius:50%; background:var(--o); color:#fff; display:grid; place-items:center; font-size:20px; transition:transform .2s; }
+  #bs .cta a:hover { transform:translateY(-2px); }
+  #bs .cta a:hover .ar { transform:translateX(4px); }
+  #bs .cta a.line { justify-content:center; padding:16px; background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.65); box-shadow:none; font-weight:700; }
+  #bs .cta .mark { display:block; width:94%; max-width:1100px; margin:80px auto -4.5%; opacity:.16; }
 
   @media (max-width:768px) {
     #bs .hero { padding:60px 0 20px; }
@@ -38782,11 +38791,13 @@ window.baroyamAsk=function(title,body,okText){
     #bs .bc { width:170px; }
     #bs .story h2 { font-size:28px; }
     #bs .story p { font-size:17px; }
+    #bs .cta { padding-top:76px; } #bs .cta h2 { font-size:27px; } #bs .cta .fan { height:170px; } #bs .cta .fan img { width:118px; } #bs .cta .mark { margin-top:60px; }
   }
   @media (prefers-reduced-motion: reduce) {
     #bs .up { opacity:1; transform:none; transition:none; }
     #bs .track, #bs .rib .run { animation:none; }
-    #bs .hero .logo, #bs .cta .logo { opacity:1; animation:none; }
+    #bs .hero .logo { opacity:1; animation:none; }
+    #bs .cta .fan img { transition:none; }
   }
 </style>
 <div id="bs"></div>
@@ -38830,9 +38841,11 @@ window.baroyamAsk=function(title,body,okText){
   if (s.title || (s.paras || []).length) out += '<section class="story">' + logo(LG, 'wm') + '<div class="col">' + (s.eyebrow ? '<p class="eb up">' + e(s.eyebrow) + '</p>' : '') + '<h2 class="up">' + br(s.title) + '</h2>' +
     (s.paras || []).map(function (p) { return p ? '<p class="up">' + br(p) + '</p>' : ''; }).join('') + (s.em ? '<p class="up em">' + br(s.em) + '</p>' : '') +
     (s.img ? '<div class="shot up">' + img(s.img) + '</div>' : '') + '</div></section>';
-  out += '<section class="cta"><div class="col">' + logo(LG, 'logo up') + (c.title ? '<h2 class="up">' + br(c.title) + '</h2>' : '') +
-    (c.b1 && c.b1.t ? '<a class="up" href="' + e(c.b1.u || '/') + '">' + e(c.b1.t) + '</a>' : '') +
-    (c.b2 && c.b2.t ? '<a class="up line" href="' + e(c.b2.u || '/') + '">' + e(c.b2.t) + '</a>' : '') + logo(LE, 'sign') + '</div></section>';
+  var fan = (h.imgs || []).filter(Boolean).slice(0, 3);
+  out += '<section class="cta"><div class="col">' + (fan.length ? '<div class="fan up">' + fan.map(function (u) { return img(u); }).join('') + '</div>' : '') +
+    (c.title ? '<h2 class="up">' + br(c.title) + '</h2>' : '') +
+    (c.b1 && c.b1.t ? '<a class="up" href="' + e(c.b1.u || '/') + '"><span>' + e(c.b1.t) + '</span><span class="ar" aria-hidden="true">→</span></a>' : '') +
+    (c.b2 && c.b2.t ? '<a class="up line" href="' + e(c.b2.u || '/') + '">' + e(c.b2.t) + '</a>' : '') + '</div>' + logo(LE, 'mark wh') + '</section>';
   root.innerHTML = out;
 
   var track = root.querySelector('.track');
