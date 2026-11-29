@@ -10490,6 +10490,8 @@ window.BAROYAM_FONT=(function(){
           <button type="button" class="hero-view-tab" role="tab" data-ch-tab="proj">프로젝트</button>
           <!-- 11-13 사용자 요청 · 자사몰에서만 · 카페24 주문을 상품·옵션별로(cafe24/items/<달>.json · VPS cafe24_sales.js 가 채움) -->
           <button type="button" class="hero-view-tab" role="tab" data-ch-tab="sales" id="chSalesTab" hidden>판매현황</button>
+          <!-- 11-29 사용자 요청 · 자사몰에서만 · 브랜드 스토리 페이지 편집(쇼핑몰통합관리에서 옮김 · 팀장·쇼핑몰 연동 설정 권한만) -->
+          <button type="button" class="hero-view-tab" role="tab" data-ch-tab="bpage" id="chBpTab" hidden>브랜드 페이지</button>
           <!-- 11-19 사용자 요청 · 쿠팡에서만 · 쿠팡 광고센터 키워드 보고서 엑셀을 올리면 캠페인·키워드별로(app_settings coupang_ads_v1:<달>) -->
           <button type="button" class="hero-view-tab" role="tab" data-ch-tab="ads" id="chAdsTab" hidden>쿠팡광고성과</button>
           <!-- 11-20 사용자 요청 · 쿠팡광고성과는 날짜별 표, 정밀성과는 캠페인별·키워드별 표(같은 #caRoot 화면에서 보기만 바꿈) -->
@@ -10514,6 +10516,25 @@ window.BAROYAM_FONT=(function(){
           <div class="ch-pane" data-ch-pane="proj" hidden><div class="ui-chips ch-st" id="chStatus" role="group" aria-label="상태"></div><div class="pj-mcal ch-cal" id="chCal"></div></div>
           <div class="ch-pane" data-ch-pane="sales" hidden><div id="csRoot" class="cs"></div></div>
           <div class="ch-pane" data-ch-pane="ads" hidden><div id="caRoot" class="cs"></div></div>
+          <!-- 브랜드 페이지 · 자사몰 brand-info.html(스크롤하며 보이는 브랜드 스토리)의 글·사진을 칸으로 고친다(11-28 · 11-29 사용자 요청으로 쇼핑몰통합관리에서 판매채널 › 자사몰 판매현황 오른쪽으로 옮김) ·
+               작성본은 app_settings 의 shop_brand_page_v1 = {data,at,by,pub} · 반영은 shop/req {kind:'theme-page'} → VPS 가 카페24 디자인 API 로 파일을 바꿈 ·
+               페이지 모양(CSS·움직임)은 아래 #bpTpl 한 곳에만 있다 -->
+          <div class="ch-pane" data-ch-pane="bpage" hidden>
+            <div class="bp">
+              <div class="bp-form" id="bpForm"></div>
+              <aside class="bp-side">
+                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="bpSave"></span><span class="pf-grow"></span><a class="ui-btn sm ghost" href="https://baroyam.com/brand-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
+                <div class="bp-pv"><iframe id="bpFrame" title="브랜드 페이지 미리보기"></iframe></div>
+                <div class="bp-act">
+                  <span class="bp-pub" id="bpPub"></span><span class="pf-grow"></span>
+                  <button type="button" class="ui-btn sm ghost" id="bpCopy" title="카페24 디자인 편집에 직접 붙여넣을 코드를 복사합니다">코드 복사</button>
+                  <button type="button" class="ui-btn sm primary" id="bpPublish">카페24에 반영</button>
+                </div>
+              </aside>
+            </div>
+            <div class="sh-note" id="bpNote" hidden></div>
+            <input type="file" id="bpFile" accept="image/*" hidden>
+          </div>
           <div class="ch-pane" data-ch-pane="dash">
           <!-- 상단 숫자 네 칸 · 화면에 들어오거나 채널·기간을 바꾸면 0에서부터 올라간다 -->
           <div class="ch-kpis">
@@ -13245,7 +13266,6 @@ window.BAROYAM_FONT=(function(){
           <button type="button" class="hero-view-tab active" role="tab" data-shop="cs" data-sub="판매처마다 취소·반품·교환 요청과 답변 안 한 문의를 한 표로 봅니다.">CS 현황</button>
           <button type="button" class="hero-view-tab" role="tab" data-shop="stock" data-sub="판매처마다 상품의 옵션 설정된 재고·판매가·판매상태를 한 화면에서 보고 고칩니다.">상품·옵션 재고</button>
           <button type="button" class="hero-view-tab" role="tab" data-shop="register" data-sub="상품을 한 번 작성해 판매처에 등록하고, 상세페이지는 체크한 판매처에 한 번에 바꿉니다.">상품 관리</button>
-          <button type="button" class="hero-view-tab" role="tab" data-shop="bpage" data-sub="자사몰 브랜드 스토리 페이지(brand-info.html)의 글·사진을 칸에 적어 고치고, 미리 본 뒤 카페24에 반영합니다." hidden>브랜드 페이지</button>
           <button type="button" class="hero-view-tab" role="tab" data-shop="link" data-sub="판매처마다 연결 상태와 마지막 수집 시각을 봅니다.">연동 설정</button>
         </div>
         <section class="section" style="padding-top:0">
@@ -13314,25 +13334,6 @@ window.BAROYAM_FONT=(function(){
             </div>
             <div class="sh-note" id="rgNote" hidden></div>
             <input type="file" id="rgFile" accept="image/*" multiple hidden>
-          </div>
-          <!-- 브랜드 페이지 · 자사몰 brand-info.html(스크롤하며 보이는 브랜드 스토리)의 글·사진을 칸으로 고친다(11-28) ·
-               작성본은 app_settings 의 shop_brand_page_v1 = {data,at,by,pub} · 반영은 shop/req {kind:'theme-page'} → VPS 가 카페24 디자인 API 로 파일을 바꿈 ·
-               페이지 모양(CSS·움직임)은 아래 #bpTpl 한 곳에만 있다 -->
-          <div class="sh-pane" data-shop-pane="bpage" hidden>
-            <div class="bp">
-              <div class="bp-form" id="bpForm"></div>
-              <aside class="bp-side">
-                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="bpSave"></span><span class="pf-grow"></span><a class="ui-btn sm ghost" href="https://baroyam.com/brand-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
-                <div class="bp-pv"><iframe id="bpFrame" title="브랜드 페이지 미리보기"></iframe></div>
-                <div class="bp-act">
-                  <span class="bp-pub" id="bpPub"></span><span class="pf-grow"></span>
-                  <button type="button" class="ui-btn sm ghost" id="bpCopy" title="카페24 디자인 편집에 직접 붙여넣을 코드를 복사합니다">코드 복사</button>
-                  <button type="button" class="ui-btn sm primary" id="bpPublish">카페24에 반영</button>
-                </div>
-              </aside>
-            </div>
-            <div class="sh-note" id="bpNote" hidden></div>
-            <input type="file" id="bpFile" accept="image/*" hidden>
           </div>
           <div class="sh-pane" data-shop-pane="link" hidden>
             <div class="sh-note sh-link-note" id="shLinkNote" hidden></div>
@@ -31776,7 +31777,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* ---------- 배너 위 단추 · 스케줄(대시보드) / 프로젝트(이 채널 경로의 캘린더) ---------- */
   const CH_TAB_KEY='baroyam_ch_tab';
   let chTab='dash', chCalMonth=kstToday().slice(0,7);
-  try{ const t=localStorage.getItem(CH_TAB_KEY); if(t==='proj'||t==='sales'||t==='ads'||t==='adsd') chTab=t; }catch(e){}
+  try{ const t=localStorage.getItem(CH_TAB_KEY); if(t==='proj'||t==='sales'||t==='bpage'||t==='ads'||t==='adsd') chTab=t; }catch(e){}
   /* 상태 거르기 · 여러 개 고름 · 비어 있으면 전체 · 네 채널이 같이 쓰고 이 브라우저에 기억 */
   const CH_ST_KEY='baroyam_ch_status';
   const chSt=new Set();
@@ -31793,9 +31794,11 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     /* 판매현황은 자사몰에만 · 다른 채널에서는 스케줄로 보이고 고른 값은 그대로 둔다(자사몰로 돌아오면 다시 판매현황) */
     const isMall=chActive==='자사몰', isCp=chActive==='쿠팡';
     $('chSalesTab').hidden=!isMall;
+    const bpOk=isMall&&!!(window.baroyamBrandPage&&window.baroyamBrandPage.can());
+    $('chBpTab').hidden=!bpOk;
     $('chAdsTab').hidden=!isCp; $('chAdsDTab').hidden=!isCp;
     const isAds=chTab==='ads'||chTab==='adsd';
-    const tab=((chTab==='sales'&&!isMall)||(isAds&&!isCp))?'dash':chTab;
+    const tab=((chTab==='sales'&&!isMall)||(chTab==='bpage'&&!bpOk)||(isAds&&!isCp))?'dash':chTab;
     /* 정밀성과도 쿠팡광고성과와 같은 칸(#caRoot)을 쓴다 */
     const pane=tab==='adsd'?'ads':tab;
     $('caHeroSide').hidden=pane!=='ads';
@@ -31807,6 +31810,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       $('chPeriodBtn').parentNode.hidden=true;
       $('channelViewSub').textContent='카페24 자사몰 주문을 상품·옵션별로 봅니다 · 결제 완료 기준(취소·반품 제외)';
       if(window.baroyamCafe24Sales) window.baroyamCafe24Sales.show();
+      return;
+    }
+    if(tab==='bpage'){
+      $('chPeriodBtn').parentNode.hidden=true;
+      $('channelViewSub').textContent='자사몰 브랜드 스토리 페이지(brand-info.html)의 글·사진을 칸에 적어 고치고, 미리 본 뒤 카페24에 반영합니다.';
+      window.baroyamBrandPage.show();
       return;
     }
     if(pane==='ads'){
@@ -31831,6 +31840,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         empty:'이 달에 '+(chSt.size?[...chSt].join('·')+' 상태인 ':'')+esc(chActive)+' 경로 프로젝트가 없습니다'});
     }
   }
+  window.baroyamChTabRender=renderChTab;
   $('chStatus').addEventListener('click',e=>{
     const b=e.target.closest('[data-ch-st]'); if(!b) return;
     const k=b.dataset.chSt;
@@ -38796,7 +38806,7 @@ window.baroyamAsk=function(title,body,okText){
 })();
 </script></template>
 <script>
-/* 쇼핑몰통합관리 › 브랜드 페이지(11-28) · 자사몰 brand-info.html 의 글·사진을 칸으로 고친다
+/* 판매채널 › 자사몰 › 브랜드 페이지(11-28 · 11-29 쇼핑몰통합관리에서 옮김) · 자사몰 brand-info.html 의 글·사진을 칸으로 고친다
    · 작성본: app_settings 의 shop_brand_page_v1 = {data,at,by,pub:{at,by}} (saveMerged · 한 장짜리라 data 를 통째로 바꿈)
    · 페이지 = #bpTpl(모양·움직임) + data(JSON) · 미리보기는 같은 것을 iframe 에 그림
    · 반영: shop/req {kind:'theme-page',chan:'cafe24',path:'/brand-info.html',source,images:[Storage 경로…]} → VPS 가
@@ -39049,15 +39059,17 @@ window.baroyamAsk=function(title,body,okText){
     $('bpFile').addEventListener('change',e=>upFile(e.target.files[0]));
     $('bpPublish').addEventListener('click',publish);
     $('bpCopy').addEventListener('click',copy);
-    const tab=document.querySelector('#shopTabs [data-shop="bpage"]');
-    tab.addEventListener('click',()=>{ if(!loaded) load(); else preview(); });
+    /* 판매채널 › 자사몰 단추(11-29 옮김) · 보이기·고르기는 판매채널 renderChTab 이 정하고 여기서는 권한이 바뀔 때만 따라감 */
+    const tab=$('chBpTab');
+    window.baroyamBrandPage={can,show:()=>{ if(!loaded) load(); else preview(); }};
+    /* 고른 값(baroyam_ch_tab)은 건드리지 않고 다시 그리기만 · 권한을 읽기 전에 스케줄로 바꿔 기억해 버리지 않게 */
     const applyPerm=()=>{
-      const ok=can(); if(tab.hidden===!ok) return; tab.hidden=!ok;
-      if(!ok&&tab.classList.contains('active')){ const t=document.querySelector('#shopTabs [data-shop="cs"]'); if(t) t.click(); }
+      const ok=can()&&!$('chSalesTab').hidden; if(tab.hidden===!ok) return;
+      if(window.baroyamChTabRender) window.baroyamChTabRender(); else tab.hidden=!ok;
     };
     applyPerm(); ['baroyam:editaccess','baroyam:profiles'].forEach(ev=>document.addEventListener(ev,applyPerm)); setInterval(applyPerm,3000);
     /* 기억해 둔 탭이 브랜드 페이지면 로그인 뒤 읽기 */
-    const tryLoad=()=>{ if(loaded) return; const p=document.querySelector('#view-shop [data-shop-pane="bpage"]'); if(p&&!p.hidden&&$('view-shop').style.display!=='none') load(); };
+    const tryLoad=()=>{ if(loaded) return; const p=document.querySelector('#view-channel [data-ch-pane="bpage"]'); if(p&&!p.hidden&&$('view-channel').style.display!=='none') load(); };
     setInterval(tryLoad,3000);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind); else bind();
