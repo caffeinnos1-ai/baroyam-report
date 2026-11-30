@@ -6827,10 +6827,39 @@ window.BAROYAM_FONT=(function(){
   .bp-item{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .bp-item-hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
   .bp-item-hd .pf-grow{flex:1}
-  .bp-img{display:flex;align-items:center;gap:8px}
-  .bp-img .th{flex:none;width:52px;height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg) center/cover no-repeat}
-  .bp-img .ui-field{flex:1;min-width:0}
-  .bp-imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  /* 사진 칸(11-30 사용자 요청 · 작아서 보기 불편) · 페이지에 실제로 보이는 비율 그대로 크게 · 누르거나 끌어 놓아 올림 · 권장 크기와 지금 크기 */
+  .bp-img{display:flex;flex-direction:column;gap:7px;width:100%;max-width:var(--bw,100%)}
+  .bp-img .pic{position:relative;aspect-ratio:var(--ar,1/1);border-radius:14px;overflow:hidden;cursor:pointer;background:var(--bg);border:1.5px dashed color-mix(in srgb,var(--mute) 45%,var(--line));transition:border-color .15s,box-shadow .15s}
+  .bp-img.has .pic{border:1px solid var(--line)}
+  .bp-img .pic:hover,.bp-img .pic:focus-visible,.bp-img.drag .pic{border-color:var(--btn);box-shadow:0 0 0 3px var(--btn-soft);outline:none}
+  .bp-img .th{position:absolute;inset:0;background:center/cover no-repeat}
+  .bp-img .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);text-align:center;padding:10px}
+  .bp-img .empty svg{width:30px;height:30px;color:var(--btn-soft-ink)}
+  .bp-img .empty b{font-size:14px;font-weight:600;color:var(--btn-soft-ink)}
+  .bp-img .empty small{font-size:12px}
+  .bp-img.has .empty{display:none}
+  .bp-img .ov{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:28px 8px 10px;background:linear-gradient(transparent,rgba(0,0,0,.55));opacity:0;transition:opacity .15s}
+  .bp-img.has .pic:hover .ov,.bp-img.has .pic:focus-within .ov{opacity:1}
+  .bp-img:not(.has) .ov{display:none}
+  .bp-img .ov button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--paper);color:var(--ink)}
+  .bp-img .ov button:hover{background:var(--btn-soft);color:var(--btn-soft-ink)}
+  .bp-img .busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--paper) 82%,transparent);font-size:13px;font-weight:600;color:var(--btn-soft-ink)}
+  .bp-img .busy::before{content:'';width:16px;height:16px;border-radius:50%;border:2px solid var(--btn-soft);border-top-color:var(--btn);animation:shSpin .8s linear infinite}
+  .bp-img.busy .busy{display:flex}
+  .bp-img.busy .empty{visibility:hidden}
+  .bp-img .meta{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.4}
+  .bp-img .rec{color:var(--mute)}
+  .bp-img .now{color:var(--body)}
+  .bp-img .now.ok{color:var(--naver)}
+  .bp-img .now.warn{color:var(--warn)}
+  .bp-img .url{font-size:12px;color:var(--mute)}
+  .bp-img .url>summary{cursor:pointer;width:max-content}
+  .bp-img .url .ui-field{width:100%;margin-top:6px}
+  .bp-imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .bp-f-hd{display:flex;align-items:center;gap:8px}
+  .bp-f-hd>span{font-size:12.5px;font-weight:500;color:var(--body)}
+  .bp-f-hd .pf-grow{flex:1}
+  @media (max-width:760px){ .bp-imgs{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .bp-side{position:sticky;top:96px;display:flex;flex-direction:column;gap:10px}
   .bp-pv-hd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
   .bp-save{font-size:12px;color:var(--mute)}
@@ -10597,7 +10626,7 @@ window.BAROYAM_FONT=(function(){
               </aside>
             </div>
             <div class="sh-note" id="bpNote" hidden></div>
-            <input type="file" id="bpFile" accept="image/*" hidden>
+            <input type="file" id="bpFile" accept="image/*" multiple hidden>
           </div>
           <div class="ch-pane" data-ch-pane="dash">
           <!-- 상단 숫자 네 칸 · 화면에 들어오거나 채널·기간을 바꾸면 0에서부터 올라간다 -->
@@ -39220,17 +39249,32 @@ window.baroyamAsk=function(title,body,okText,opts){
   /* ---------- 칸 그리기 ---------- */
   function fld(path,label,kind){
     const v=getP(D,path);
-    if(kind==='imgs4'){ const a=Array.isArray(v)?v:[]; return '<div class="bp-f"><span>'+esc(label)+'</span><div class="bp-imgs">'+[0,1,2,3].map(i=>imgF(path+'.'+i,a[i]||'')).join('')+'</div></div>'; }
+    if(kind==='imgs4'){ const a=Array.isArray(v)?v:[]; return '<div class="bp-f"><div class="bp-f-hd"><span>'+esc(label)+'</span><span class="pf-grow"></span><button type="button" class="ui-btn sm soft" data-upmany="'+esc(path)+'">여러 장 한꺼번에 고르기</button></div><div class="bp-imgs">'+[0,1,2,3].map(i=>imgF(path+'.'+i,a[i]||'')).join('')+'</div></div>'; }
     if(kind==='img') return '<div class="bp-f"><span>'+esc(label)+'</span>'+imgF(path,v||'')+'</div>';
     if(kind==='paras') return '<label class="bp-f"><span>'+esc(label)+'</span><textarea class="ui-field" rows="7" data-paras="'+esc(path)+'">'+esc((v||[]).join('\n\n'))+'</textarea></label>';
     if(kind==='area') return '<label class="bp-f"><span>'+esc(label)+'</span><textarea class="ui-field" rows="2" data-p="'+esc(path)+'">'+esc(v||'')+'</textarea></label>';
     return '<label class="bp-f"><span>'+esc(label)+'</span><input class="ui-field" data-p="'+esc(path)+'" value="'+esc(v||'')+'"></label>';
   }
+  /* 사진 자리마다 페이지에 보이는 비율·권장 크기 · bw = 편집 칸에서 보일 폭 · 비율은 #bpTpl 의 aspect-ratio 와 맞춤 */
+  const SPEC={
+    hero:{r:'1/1',w:1200,h:1200,t:'정사각형 1:1',bw:0},
+    cards:{r:'4/5',w:1080,h:1350,t:'세로 4:5',bw:300},
+    brands:{r:'142/193',w:900,h:1220,t:'세로 약 3:4',bw:220},
+    story:{r:'4/3',w:1600,h:1200,t:'가로 4:3',bw:440}
+  };
+  const specOf=path=>SPEC[String(path).split('.')[0]]||{r:'1/1',w:1200,h:1200,t:'',bw:300};
   function imgF(path,v){
-    return '<div class="bp-img" data-imgp="'+esc(path)+'"><span class="th"></span>'+
-      '<input class="ui-field sm" data-p="'+esc(path)+'" value="'+esc(isStore(v)?'(올린 사진)':v)+'" placeholder="사진 주소 https://…"'+(isStore(v)?' readonly':'')+'>'+
-      '<button type="button" class="ui-btn sm soft" data-up="'+esc(path)+'">올리기</button>'+
-      (v?'<button type="button" class="ui-btn sm ghost icon" data-clr="'+esc(path)+'" title="비우기">✕</button>':'')+'</div>';
+    const sp=specOf(path), P=esc(path);
+    return '<div class="bp-img'+(v?' has':'')+'" data-imgp="'+P+'" style="--ar:'+sp.r+(sp.bw?';--bw:'+sp.bw+'px':'')+'">'+
+      '<div class="pic" data-up="'+P+'" role="button" tabindex="0" title="눌러서 사진 고르기 · 파일을 여기로 끌어 놓아도 됩니다">'+
+        '<span class="th"></span>'+
+        '<span class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><b>사진 올리기</b><small>누르거나 끌어 놓기</small></span>'+
+        '<span class="ov"><button type="button" data-up="'+P+'">바꾸기</button><button type="button" data-clr="'+P+'">비우기</button></span>'+
+        '<span class="busy">올리는 중…</span>'+
+      '</div>'+
+      '<div class="meta"><span class="rec">권장 '+sp.w+'×'+sp.h+'px · '+esc(sp.t)+'</span><span class="now"></span></div>'+
+      '<details class="url"><summary>주소로 넣기</summary><input class="ui-field sm" data-p="'+P+'" value="'+esc(isStore(v)?'(올린 사진)':v)+'" placeholder="사진 주소 https://…"'+(isStore(v)?' readonly':'')+'></details>'+
+    '</div>';
   }
   function itemHd(name,i,n,base,max){
     return '<div class="bp-item-hd">'+esc(name)+' '+(i+1)+'<span class="pf-grow"></span>'+
@@ -39262,31 +39306,57 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   async function thumbs(){
     for(const el of $('bpForm').querySelectorAll('[data-imgp]')){
-      const v=getP(D,el.dataset.imgp)||''; const th=el.querySelector('.th');
+      const v=getP(D,el.dataset.imgp)||''; const th=el.querySelector('.th'), now=el.querySelector('.now');
+      el.classList.toggle('has',!!v);
       const u=isStore(v)?await signed(v):v; th.style.backgroundImage=u?'url("'+u.replace(/"/g,'%22')+'")':'';
+      now.textContent=''; now.className='now';
+      if(u){ const sp=specOf(el.dataset.imgp), im=new Image(); im.onload=()=>{ if(getP(D,el.dataset.imgp)!==v) return; now.textContent=sizeNote(im.naturalWidth,im.naturalHeight,sp); now.className='now '+(sizeOk(im.naturalWidth,im.naturalHeight,sp)?'ok':'warn'); }; im.src=u; }
     }
+  }
+  /* 올린 사진이 권장보다 작거나 비율이 다르면 알려 줌 · 비율이 다르면 위 미리보기 모양대로 가장자리가 잘린다 */
+  const ratioOff=(w,h,sp)=>Math.abs((w/h)/(sp.w/sp.h)-1)>.08;
+  const small=(w,h,sp)=>Math.min(w/sp.w,h/sp.h)<.6;
+  const sizeOk=(w,h,sp)=>!small(w,h,sp)&&!ratioOff(w,h,sp);
+  function sizeNote(w,h,sp){
+    const a='지금 '+w+'×'+h+'px';
+    if(small(w,h,sp)) return a+' · 작아서 흐리게 보일 수 있어요';
+    if(ratioOff(w,h,sp)) return a+' · 비율이 달라 위 모양대로 잘려요';
+    return a+' · 알맞아요';
   }
   const blankOf=base=>{ const S=SECS.find(x=>x.k===base.split('.')[0]); return clone(S.blank); };
   const maxOf=base=>SECS.find(x=>x.k===base.split('.')[0]).max;
 
   /* ---------- 사진 올리기 · 긴 변 1600px JPEG(움직이는 그림 GIF 는 그대로) ---------- */
-  async function shrink(f){
+  async function shrink(f,path){
     if(/gif$/i.test(f.type)||f.size<600e3) return {blob:f,ext:(f.name.split('.').pop()||'jpg').toLowerCase()};
-    const bmp=await createImageBitmap(f); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const sp=specOf(path), lim=Math.min(1600,Math.max(sp.w,sp.h));   /* 그 자리 권장 크기의 긴 변까지만 줄임(1600 넘지 않게) */
+    const bmp=await createImageBitmap(f); const k=Math.min(1,lim/Math.max(bmp.width,bmp.height));
     const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,0,c.width,c.height);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86)); return {blob,ext:'jpg'};
   }
-  async function upFile(f){
-    if(!f||!upPath) return;
-    if(!/^image\//.test(f.type)){ note('사진 파일만 넣을 수 있어요','bad'); return; }
-    if(f.size>10*1024*1024){ note('10MB 넘는 사진은 카페24에 올라가지 않아요 · 줄여서 넣어 주세요','bad'); return; }
+  const slotEl=p=>[...$('bpForm').querySelectorAll('[data-imgp]')].find(x=>x.dataset.imgp===p);
+  async function upFile(f,at){
+    at=at||upPath; if(!f||!at) return false;
+    if(!/^image\//.test(f.type)){ note('사진 파일만 넣을 수 있어요','bad'); return false; }
+    if(f.size>10*1024*1024){ note('10MB 넘는 사진은 카페24에 올라가지 않아요 · 줄여서 넣어 주세요','bad'); return false; }
+    const el=slotEl(at); if(el) el.classList.add('busy');
     note('사진 올리는 중…','run');
     try{
-      const {blob,ext}=await shrink(f); const path='shop/img/brandpage/'+rid()+'.'+ext;
+      const {blob,ext}=await shrink(f,at); const path='shop/img/brandpage/'+rid()+'.'+ext;
       await DB().fileUpload(BUCKET,path,blob);
-      setP(D,upPath,path); touch(); paint(); note('사진을 넣었어요 · 카페24에 반영할 때 카페24 보관함으로 옮겨집니다','ok');
-    }catch(e){ note('사진을 올리지 못했어요 · '+(e.message||e),'bad'); }
+      setP(D,at,path); touch(); return true;
+    }catch(e){ note('사진을 올리지 못했어요 · '+(e.message||e),'bad'); if(el) el.classList.remove('busy'); return false; }
+  }
+  /* 여러 장 · 고른(끌어 놓은) 칸부터 차례로 채움 · 첫 화면 4장 칸에서만 이어 감 */
+  async function upMany(files,at){
+    files=[...files].filter(f=>/^image\//.test(f.type)); if(!files.length||!at) return;
+    const m=at.match(/^(.*\.imgs)\.(\d)$/), paths=m?[0,1,2,3].slice(+m[2]).map(i=>m[1]+'.'+i):[at];
+    const list=files.slice(0,paths.length); let n=0;
+    list.forEach((f,i)=>{ const el=slotEl(paths[i]); if(el) el.classList.add('busy'); });
+    for(let i=0;i<list.length;i++){ if(await upFile(list[i],paths[i])) n++; }
+    paint();
+    if(n) note('사진 '+n+'장을 넣었어요'+(files.length>list.length?' · 칸이 모자라 '+(files.length-list.length)+'장은 넣지 않았어요':'')+' · 카페24에 반영할 때 카페24 보관함으로 옮겨집니다','ok');
   }
 
   /* ---------- 반영 ---------- */
@@ -39336,7 +39406,9 @@ window.baroyamAsk=function(title,body,okText,opts){
       else if(t.dataset.paras){ setP(D,t.dataset.paras,t.value.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)); touch(); }
     });
     box.addEventListener('click',e=>{
-      const b=e.target.closest('button'); if(!b) return;
+      if(e.target.closest('.url')) return;
+      const b=e.target.closest('button,[data-up]'); if(!b) return;
+      if(b.dataset.upmany){ upPath=b.dataset.upmany+'.0'; $('bpFile').value=''; $('bpFile').click(); return; }
       if(b.id==='bpReset'){ if(confirm('모든 칸을 처음 문구·사진으로 되돌릴까요? (반영하기 전까지 페이지는 그대로)')){ D=clone(DEF); touch(); paint(); } return; }
       if(b.dataset.up){ upPath=b.dataset.up; $('bpFile').value=''; $('bpFile').click(); return; }
       if(b.dataset.clr){ setP(D,b.dataset.clr,''); touch(); paint(); return; }
@@ -39344,7 +39416,15 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(b.dataset.del){ const [base,i]=b.dataset.del.split('|'); const a=getP(D,base); if(!a||!confirm((+i+1)+'번째를 뺄까요?')) return; a.splice(+i,1); touch(); paint(); return; }
       if(b.dataset.mv){ const [base,i,d]=b.dataset.mv.split('|'); const a=getP(D,base), j=+i+(+d); if(!a||j<0||j>=a.length) return; [a[+i],a[j]]=[a[j],a[+i]]; touch(); paint(); return; }
     });
-    $('bpFile').addEventListener('change',e=>upFile(e.target.files[0]));
+    box.addEventListener('keydown',e=>{ const p=e.target.closest&&e.target.classList.contains('pic')&&e.target; if(p&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); p.click(); } });
+    /* 사진 칸에 파일을 끌어 놓기 · 칸 밖(편집 칸 안)에 놓아도 브라우저가 파일을 열어 버리지 않게 막음 */
+    const slotOf=e=>e.target.closest&&e.target.closest('[data-imgp]');
+    let dragEl=null;
+    const setDrag=el=>{ if(dragEl&&dragEl!==el) dragEl.classList.remove('drag'); dragEl=el; if(el) el.classList.add('drag'); };
+    box.addEventListener('dragover',e=>{ if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); setDrag(slotOf(e)); e.dataTransfer.dropEffect=slotOf(e)?'copy':'none'; });
+    box.addEventListener('dragleave',e=>{ if(!box.contains(e.relatedTarget)) setDrag(null); });
+    box.addEventListener('drop',e=>{ if(!e.dataTransfer||!e.dataTransfer.files.length) return; e.preventDefault(); const el=slotOf(e); setDrag(null); if(el) upMany(e.dataTransfer.files,el.dataset.imgp); });
+    $('bpFile').addEventListener('change',e=>upMany(e.target.files,upPath));
     $('bpPublish').addEventListener('click',publish);
     $('bpCopy').addEventListener('click',copy);
     /* 판매채널 › 자사몰 단추(11-29 옮김) · 보이기·고르기는 판매채널 renderChTab 이 정하고 여기서는 권한이 바뀔 때만 따라감 */
