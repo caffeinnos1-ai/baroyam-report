@@ -9389,7 +9389,7 @@ window.BAROYAM_FONT=(function(){
       let html='';
       if(range){
         const on=presetOf(draft.start&&draft.end?draft:null)||(draft.start?'custom':'');
-        html+='<div class="ui-cal-quick">'+presets.map(k=>'<button type="button" class="ui-chip" data-quick="'+k+'" aria-pressed="'+(on===k)+'">'+
+        if(presets.length) html+='<div class="ui-cal-quick">'+presets.map(k=>'<button type="button" class="ui-chip" data-quick="'+k+'" aria-pressed="'+(on===k)+'">'+
           esc(PRESET_LABEL[k]||k)+'</button>').join('')+'</div>';
         const field=(k,t)=>'<button type="button" class="ui-dfield'+(pick===k?' active':'')+(draft[k]?'':' empty')+'" data-pick="'+k+'">'+
           '<span>'+t+'</span><b>'+(draft[k]?dot(draft[k]):'선택')+'</b></button>';
@@ -24906,7 +24906,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   function gdRangeEl(){
     if(gdRangeBtn) return gdRangeBtn;
     gdRangeBtn=document.createElement('button'); gdRangeBtn.className='gd-rng-pick';
-    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:dayAdd(kst(),-(AD_DAYS-1)),placeholder:'범위 선택',presets:['last7','last30','month','prevMonth','custom'],
+    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:dayAdd(kst(),-(AD_DAYS-1)),placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
       onChange:v=>{ if(v&&v.start){ gdRange={start:v.start,end:v.end||v.start}; gdRng='range'; } else { gdRange=null; gdRng='7'; } gdPaintChart(); }});
     gdRangeBtn.title='최근 60일 안에서 기간 고르기';
     return gdRangeBtn;
