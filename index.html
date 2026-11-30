@@ -7477,6 +7477,18 @@ window.BAROYAM_FONT=(function(){
   .ask-btn.is-del{border:0;background:var(--neg);color:#fff}
   .ask-btn.is-del:hover{filter:brightness(1.06)}
   .ask-btn:focus-visible{outline:2px solid var(--mh-accent);outline-offset:2px}
+  /* 경고 띠 · 남의 것을 지울 때처럼 한 번 더 조심시킬 때 (baroyamAsk 의 네 번째 값 warn) */
+  .ask-panel.is-warn{max-width:400px;border-color:var(--neg);box-shadow:0 0 0 4px var(--neg-soft),0 30px 70px -30px rgba(80,40,20,.5)}
+  .ask-warn{display:flex;gap:10px;align-items:flex-start;margin:-24px -22px 18px;padding:13px 18px;border-radius:17px 17px 0 0;
+    background:var(--neg-soft);border-bottom:1px solid color-mix(in srgb,var(--neg) 30%,transparent);color:var(--neg);text-align:left}
+  .ask-warn[hidden]{display:none}
+  .ask-warn svg{width:20px;height:20px;flex:none;margin-top:1px}
+  .ask-warn b{display:block;font-size:13.5px;font-weight:600}
+  .ask-warn span{display:block;margin-top:2px;font-size:12.5px;font-weight:500;line-height:1.5;color:var(--body);word-break:keep-all}
+  .ask-chk{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:13px;font-weight:500;color:var(--body);cursor:pointer;word-break:keep-all}
+  .ask-chk[hidden]{display:none}
+  .ask-chk input{width:16px;height:16px;accent-color:var(--neg);flex:none}
+  .ask-btn.is-del:disabled{opacity:.4;cursor:not-allowed;filter:none}
   .settings-panel{width:100%;max-width:640px;height:min(580px,86vh);background:var(--paper);border-radius:20px;
     box-shadow:0 30px 70px -20px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;
     border:1px solid var(--line)}
@@ -30657,8 +30669,13 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
      삭제 단추로 지웠다는 기록(state.deleted)을 꼭 남긴다 · 이것이 없으면 서버가 "사고로 빠진 것"으로 보고 되살린다 */
   function pjDeleteProject(t){
     if(!t||!canManageProject(t)) return Promise.resolve(false);
+    /* 11-30 사용자 요청 · 모든 회원이 남의 프로젝트도 지울 수 있어서, 내 프로젝트가 아니면 경고 띠 + 확인 체크를 받는다 */
+    const me=myName(), other=!!me&&(t.owner||'')!==me;
+    const who=t.owner?`${t.owner}${isMeetingOwner(t.owner)?'':' 님'}`:'담당자가 없는';
     return window.baroyamAsk(`'${t.name}' 프로젝트를 지울까요?`,
-      '프로젝트와 적어 둔 내용이 함께 사라지고 되돌릴 수 없어요.').then(ok=>{
+      '프로젝트와 적어 둔 내용이 함께 사라지고 되돌릴 수 없어요.','삭제',
+      other?{warn:{title:'내 프로젝트가 아닙니다',text:`${who} 프로젝트예요. 지우면 담당자 화면에서도 사라집니다.`},
+             check:'다른 사람의 프로젝트인 것을 확인했어요'}:null).then(ok=>{
       if(!ok) return false;
       if(typeof pickCard==='function') pickCard(null);
       state.projects=state.projects.filter(x=>x.id!==t.id);
@@ -33712,10 +33729,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
 </script>
 <!-- 삭제 확인창 · window.baroyamAsk()가 띄운다 (브라우저 기본 confirm 대신) -->
 <div class="ask" id="askDlg" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden>
-  <div class="ask-panel">
+  <div class="ask-panel" id="askPanel">
+    <div class="ask-warn" id="askWarn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><div><b id="askWarnT"></b><span id="askWarnB"></span></div></div>
     <div class="ask-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9.5 7V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V7"/></svg></div>
     <h2 class="ask-title" id="askTitle"></h2>
     <p class="ask-body" id="askBody"></p>
+    <label class="ask-chk" id="askChkRow" hidden><input type="checkbox" id="askChk"><span id="askChkT"></span></label>
     <div class="ask-btns">
       <button type="button" class="ask-btn is-cancel" id="askCancel">취소</button>
       <button type="button" class="ask-btn is-del" id="askOk">삭제</button>
@@ -33725,13 +33744,29 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
 <script>
 /* 삭제 확인창 · 답을 늦게 주므로 Promise<boolean>을 돌려준다 ·
    실수로 지우는 일을 줄이려고 열릴 때 '취소'에 포커스를 둔다 */
-window.baroyamAsk=function(title,body,okText){
+/* opts.warn = {title,text} 이면 위에 빨간 경고 띠를 달고, opts.check 글이 있으면 그 칸을 체크해야 삭제가 눌린다 */
+window.baroyamAsk=function(title,body,okText,opts){
   const dlg=document.getElementById('askDlg');
   if(!dlg) return Promise.resolve(window.confirm(title));   /* 창이 없으면 옛 방식으로 */
+  opts=opts||{};
   document.getElementById('askTitle').textContent=title||'지울까요?';
   document.getElementById('askBody').textContent=body||'';
   const ok=document.getElementById('askOk'), cancel=document.getElementById('askCancel');
   ok.textContent=okText||'삭제';
+  const panel=document.getElementById('askPanel'), warn=document.getElementById('askWarn'),
+        chkRow=document.getElementById('askChkRow'), chk=document.getElementById('askChk');
+  if(panel) panel.classList.toggle('is-warn',!!opts.warn);
+  if(warn){
+    warn.hidden=!opts.warn;
+    document.getElementById('askWarnT').textContent=opts.warn?opts.warn.title||'':'';
+    document.getElementById('askWarnB').textContent=opts.warn?opts.warn.text||'':'';
+  }
+  if(chkRow){
+    chkRow.hidden=!opts.check; chk.checked=false;
+    document.getElementById('askChkT').textContent=opts.check||'';
+    chk.onchange=()=>{ ok.disabled=!!opts.check&&!chk.checked; };
+  }
+  ok.disabled=!!opts.check;
   const before=document.activeElement;
   dlg.hidden=false;
   cancel.focus();
@@ -33753,7 +33788,11 @@ window.baroyamAsk=function(title,body,okText){
       /* 창 안에서만 탭이 돌게 한다 */
       if(e.key!=='Tab') return;
       e.preventDefault();
-      (document.activeElement===cancel?ok:cancel).focus();
+      const ring=[cancel];
+      if(opts.check&&chk) ring.push(chk);
+      if(!ok.disabled) ring.push(ok);
+      const i=ring.indexOf(document.activeElement);
+      ring[(i+(e.shiftKey?ring.length-1:1))%ring.length].focus();
     }
     ok.addEventListener('click',onOk);
     cancel.addEventListener('click',onNo);
