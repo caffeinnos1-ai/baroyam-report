@@ -3528,6 +3528,8 @@ window.BAROYAM_FONT=(function(){
   .gd-chart-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .gd-rng .ui-tab{height:var(--ui-h-sm);font-size:12.5px}
   .gd-rng-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .gd-bars.is-long{gap:1px}
+  .gd-bars.is-long .gd-bar em{display:none}   /* 두 달 넘게 고르면 값 글씨는 숨김(올리면 말풍선) */
   .gd-rng-wrap .gd-rng-pick{height:var(--ui-h-sm);font-size:12.5px;padding:0 12px;width:auto;min-width:0}
   .gd-rng-wrap .gd-rng-pick.is-on{border-color:var(--btn);color:var(--btn-soft-ink);background:var(--btn-soft)}
   .gd-bars{transition:gap .3s}
@@ -24906,10 +24908,31 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   function gdRangeEl(){
     if(gdRangeBtn) return gdRangeBtn;
     gdRangeBtn=document.createElement('button'); gdRangeBtn.className='gd-rng-pick';
-    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:dayAdd(kst(),-(AD_DAYS-1)),placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
+    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:kst().slice(0,4)+'-01-01',placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
       onChange:v=>{ if(v&&v.start){ gdRange={start:v.start,end:v.end||v.start}; gdRng='range'; } else { gdRange=null; gdRng='7'; } gdPaintChart(); }});
-    gdRangeBtn.title='최근 60일 안에서 기간 고르기';
+    gdRangeBtn.title='올해 1월 1일부터 기간 고르기';
     return gdRangeBtn;
+  }
+  /* 11-30 사용자 요청 · 60일보다 앞선 날은 서버가 달마다 보관한 파일(brand-files metaads/addaily/<계정>/<YYYY-MM>.json · VPS meta_ads.js)에서 받는다 ·
+     받는 동안은 있는 날만 그리고, 다 받으면 다시 그린다 · 받은 달은 이 창에 기억(10분) */
+  const ARCH={};   /* '계정|달' → {t, days|null, wait} */
+  function gdArchDays(a,days){
+    const out={}, need=new Set(), min=dayAdd(kst(),-(AD_DAYS-1));
+    days.forEach(d=>{ if(d<min) need.add(d.slice(0,7)); });
+    let waiting=false;
+    need.forEach(m=>{
+      const k=a.id+'|'+m, c=ARCH[k];
+      if(c&&c.days) Object.assign(out,c.days);
+      if(c&&(c.wait||Date.now()-c.t<10*60e3)){ if(c.wait) waiting=true; return; }
+      waiting=true; ARCH[k]={t:Date.now(),days:c&&c.days,wait:true};
+      (async()=>{
+        let d=null; const DB=window.BAROYAM_DB;
+        try{ if(DB&&DB.fileUrl&&(await DB.ensureSession())){ const u=await DB.fileUrl('brand-files','metaads/addaily/'+a.id+'/'+m+'.json',60); const r=await fetch(u,{cache:'no-store'}); if(r.ok) d=(await r.json()).days||{}; } }catch(e){ d=null; }
+        ARCH[k]={t:Date.now(),days:d||{},wait:false};
+        gdPaintChart();
+      })();
+    });
+    return {days:out,waiting};
   }   /* 11-26 사용자 요청 · 기간 단추: 최근 3일 · 7일 · 30일(오늘 포함) · 지난주 · 지지난주(월~일) */   /* 11-11 사용자 요청 · 기간 고르기: base = 판정 기간(평일 7일 / 게재 1일째부터) · 30 = 최근 30일(주말 포함) */
   /* 11-26 사용자 요청 · 그래프 두 칸: 위는 늘 ROAS(기간 단추가 두 그래프를 같이 바꿈), 아래는 위 여섯 칸에서 누른 값(처음엔 광고비) */
   function gdPaintChart(){
@@ -24918,11 +24941,13 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   }
   function gdPaintOne(box,key,withTabs){
     const g=shownGuide[gdCur]; if(!g) return;
-    const a=acc(), D=a.adDaily||{}, cur=a.currency, WD='일월화수목금토';
+    const a=acc(), cur=a.currency, WD='일월화수목금토';
+    let D=a.adDaily||{}, archWait=false;
     const T=kst(), back=(e,n)=>Array.from({length:n},(_,i)=>dayAdd(e,i-n+1)), mon=dayAdd(T,-((dowOf(T)+6)%7));
     const span=(a,b)=>{ const o=[]; for(let d=a;d<=b&&o.length<400;d=dayAdd(d,1)) o.push(d); return o; };
     const days=gdRng==='range'&&gdRange?span(gdRange.start,gdRange.end):gdRng==='3'?back(T,3):gdRng==='30'?back(T,30):back(T,7);
-    const r30=days.length>14, band=gdRng==='30';   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
+    const r30=days.length>14, band=gdRng==='30', lng=days.length>62;
+    if(days.length&&days[0]<dayAdd(kst(),-(AD_DAYS-1))){ const ar=gdArchDays(a,days); D={...ar.days,...D}; archWait=ar.waiting; }   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
     const wkOf=d=>d>=dayAdd(mon,-7)&&d<mon?'lw':d>=dayAdd(mon,-14)&&d<dayAdd(mon,-7)?'llw':'';
     const rows=days.map(d=>{ const m=[0,0,0,0,0], day=D[d]; if(day) g.ids.forEach(id=>{ const v=day[id]; if(v) for(let i=0;i<5;i++) m[i]+=v[i]||0; });
       const val={roas:m[0]?m[1]/m[0]*100:null,sp:m[0],rev:m[1],ctr:m[4]?m[3]/m[4]*100:null,imp:m[4],cpc:m[3]?m[0]/m[3]:null}[key];
@@ -24936,9 +24961,9 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     const good=v=>line==null||v==null?'':v>=line?' ok':' no';
     const md2=d=>(+d.slice(5,7))+'.'+(+d.slice(8,10))+'('+WD[dowOf(d)]+')', baseTxt=md2(days[0])+' ~ '+md2(days[days.length-1]);
     const tab=(v,t)=>'<button type="button" class="ui-tab" data-gd-rng="'+v+'" aria-selected="'+(gdRng===v)+'">'+t+'</button>';
-    box.innerHTML='<div class="gd-chart-h"><h4>'+GD_KEYS[key]+' · 일자별 <small>'+baseTxt+(line!=null?' · 점선 = '+(key==='roas'?(g.run?'손익분기 ':'기준 ')+Math.round(line)+'%':'기준 '+line+'%'):'')+'</small></h4>'
+    box.innerHTML='<div class="gd-chart-h"><h4>'+GD_KEYS[key]+' · 일자별 <small>'+baseTxt+(archWait?' · 지난 기록 받는 중…':'')+(line!=null?' · 점선 = '+(key==='roas'?(g.run?'손익분기 ':'기준 ')+Math.round(line)+'%':'기준 '+line+'%'):'')+'</small></h4>'
       +(withTabs?'<div class="gd-rng-wrap"><div class="ui-tabs gd-rng" role="tablist">'+tab('3','최근 3일')+tab('7','최근 7일')+tab('30','최근 30일')+'</div><span data-gd-rng-slot></span></div>':'<small class="gd-chart-tip">위 칸을 누르면 바뀝니다</small>')+'</div>'
-      +'<div class="gd-bars'+(r30?' is-30':'')+'" style="--n:'+rows.length+'">'
+      +'<div class="gd-bars'+(r30?' is-30':'')+(lng?' is-long':'')+'" style="--n:'+rows.length+'">'
       /* 11-26 사용자 요청 · 최근 30일에서는 지난주·지지난주(월~일) 자리를 띠로 표시 */
       +(band?['llw','lw'].map(w=>{ const ix=rows.map((r,i)=>wkOf(r.d)===w?i:-1).filter(i=>i>=0); if(!ix.length) return '';
         return '<span class="gd-wk is-'+w+'" style="--a:'+ix[0]+';--c:'+ix.length+'"><b>'+(w==='lw'?'지난주':'지지난주')+'</b></span>'; }).join(''):'')
@@ -24946,7 +24971,8 @@ window.BAROYAM_PJ_CHANNELS=(function(){
       +rows.map((r,i)=>{ const dt=new Date(r.d+'T00:00:00'), wk=dt.getDay()===0||dt.getDay()===6;
         /* 30일은 막대가 좁아 값 글씨는 숨기고(올리면 말풍선) 날짜는 5일마다·주말은 흐리게 */
         /* 월요일은 왼쪽 점선 + 날짜를 진하게(11-26 사용자 요청) · 30일은 월요일과 마지막 날만 날짜 */
-        const mo=dt.getDay()===1, lab=!r30||mo||i===rows.length-1;
+        /* 두 달 넘게 고르면(11-30) 막대가 아주 좁아 월요일마다 대신 달마다 첫 월요일만 날짜·점선 */
+        const mo=dt.getDay()===1&&(!lng||dt.getDate()<=7), lab=!r30||mo||i===rows.length-1;
         return '<div class="gd-bar'+good(r.val)+(r30&&wk?' wk':'')+(lab?'':' nolab')+(mo&&i>0?' mon':'')+(mo?' is-mo':'')+'" title="'+r.d+' ('+WD[dt.getDay()]+') · '+GD_KEYS[key]+' '+fmt(r.val)+' · 광고비 '+money(r.sp,cur)+' · 구매 '+int(r.buy)+'건"><em>'+(r30?fmtS(r.val):fmt(r.val))+'</em>'
           +'<i style="height:'+(r.val?Math.max(1.5,r.val/max*100).toFixed(1):0)+'%;animation-delay:'+(i*(r30?14:60))+'ms"></i>'
           +'<span>'+(+r.d.slice(5,7))+'.'+(+r.d.slice(8,10))+'<small>'+WD[dt.getDay()]+'</small></span></div>'; }).join('')+'</div>';
