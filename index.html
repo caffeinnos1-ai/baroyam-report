@@ -22645,6 +22645,40 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   const clearSel=()=>{ selC.clear(); selS.clear(); };
   /* 범위 선택(정밀성과) · range='custom' + custom={start,end} · 서버가 저장한 광고×하루 값(adDaily · 최근 60일)을 더해 기간 성과를 만든다 */
   const AD_DAYS=60;
+  /* 11-30 사용자 요청 · 올해 전체 · 60일보다 앞선 광고×하루 값은 서버(VPS meta_ads.js)가 달마다 보관한 파일
+     brand-files metaads/addaily/<계정>/<YYYY-MM>.json 에서 받는다 · 고른 기간이 60일 앞으로 넘어갈 때만 그 달들을 받고(10분 기억),
+     다 받으면 ARCH_V 를 올려 기간 성과를 다시 더하고 다시 그린다 · adDays(a) = 받은 달 + adDaily(최근 60일이 이김) */
+  const ARCH={}; let ARCH_V=0;
+  const yearFirst=()=>kst().slice(0,4)+'-01-01';
+  function archNeed(a,start){
+    const cut=dayAdd(kst(),-(AD_DAYS-1));
+    if(!a||!start||start>=cut) return false;
+    if(start<yearFirst()) start=yearFirst();
+    let waiting=false;
+    for(let m=start.slice(0,7);m<=cut.slice(0,7);m=dayAdd(m+'-01',32).slice(0,7)){
+      const k=a.id+'|'+m, c=ARCH[k];
+      if(c&&(c.wait||Date.now()-c.t<10*60e3)){ if(c.wait) waiting=true; continue; }
+      waiting=true; ARCH[k]={t:Date.now(),days:c&&c.days,wait:true};
+      (async()=>{
+        let d=null; const DB=window.BAROYAM_DB;
+        try{ if(DB&&DB.fileUrl&&(await DB.ensureSession())){ const u=await DB.fileUrl('brand-files','metaads/addaily/'+a.id+'/'+m+'.json',60); const r=await fetch(u,{cache:'no-store'}); if(r.ok) d=(await r.json()).days||{}; } }catch(e){ d=null; }
+        ARCH[k]={t:Date.now(),days:d||(c&&c.days)||{},wait:false};
+        ARCH_V++;
+        try{ paint(); }catch(e){}
+        try{ gdPaintChart(); }catch(e){}
+      })();
+    }
+    return waiting;
+  }
+  function adDays(a){
+    if(!a) return {};
+    const key=a.id+'@'+ARCH_V+'@'+(data&&data.updatedAt);
+    if(a._adDaysKey===key) return a._adDays;
+    const out={}, pre=a.id+'|';
+    Object.keys(ARCH).sort().forEach(k=>{ if(k.startsWith(pre)&&ARCH[k].days) Object.assign(out,ARCH[k].days); });
+    Object.assign(out,a.adDaily||{});
+    a._adDaysKey=key; a._adDays=out; return out;
+  }
   let custom=null;
   try{ const c=JSON.parse(store('baroyam_ma_custom')||'null'); if(c&&c.start&&c.end) custom=c; }catch(e){}
   const mdTxt=d=>(+d.slice(5,7))+'.'+(+d.slice(8));
@@ -22679,9 +22713,10 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   /* 고른 기간의 성과 · 광고×하루 값(adDaily)을 더해 a.insights[range] 에 둔다 · 오늘 값이 adDaily 에 아직 없으면 서버의 오늘 성과로 채운다 */
   function ensureCustom(a){
     const sp=a&&spanOf(range); if(!sp) return;
-    const key=range+':'+sp.start+'~'+sp.end+'@'+(data&&data.updatedAt);
+    archNeed(a,sp.start);
+    const key=range+':'+sp.start+'~'+sp.end+'@'+(data&&data.updatedAt)+'@'+ARCH_V;
     if(a._customKey===key) return;
-    const D=a.adDaily||{}, map={}, o={campaign:{},adset:{},ad:{},total:{}};
+    const D=adDays(a), map={}, o={campaign:{},adset:{},ad:{},total:{}};
     (a.ads||[]).forEach(x=>{ map[x.id]=x; });
     const add=(t,v)=>{ t.spend=(t.spend||0)+v[0]; t.rev=(t.rev||0)+v[1]; t.buy=(t.buy||0)+v[2]; t.clicks=(t.clicks||0)+v[3]; t.imp=(t.imp||0)+v[4]; t.cart=(t.cart||0)+(v[5]||0); };
     const tI=((a.insights||{}).today||{}).ad||{}, tDay={};
@@ -22901,7 +22936,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   /* 날짜별 기록 · 캠페인 하나만 보기(사용자 요청) · 서버가 저장한 광고×하루 값(adDaily · 최근 60일)에서 그 캠페인 광고만 더한다 */
   let dayCamp=store('baroyam_ma_daycamp')||'';
   function campDay(a,cid,d){
-    const day=(a.adDaily||{})[d]; if(!day) return null;
+    const day=adDays(a)[d]; if(!day) return null;
     const ads=a._adCamp||(a._adCamp=Object.fromEntries((a.ads||[]).map(x=>[x.id,x.c])));
     const o={spend:0,rev:0,buy:0,clicks:0,imp:0,cart:0}; let any=false;
     Object.keys(day).forEach(id=>{ if(ads[id]!==cid) return; const v=day[id]; any=true; o.spend+=v[0]; o.rev+=v[1]; o.buy+=v[2]; o.clicks+=v[3]; o.imp+=v[4]; o.cart+=v[5]||0; });
@@ -22914,7 +22949,8 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     $('maDayCamp').querySelector('.t').textContent=camp?camp.name:'전체 캠페인';
     $('maDayCamp').classList.toggle('is-on',!!camp);
     $('maDaysSub').textContent=camp?viewTxt()+' · '+(brandMap(a)[camp.id]||'캠페인')+' 캠페인만 · 줄을 누르면 그날 숫자(계정 전체)를 위에 보여 줍니다':viewTxt()+' · 줄을 누르면 그날 숫자를 위에 보여 줍니다';
-    const rows=viewDays().reverse().map(d=>({d,x:derive(camp?campDay(a,camp.id,d):dayVal(a,d))}));
+    const vd=viewDays(); if(camp&&vd.length) archNeed(a,vd[0]<vd[vd.length-1]?vd[0]:vd[vd.length-1]);
+    const rows=vd.reverse().map(d=>({d,x:derive(camp?campDay(a,camp.id,d):dayVal(a,d))}));
     const C=[['spend','지출',v=>money(v,cur)],['rev','구매 전환값',v=>money(v,cur)],['roas','ROAS',pct],['buy','구매',int],['cpa','CPA',v=>v==null?'-':money(v,cur)],
       ['clicks','링크 클릭',int],['ctr','CTR',v=>v==null?'-':v.toFixed(2)+'%'],['cpm','CPM',v=>v==null?'-':money(v,cur)],['imp','노출',int]];
     const td=(c,x)=>{ const v=x[c[0]]; let cls=v==null||v===0?' class="is-zero"':''; if(c[0]==='roas'&&v!=null&&v<100&&x.spend>0) cls=' class="is-low"'; return '<td'+cls+'>'+c[2](v)+'</td>'; };
@@ -24590,7 +24626,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   /* 범위 선택 · 오늘/어제/7일/30일 오른쪽 · 최근 60일 안에서 고른다 */
   let rangePick=null;
   if(window.UI&&window.UI.datePicker){
-    rangePick=window.UI.datePicker($('maRangePick'),{mode:'range',max:kst(),min:dayAdd(kst(),-(AD_DAYS-1)),placeholder:'범위 선택',presets:['month','custom'],
+    rangePick=window.UI.datePicker($('maRangePick'),{mode:'range',max:kst(),min:yearFirst(),placeholder:'범위 선택',presets:['month','custom'],
       value:range==='custom'?custom:null,
       onChange:v=>{
         if(v&&v.start){ custom={start:v.start,end:v.end||v.start}; range='custom'; setCustomText(); keep('baroyam_ma_custom',JSON.stringify(custom)); }
@@ -24599,7 +24635,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
         $('maRange').querySelectorAll('.ui-tab').forEach(b=>{ const on=b.dataset.value===range; b.classList.toggle('active',on); b.setAttribute('aria-selected',on?'true':'false'); });
         limit=48; paint();
       }});
-    $('maRangePick').title='최근 60일 안에서 기간 고르기'; $('maRangePick').classList.add('raised');
+    $('maRangePick').title='올해 1월 1일부터 기간 고르기'; $('maRangePick').classList.add('raised');
   }
   tabsOf('maMode',v=>{ mode=v; keep('baroyam_ma_mode',v); paintList(acc()); }).set(mode);
   /* 하루를 누르면 그날 · Shift 를 누른 채 누르면 지금 기간에서 그날까지 넓힌다 */
@@ -24908,32 +24944,12 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   function gdRangeEl(){
     if(gdRangeBtn) return gdRangeBtn;
     gdRangeBtn=document.createElement('button'); gdRangeBtn.className='gd-rng-pick';
-    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:kst().slice(0,4)+'-01-01',placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
+    if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:yearFirst(),placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
       onChange:v=>{ if(v&&v.start){ gdRange={start:v.start,end:v.end||v.start}; gdRng='range'; } else { gdRange=null; gdRng='7'; } gdPaintChart(); }});
     gdRangeBtn.title='올해 1월 1일부터 기간 고르기';
     return gdRangeBtn;
   }
-  /* 11-30 사용자 요청 · 60일보다 앞선 날은 서버가 달마다 보관한 파일(brand-files metaads/addaily/<계정>/<YYYY-MM>.json · VPS meta_ads.js)에서 받는다 ·
-     받는 동안은 있는 날만 그리고, 다 받으면 다시 그린다 · 받은 달은 이 창에 기억(10분) */
-  const ARCH={};   /* '계정|달' → {t, days|null, wait} */
-  function gdArchDays(a,days){
-    const out={}, need=new Set(), min=dayAdd(kst(),-(AD_DAYS-1));
-    days.forEach(d=>{ if(d<min) need.add(d.slice(0,7)); });
-    let waiting=false;
-    need.forEach(m=>{
-      const k=a.id+'|'+m, c=ARCH[k];
-      if(c&&c.days) Object.assign(out,c.days);
-      if(c&&(c.wait||Date.now()-c.t<10*60e3)){ if(c.wait) waiting=true; return; }
-      waiting=true; ARCH[k]={t:Date.now(),days:c&&c.days,wait:true};
-      (async()=>{
-        let d=null; const DB=window.BAROYAM_DB;
-        try{ if(DB&&DB.fileUrl&&(await DB.ensureSession())){ const u=await DB.fileUrl('brand-files','metaads/addaily/'+a.id+'/'+m+'.json',60); const r=await fetch(u,{cache:'no-store'}); if(r.ok) d=(await r.json()).days||{}; } }catch(e){ d=null; }
-        ARCH[k]={t:Date.now(),days:d||{},wait:false};
-        gdPaintChart();
-      })();
-    });
-    return {days:out,waiting};
-  }   /* 11-26 사용자 요청 · 기간 단추: 최근 3일 · 7일 · 30일(오늘 포함) · 지난주 · 지지난주(월~일) */   /* 11-11 사용자 요청 · 기간 고르기: base = 판정 기간(평일 7일 / 게재 1일째부터) · 30 = 최근 30일(주말 포함) */
+  /* 기간 단추 메모 ·   /* 11-26 사용자 요청 · 기간 단추: 최근 3일 · 7일 · 30일(오늘 포함) · 지난주 · 지지난주(월~일) */   /* 11-11 사용자 요청 · 기간 고르기: base = 판정 기간(평일 7일 / 게재 1일째부터) · 30 = 최근 30일(주말 포함) */
   /* 11-26 사용자 요청 · 그래프 두 칸: 위는 늘 ROAS(기간 단추가 두 그래프를 같이 바꿈), 아래는 위 여섯 칸에서 누른 값(처음엔 광고비) */
   function gdPaintChart(){
     if(!gdBox) return;
@@ -24947,7 +24963,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     const span=(a,b)=>{ const o=[]; for(let d=a;d<=b&&o.length<400;d=dayAdd(d,1)) o.push(d); return o; };
     const days=gdRng==='range'&&gdRange?span(gdRange.start,gdRange.end):gdRng==='3'?back(T,3):gdRng==='30'?back(T,30):back(T,7);
     const r30=days.length>14, band=gdRng==='30', lng=days.length>62;
-    if(days.length&&days[0]<dayAdd(kst(),-(AD_DAYS-1))){ const ar=gdArchDays(a,days); D={...ar.days,...D}; archWait=ar.waiting; }   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
+    if(days.length&&days[0]<dayAdd(kst(),-(AD_DAYS-1))){ archWait=archNeed(a,days[0]); D=adDays(a); }   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
     const wkOf=d=>d>=dayAdd(mon,-7)&&d<mon?'lw':d>=dayAdd(mon,-14)&&d<dayAdd(mon,-7)?'llw':'';
     const rows=days.map(d=>{ const m=[0,0,0,0,0], day=D[d]; if(day) g.ids.forEach(id=>{ const v=day[id]; if(v) for(let i=0;i<5;i++) m[i]+=v[i]||0; });
       const val={roas:m[0]?m[1]/m[0]*100:null,sp:m[0],rev:m[1],ctr:m[4]?m[3]/m[4]*100:null,imp:m[4],cpc:m[3]?m[0]/m[3]:null}[key];
