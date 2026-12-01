@@ -114,28 +114,78 @@ function dayCell(box, d) {
   if (i1b < 0) return null;
   return cells.find((e, k) => k >= i1b && +norm(e.innerText) === d) || null;
 }
-async function setPeriod(from, to) {
-  pickRadio(/^기간 ?설정/);
-  await sleep(600);
-  if (periodShown(from, to)) return true;
+// 기간 고르기가 왜 안 됐는지 · 실패 알림에 붙인다(12-01 · 쿠팡 화면을 직접 볼 수 없어 다음 고침의 단서로)
+let periodWhy = '';
+const inputsNow = () => [...document.querySelectorAll('input')].filter(visible).map((x) => x.value).filter((v) => /\d{4}/.test(v)).join(' ~ ');
+// 위 빠른 기간(지난주 (2026년 11월 23일 ~ 2026년 11월 29일) · 지난달 (2026년 11월))이 고른 기간과 같으면 그 칸을 누른다
+function presetPick(from, to) {
+  const ymd = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const labs = [...document.querySelectorAll('label,span,div,p')].filter((e) => visible(e) && /^지난(주|달)\s*\(/.test(norm(e.innerText)) && ![...e.children].some((c) => /^지난(주|달)\s*\(/.test(norm(c.innerText))));
+  for (const el of labs) {
+    const t = norm(el.innerText);
+    let f = '', e = '';
+    const w = t.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*~\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    const m = t.match(/^지난달\s*\(\s*(\d{4})년\s*(\d{1,2})월\s*\)/);
+    if (w) { f = ymd(w[1], w[2], w[3]); e = ymd(w[4], w[5], w[6]); }
+    else if (m) { f = ymd(m[1], m[2], 1); e = ymd(m[1], m[2], new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate()); }
+    if (f === from && e === to) {
+      const r = (el.closest('label') || el.parentElement || el).querySelector('input[type=radio]');
+      if (r) { if (!r.checked) (r.closest('label') || r).click(); } else press(el);
+      return true;
+    }
+  }
+  return false;
+}
+// 날짜 칸에 글자로 넣기 · 시작일 칸 → Enter → 종료일 칸 → Enter (달력 누르기가 안 될 때)
+async function typePeriod(from, to) {
+  const ins = [...document.querySelectorAll('input')].filter((x) => visible(x) && (/시작일|종료일/.test(x.placeholder || '') || /^\d{4}[-.\/]\d{2}[-.\/]\d{2}$/.test(x.value || '')));
+  if (ins.length < 2) return false;
+  const key = (el, k) => ['keydown', 'keypress', 'keyup'].forEach((ty) => el.dispatchEvent(new KeyboardEvent(ty, { key: k, code: k, keyCode: k === 'Enter' ? 13 : 0, which: k === 'Enter' ? 13 : 0, bubbles: true })));
+  for (const [inp, v] of [[ins[0], from], [ins[1], to]]) {
+    inp.focus(); tap(inp); await sleep(300);
+    setInput(inp, v); await sleep(300);
+    key(inp, 'Enter'); await sleep(500);
+  }
+  const ok = findText(/^(적용|확인|선택|완료)$/, 'button,[role=button],a');
+  if (ok && !periodShown(from, to)) { ok.click(); await sleep(800); }
+  return periodShown(from, to);
+}
+// 달력에서 시작일·종료일 누르기 · 못 하면 periodWhy 에 어디서 막혔는지 적는다
+async function clickPeriod(from, to) {
+  const ymOf = (s) => +s.slice(0, 4) * 12 + (+s.slice(5, 7) - 1);
   const startIn = [...document.querySelectorAll('input')].find((x) => visible(x) && /시작일/.test(x.placeholder || '')) ||
     [...document.querySelectorAll('input')].find((x) => visible(x) && /^\d{4}-\d{2}-\d{2}$/.test(x.value || ''));
-  if (startIn) { startIn.focus(); tap(startIn); await sleep(1000); }
-  const ymOf = (s) => +s.slice(0, 4) * 12 + (+s.slice(5, 7) - 1);
-  const h1 = await showMonth(ymOf(from)); if (!h1) return false;
-  const b1 = monthBox(h1); if (!b1) return false;
-  const c1 = dayCell(b1, +from.slice(8)); if (!c1) return false;
-  tap(c1); await sleep(500);
+  if (!startIn) { periodWhy = '날짜 칸 못 찾음'; return false; }
+  startIn.focus(); tap(startIn); await sleep(1000);
+  const h1 = await showMonth(ymOf(from));
+  if (!h1) { const hs = heads(); periodWhy = hs.length ? '달력에 ' + from.slice(0, 7) + ' 이 안 보임(보이는 달 ' + hs.map((h) => norm(h.e.innerText)).join('·') + ' · 이전 달 단추 ' + (navBtn(hs[0].e, -1) ? '있음' : '못 찾음') + ')' : '달력이 안 열림'; return false; }
+  const b1 = monthBox(h1); if (!b1) { periodWhy = '달력 날짜 칸 못 찾음'; return false; }
+  const c1 = dayCell(b1, +from.slice(8)); if (!c1) { periodWhy = from + ' 칸 못 찾음'; return false; }
+  tap(c1); await sleep(600);
   let b2 = b1;
-  if (ymOf(to) !== ymOf(from)) { const h2 = await showMonth(ymOf(to)); b2 = h2 && monthBox(h2); if (!b2) return false; }
-  const c2 = dayCell(b2, +to.slice(8)); if (!c2) return false;
+  if (ymOf(to) !== ymOf(from)) { const h2 = await showMonth(ymOf(to)); b2 = h2 && monthBox(h2); if (!b2) { periodWhy = '종료일 달 못 찾음'; return false; } }
+  else { const h2 = heads().find((h) => h.ym === ymOf(to)); if (h2) b2 = monthBox(h2.e) || b1; }
+  const c2 = dayCell(b2, +to.slice(8)); if (!c2) { periodWhy = to + ' 칸 못 찾음'; return false; }
   tap(c2); await sleep(800);
   const ok = findText(/^(적용|확인|선택|완료)$/, 'button,[role=button],a');
   if (ok && !periodShown(from, to)) { ok.click(); await sleep(800); }
+  if (!periodShown(from, to)) { periodWhy = '날짜를 눌렀지만 칸이 ' + (inputsNow() || '비어 있음'); return false; }
+  return true;
+}
+async function setPeriod(from, to) {
+  periodWhy = '';
+  // 1) 지난주·지난달과 똑같으면 그 칸
+  if (presetPick(from, to)) { await sleep(600); return true; }
+  pickRadio(/^기간 ?설정/);
+  await sleep(600);
+  if (periodShown(from, to)) return true;
+  // 2) 달력 누르기 → 3) 안 되면 글자로 넣기
+  let ok = await clickPeriod(from, to);
+  if (!ok) { const why = periodWhy; ok = await typePeriod(from, to); periodWhy = ok ? '' : why + ' · 글자 넣기도 안 됨(' + (inputsNow() || '비어 있음') + ')'; }
   // 달력이 아직 열려 있으면 닫는다
   const title = findText(/^보고서 ?구조$/); if (title) title.click();
   await sleep(300);
-  return periodShown(from, to);
+  return ok && periodShown(from, to);
 }
 
 let handMode = false;
@@ -236,7 +286,7 @@ async function run(job) {
   if (!(await waitFor(makeBtn, 20000))) return hand('보고서 만들기 단추를 찾지 못했습니다', job);
   await sleep(800);
   const miss = [];
-  if (!(await setPeriod(job.from, job.to))) miss.push('기간');
+  if (!(await setPeriod(job.from, job.to))) miss.push('기간' + (periodWhy ? '(' + periodWhy + ')' : ''));
   await sleep(500);
   if (!pickRadio(/^일별$/)) miss.push('일별');
   await sleep(300);
