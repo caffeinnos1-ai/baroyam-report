@@ -7021,10 +7021,16 @@ window.BAROYAM_FONT=(function(){
   .rg-lab2{font-size:13px;color:var(--body)}
   .rg-pos{width:70px!important;text-align:center}
   .rg-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
-  .rg-dc{position:relative;height:158px;border-radius:12px;cursor:grab}
+  .rg-dc{position:relative;height:158px;border-radius:12px;cursor:grab;touch-action:none}
   .rg-dc .th{position:absolute;inset:0;border-radius:12px;border:1px solid var(--line);background:var(--bg) center top/cover no-repeat}
   .rg-dc.new .th{border:2px solid var(--btn)}
-  .rg-dc.dragging{opacity:.35}
+  .rg-dc.dragging{opacity:.3}
+  .rg-dc.dragging .th{border:2px dashed var(--btn)}
+  .rg-dc .th{transition:box-shadow .15s}
+  .rg-dc:hover .th{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .rg-ghost{position:fixed!important;left:0;top:0;z-index:9999;pointer-events:none;cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.28);border-radius:12px;opacity:.95}
+  .rg-ghost .x{display:none}
+  body.rg-dragging,body.rg-dragging *{cursor:grabbing!important;user-select:none!important}
   .rg-dc.over::before,.rg-dc-add.over::before{content:'';position:absolute;left:-8px;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--btn)}
   .rg-dc-add{position:relative;width:auto!important;height:158px!important}
   .rg-dno{all:unset;box-sizing:border-box;position:absolute;left:6px;top:6px;width:34px;height:24px;border-radius:99px;background:var(--paper);color:var(--ink);text-align:center;font-size:12px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:text;-moz-appearance:textfield}
@@ -38108,7 +38114,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const LINKS=[{id:'cafe24',name:'카페24',logo:'logos/cafe24.png',on:true},{id:'naver',name:'네이버 스마트스토어',logo:'logos/naver.png'},{id:'11st',name:'11번가',logo:'logos/11st.png'}];
   const linkNo=(x,ch)=>x&&x.reg&&x.reg[ch]&&x.reg[ch].no;
   /* "무엇을 수정하시겠습니까?" · 판매처에서 칸 하나로 바뀌어 잘 안 깨지는 것만(옵션·재고·판매상태는 상품·옵션 재고 탭) · 열쇠는 서버 fields 이름 */
-  const WHAT=[['name','상품명',''],['main','대표 이미지','목록·작은 이미지도 같이'],['detail','상세페이지','이미지를 통째로 바꾸기'],['price','판매가','정가도 함께 바꿀 수 있어요']];   /* 순서 = 화면에 열리는 순서(11-20 사용자 요청) */   /* 한 줄 설명은 11-20 사용자 요청으로 뺌(서버는 summary 를 받을 수 있게 둠) */
+  const WHAT=[['name','상품명',''],['main','대표 이미지','목록·작은 이미지도 같이'],['price','판매가','정가도 함께 바꿀 수 있어요'],['detail','상세페이지','이미지 순서 바꾸기·빼기·넣기']];   /* 순서 = 화면에 열리는 순서(11-20 사용자 요청 · 12-01 상세페이지를 4번으로) */   /* 한 줄 설명은 11-20 사용자 요청으로 뺌(서버는 summary 를 받을 수 있게 둠) */
   const hasDetail=x=>(linkNo(x,'cafe24')?(x.dlist||[]).length:(x.detail||[]).length)>0||!!String(x.top||'').trim();
   /* 연결된 상품의 상세 목록 · [{t:'old',u:카페24 주소}|{t:'new',p:Storage 경로}] · 처음엔 지금 카페24 상세 이미지 순서 그대로 */
   const DMAX=60;
@@ -38325,9 +38331,9 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(w.main) h+=sec('main','<div class="rg-pic-row">'
         +'<div><p>지금 카페24</p><div class="rg-pics"><div class="rg-pic main"'+((c.image||x.img)?' style="background-image:url(&quot;'+esc(c.image||x.img)+'&quot;)"':'')+'></div></div></div>'
         +'<div><p>새 대표 이미지</p><div class="rg-pics">'+(x.main?'<div class="rg-pic main" data-img="'+esc(x.main)+'"><button type="button" class="x" data-rm="main|0" aria-label="빼기">✕</button></div>':drop('main','main','새 대표 이미지'))+'</div></div></div>','목록·작은 이미지는 카페24가 이 이미지로 다시 만듦');
-      if(w.detail) h+=sec('detail',dlistBody(x),'지금 카페24 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
       if(w.price) h+=sec('price',now(c.price!=null?'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):''):'—')+'<div class="rg-grid">'
         +field('새 판매가','price',x,{won:true,req:true,ph:'0'})+field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'})+'</div>');
+      if(w.detail) h+=sec('detail',dlistBody(x),'지금 카페24 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
       m.innerHTML=h;
       paintSave(); fillThumbs(m); return;
     }
@@ -38437,7 +38443,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         +'<button type="button" class="ui-btn sm ghost" data-act="dreset" title="지금 카페24 상세 순서로 처음부터 다시">처음 상태로</button>'
         +'<button type="button" class="ui-btn sm ghost" data-act="cur" title="카페24에서 지금 상세를 다시 받아 확인">카페24 다시 받기</button></div>'
       +'<p class="rg-hint" style="margin:0 0 10px">번호를 바꾸거나 끌어서 순서를 바꾸고, ✕로 뺍니다 · 컴퓨터의 이미지 파일을 어떤 이미지 위에 끌어다 놓으면 그 앞 자리에 들어가요.</p>'
-      +'<div class="rg-dl">'+L.map((e,i)=>'<div class="rg-dc'+(e.t==='new'?' new':'')+'" draggable="true" data-di="'+i+'">'
+      +'<div class="rg-dl">'+L.map((e,i)=>'<div class="rg-dc'+(e.t==='new'?' new':'')+'" data-di="'+i+'">'
           +'<span class="th"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'></span>'
           +'<input class="rg-dno" type="number" min="1" max="'+L.length+'" value="'+(i+1)+'" data-dno="'+i+'" title="번호를 바꾸면 그 자리로 옮겨요" aria-label="'+(i+1)+'번째 · 순서 바꾸기">'
           +(e.t==='new'?'<em class="tag">새</em>':'')
@@ -38731,6 +38737,53 @@ window.baroyamAsk=function(title,body,okText,opts){
       const d=e.target.closest('[data-up]');
       addFiles(d?d.dataset.up:(!x.main&&!linkNo(x,'cafe24')?'main':linkNo(x,'cafe24')?'dlist':'detail'),e.dataTransfer.files);
     });
+    /* 상세 이미지 끌어서 순서 바꾸기(12-01 사용자 요청) · 브라우저 끌기 대신 포인터로 · 끄는 동안 다른 이미지가 바로 자리를 비켜 주고, 놓으면 그 순서로 저장 */
+    let pd=null;
+    const pdEnd=ok=>{
+      if(!pd) return; const p=pd; pd=null;
+      document.body.classList.remove('rg-dragging');
+      if(!p.on) return;
+      if(p.raf) cancelAnimationFrame(p.raf);
+      p.g.remove(); p.c.classList.remove('dragging');
+      const x=it();
+      if(ok&&x&&x.dlist){ const old=x.dlist.slice(), ord=[...p.dl.querySelectorAll('.rg-dc')].map(z=>+z.dataset.di);
+        if(ord.length===old.length&&ord.some((v,i)=>v!==i)){ x.dlist=ord.map(i=>old[i]); touch(x.id); } }
+      paintMain();
+    };
+    const scroller=el=>{ for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){ const o=getComputedStyle(n).overflowY; if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight) return n; } return document.scrollingElement; };
+    main.addEventListener('pointerdown',e=>{
+      if(e.button!==0||pd) return;
+      const c=e.target.closest('.rg-dc'); if(!c||e.target.closest('input,button')) return;
+      e.preventDefault();
+      pd={c,dl:c.parentElement,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false};
+    });
+    window.addEventListener('pointermove',e=>{
+      if(!pd||e.pointerId!==pd.id) return;
+      const p=pd;
+      if(!p.on){
+        if(Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<5) return;
+        const r=p.c.getBoundingClientRect(); p.on=true; p.dx=p.x0-r.left; p.dy=p.y0-r.top; p.sc=scroller(p.dl);
+        const g=p.c.cloneNode(true); g.classList.add('rg-ghost'); g.style.width=r.width+'px'; g.style.height=r.height+'px'; document.body.appendChild(g); p.g=g;
+        p.c.classList.add('dragging'); document.body.classList.add('rg-dragging');
+        const tick=()=>{ if(pd!==p) return; const sc=p.sc, top=sc===document.scrollingElement?0:sc.getBoundingClientRect().top, bot=sc===document.scrollingElement?innerHeight:sc.getBoundingClientRect().bottom;
+          const v=p.y<top+60?-(top+60-p.y)/4:p.y>bot-60?(p.y-(bot-60))/4:0; if(v){ sc.scrollTop+=v; place(); } p.raf=requestAnimationFrame(tick); };
+        p.raf=requestAnimationFrame(tick);
+      }
+      p.x=e.clientX; p.y=e.clientY;
+      p.g.style.transform='translate('+(p.x-p.dx)+'px,'+(p.y-p.dy)+'px) rotate(2deg)';
+      place();
+    });
+    function place(){
+      const p=pd; if(!p||!p.on) return;
+      const el=document.elementFromPoint(p.x,p.y), t=el&&el.closest('.rg-dc,.rg-dc-add');
+      if(!t||t===p.c||t.parentElement!==p.dl) return;
+      if(t.classList.contains('rg-dc-add')){ if(p.c.nextElementSibling!==t) p.dl.insertBefore(p.c,t); return; }
+      const r=t.getBoundingClientRect(), after=p.x>r.left+r.width/2, ref=after?t.nextElementSibling:t;
+      if(ref!==p.c&&p.c.nextElementSibling!==ref) p.dl.insertBefore(p.c,ref);
+    }
+    window.addEventListener('pointerup',e=>{ if(pd&&e.pointerId===pd.id) pdEnd(true); });
+    window.addEventListener('pointercancel',e=>{ if(pd&&e.pointerId===pd.id) pdEnd(false); });
+    window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&pd&&pd.on) pdEnd(false); });
     main.addEventListener('change',e=>{   /* 무엇을 수정하시겠습니까? 체크 · 상세 이미지 번호 */
       const t=e.target; if(!t.dataset) return;
       if(t.dataset.dno!=null){ const x=it(); if(!x||!x.dlist) return; const v=parseInt(t.value,10); if(v>0){ moveD(x.dlist,+t.dataset.dno,v-1); touch(x.id); } paintMain(); return; }
