@@ -5297,7 +5297,7 @@ window.BAROYAM_FONT=(function(){
   /* ===== 쿠팡광고성과 (판매채널 › 쿠팡 · 11-19) · 자사몰 판매현황(cs-*) 틀을 같이 쓰고 다른 것만 ===== */
   #chTabs .hero-view-tab[hidden]{display:none}
   /* 쿠팡윙 수집 · 배너 오른쪽(어드민 수집과 같은 알약 · 쿠팡광고성과 탭에서만) */
-  .ca-hero-side{position:absolute;right:48px;top:50%;transform:translateY(-50%)}
+  .ca-hero-side{position:absolute;right:48px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ca-hero-side[hidden]{display:none}
   @media (max-width:1280px){ .ca-hero-side{right:32px} }
   @media (max-width:900px){ .ca-hero-side{position:static;transform:none;margin-top:14px} }
@@ -10600,7 +10600,7 @@ window.BAROYAM_FONT=(function(){
             <div class="ch-hero-side"><button type="button" class="raised" id="chPeriodBtn"></button></div>
             <!-- 쿠팡윙 수집(11-19 사용자) · 크롬 확장이 쿠팡 광고센터에서 이번 달 1일~오늘 · 일별 · 모든 캠페인 · 캠페인·광고그룹·상품·키워드 ·
                  클릭 발생 키워드만 보고서를 만들어 내려받으면 ERP 에 넣는다 · 사람은 로그인만 -->
-            <div class="ca-hero-side" id="caHeroSide" hidden><button type="button" class="ui-btn" id="caFetch" title="쿠팡 광고센터에서 이번 달 1일~오늘 키워드 보고서를 만들어 가져옵니다 · 크롬 확장이 없으면(모바일) 서버가 대신 가져옵니다 · 매일 00:30 에는 서버가 저절로 받습니다">
+            <div class="ca-hero-side" id="caHeroSide" hidden><button type="button" class="raised" id="caFetchRange" title="쿠팡윙 수집으로 가져올 기간 · 처음엔 이번 달 1일~오늘"></button><button type="button" class="ui-btn" id="caFetch" title="쿠팡 광고센터에서 왼쪽에서 고른 기간(처음엔 이번 달 1일~오늘)의 키워드 보고서를 만들어 가져옵니다 · 크롬 확장이 없으면(모바일) 서버가 대신 가져옵니다 · 매일 00:30 에는 서버가 저절로 받습니다">
               <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></span>
               <span class="lb">쿠팡윙 수집</span><span class="at" id="caFetchAt"></span></button></div>
           </div>
@@ -32919,6 +32919,17 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   }
   /* ---------- 쿠팡윙 수집 (크롬 확장 1.6.0~) ---------- */
   const fbtn=document.getElementById('caFetch');
+  /* 가져올 기간 · 12-01 사용자 요청으로 대시보드에서 고른다(처음엔 이번 달 1일~오늘 · 기억하지 않음) ·
+     쿠팡 달력은 두 달씩만 보여 달을 넘는 기간은 한 달씩 나눠 받는다(서버 coupang_ads_report.js · 확장은 이 화면이 차례로 보냄) */
+  let fr={start:firstOfMonth(),end:kst()};
+  const frBtn=document.getElementById('caFetchRange');
+  if(frBtn&&window.UI&&window.UI.datePicker) window.UI.datePicker(frBtn,{mode:'range',value:fr,max:kst(),placeholder:'수집 기간',
+    presets:['yesterday','last7','month','prevMonth','custom'],resetValue:{start:firstOfMonth(),end:kst()},
+    onChange:v=>{ fr=v&&v.start?{start:v.start,end:v.end||v.start}:{start:firstOfMonth(),end:kst()}; }});
+  const fetchRange=()=>{ const t=kst(), to=fr.end>t?t:fr.end, from=fr.start>to?to:fr.start; return {from,to}; };
+  const monthParts=r=>{ const out=[]; let f=r.from; while(f<=r.to){ const [y,m]=f.split('-').map(Number), e=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10); out.push({from:f,to:e<r.to?e:r.to}); f=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10); } return out; };
+  const rTxt=r=>r.from.slice(5).replace('-','.')+'~'+r.to.slice(5).replace('-','.');
+  let extQueue=[];
   const busy=on=>{ fbtn.classList.toggle('busy',!!on); if(!on){ fbtn.classList.add('done'); setTimeout(()=>fbtn.classList.remove('done'),600); } };
   function paintAt(){
     const ms=(st.index&&st.index.months)||{}, at=Object.keys(ms).map(k=>ms[k].at||'').sort().pop();
@@ -32935,18 +32946,31 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     /* 크롬 확장이 없으면(모바일·확장 없는 PC) 서버가 수집 · 어드민 수집과 같은 길(brand-files ezjob/req → VPS ezadmin_request.js → coupang_ads_report.js) */
     if(!ext){ serverFetch(); return; }
     if((ver[0]||0)*1000+(ver[1]||0)<1006){ msg('크롬 확장을 새 버전(1.6.0)으로 바꿔야 쿠팡윙 수집을 할 수 있습니다 · chrome://extensions 에서 이 확장의 새로고침(↻)을 누른 뒤 이 화면도 새로고침해 주세요'); return; }
-    busy(true); msg('쿠팡 광고센터를 여는 중 · 이번 달 1일~오늘 · 일별 · 모든 캠페인 · 키워드(클릭 발생만)');
-    window.postMessage({source:'baroyam-dashboard',type:'coupang-start',from:firstOfMonth(),to:kst()},location.origin);
+    const r=fetchRange();
+    /* 이번 달 1일이 아닌 시작일·지난달은 1.6.10 부터 고를 줄 안다 */
+    if((r.from!==firstOfMonth()||r.to!==kst())&&((ver[0]||0)*1e6+(ver[1]||0)*1e3+(ver[2]||0))<1006010){ msg('다른 기간을 가져오려면 크롬 확장을 새 버전(1.6.10)으로 바꿔야 합니다 · chrome://extensions 에서 이 확장의 새로고침(↻)을 누른 뒤 이 화면도 새로고침해 주세요'); return; }
+    extQueue=monthParts(r);
+    if(extQueue.length>12){ extQueue=[]; msg('한 번에 12달까지만 가져올 수 있습니다 · 기간을 줄여 주세요'); return; }
+    busy(true); extNext();
   });
+  /* 확장에 한 달씩 차례로 맡긴다 · 하나가 저장되면(아래 message) 다음 달 */
+  function extNext(){
+    const r=extQueue.shift(); if(!r) return false;
+    msg('쿠팡 광고센터를 여는 중 · '+rTxt(r)+(extQueue.length?' (남은 달 '+extQueue.length+')':'')+' · 일별 · 모든 캠페인 · 키워드(클릭 발생만)');
+    window.postMessage({source:'baroyam-dashboard',type:'coupang-start',from:r.from,to:r.to},location.origin);
+    return true;
+  }
   async function serverFetch(){
     const DB=window.BAROYAM_DB;
+    const rg=fetchRange(), nMon=monthParts(rg).length;
+    if(nMon>12){ msg('한 번에 12달까지만 가져올 수 있습니다 · 기간을 줄여 주세요'); return; }
     busy(true);
     try{
       if(!DB||!DB.fileUpload||!(await DB.ensureSession())) throw new Error('로그인이 풀렸습니다 · 새로고침한 뒤 다시 눌러 주세요');
       const name=Date.now()+'.'+Math.random().toString(36).slice(2,8)+'.json', t0=Date.now();
       let by=''; try{ const m=window.BAROYAM_PROFILES&&window.BAROYAM_PROFILES.meMember(); by=m?m.name:''; }catch(e){}
-      await DB.fileUpload('brand-files','ezjob/req/'+name,new Blob([JSON.stringify({v:1,kind:'coupang',at:new Date().toISOString(),by})],{type:'application/json'}));
-      msg('서버에 쿠팡윙 수집을 요청했습니다 · 쿠팡이 보고서를 만드는 데 몇 분 걸립니다(이 화면을 닫아도 서버는 계속 받아요)');
+      await DB.fileUpload('brand-files','ezjob/req/'+name,new Blob([JSON.stringify({v:1,kind:'coupang',from:rg.from,to:rg.to,at:new Date().toISOString(),by})],{type:'application/json'}));
+      msg('서버에 쿠팡윙 수집('+rTxt(rg)+(nMon>1?' · '+nMon+'달로 나눠':'')+')을 요청했습니다 · 쿠팡이 보고서를 만드는 데 '+(nMon>1?'달마다 ':'')+'몇 분 걸립니다(이 화면을 닫아도 서버는 계속 받아요)');
       for(;;){
         await new Promise(r=>setTimeout(r,4000));
         const sec=(Date.now()-t0)/1000;
@@ -32956,7 +32980,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         if(res&&res.state==='done') break;
         if(res&&res.state==='running') msg('서버가 쿠팡 광고센터에서 보고서를 만들고 받는 중입니다 · '+Math.max(1,Math.round(sec/60))+'분째');
         if(!res&&sec>150) throw new Error('서버가 요청을 받지 않았습니다(다른 수집이 도는 중일 수 있어요) · 잠시 뒤 다시 눌러 주세요');
-        if(sec>25*60) throw new Error('25분이 지나도 끝나지 않았습니다 · 잠시 뒤 새로고침해 주세요');
+        if(sec>Math.max(25,nMon*15)*60) throw new Error(Math.max(25,nMon*15)+'분이 지나도 끝나지 않았습니다 · 잠시 뒤 새로고침해 주세요');
       }
       st.months={}; st.index=null; await paint();
       msg('쿠팡윙 수집 완료(서버) · 화면을 새 숫자로 바꿨습니다',true);
@@ -32966,10 +32990,10 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   window.addEventListener('message',async e=>{
     const d=e.data;
     if(e.source!==window||!d||d.source!=='baroyam-inv-ext') return;
-    if(d.type==='status'&&d.kind==='coupang'){ if(d.done) busy(false); if(d.message) msg(esc(d.message)); return; }
+    if(d.type==='status'&&d.kind==='coupang'){ if(d.done){ extQueue=[]; busy(false); } if(d.message) msg(esc(d.message)); return; }
     if(d.type!=='coupang'&&d.type!=='coupang-error') return;
     const ack=(ok,message)=>window.postMessage({source:'baroyam-dashboard',type:'inventory-ack',id:d.id,ok,message},location.origin);
-    if(d.type==='coupang-error'){ busy(false); msg('<b>수집하지 못했습니다</b> · '+esc(d.message||'')); ack(true,'대시보드에 알렸습니다'); return; }
+    if(d.type==='coupang-error'){ extQueue=[]; busy(false); msg('<b>수집하지 못했습니다</b> · '+esc(d.message||'')); ack(true,'대시보드에 알렸습니다'); return; }
     let r={ok:false,message:'받은 파일이 없습니다'};
     try{
       if(d.file&&d.file.b64){
@@ -32978,7 +33002,9 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         r=await importFile(d.file.name||'coupang.csv',b.buffer,true);
       }else msg(r.message);
     }catch(err){ console.error(err); r={ok:false,message:err.message||String(err)}; msg('<b>저장하지 못했습니다</b> · '+esc(r.message)); }
-    busy(false); paintAt(); ack(r.ok,r.message);
+    ack(r.ok,r.message);
+    if(r.ok&&extQueue.length){ paintAt(); setTimeout(extNext,1500); return; }
+    extQueue=[]; busy(false); paintAt();
   });
   /* view · 'day' = 쿠팡광고성과(날짜별) / 'detail' = 정밀성과(캠페인·키워드) */
   window.baroyamCoupangAds={show:v=>{ st.view=v==='detail'?'detail':'day'; root.dataset.view=st.view; setTimeout(kbarVis,0); return paint(); }};

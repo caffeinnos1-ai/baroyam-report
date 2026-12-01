@@ -70,7 +70,50 @@ const offDay = (e) => { const c = String(e.className || '') + ' ' + String((e.pa
 // 달력 칸 누르기 · 누름 처리를 mousedown 에 둔 달력도 있어 셋 다 보낸다
 const tap = (e) => { const t = e.closest('button,td,[role=gridcell],a') || e; ['mousedown', 'mouseup'].forEach((k) => t.dispatchEvent(new MouseEvent(k, { bubbles: true }))); t.click(); };
 // 보고서 기간 · 실제 화면(11-19 사용자 캡처): 라디오 "기간 설정" → "시작일 ~ 종료일" 칸 → 두 달 달력(2026년 11월 | 12월 · 오늘 뒤는 흐림)
-// → 이번 달 1일 → 오늘을 누르면 칸에 2026-11-01 ~ 2026-11-19 가 들어간다
+// → 시작일 → 종료일을 누르면 칸에 2026-11-01 ~ 2026-11-19 가 들어간다
+// 12-01 사용자 요청으로 ERP 에서 고른 기간을 받는다 · 고른 달이 달력에 없으면 이전/다음 달 단추로 넘기고, 시작일 칸도 1일이 아니라 고른 날
+const headRe = /^(\d{4})\s*[.\-/년]\s*0?(\d{1,2})\s*월?$/;
+const heads = () => [...document.querySelectorAll('button,a,label,li,span,div,p,strong,b,h1,h2,h3,h4,th,caption')]
+  .filter((e) => visible(e) && headRe.test(norm(e.innerText)) && ![...e.children].some((c) => headRe.test(norm(c.innerText))))
+  .map((e) => { const m = norm(e.innerText).match(headRe); return { e, ym: +m[1] * 12 + (+m[2] - 1) }; });
+// 머리에서 위로 올라가며 날짜 칸이 한 달치(28개 이상) 들어 있는 상자
+function monthBox(head) {
+  let box = head;
+  while (box && box !== document.body && dayCells(box).length < 28) box = box.parentElement;
+  return box && box !== document.body ? box : null;
+}
+// 이전/다음 달 단추 · 달력 머리 가까이에서 aria-label·title·class·글자(‹ ›)로 찾는다
+function navBtn(near, dir) {
+  const re = dir < 0 ? /prev|이전|previous/i : /next|다음/i, tx = dir < 0 ? /^[<‹〈◀←«]$/ : /^[>›〉▶→»]$/;
+  let root = near;
+  for (let i = 0; i < 6 && root && root !== document.body; i++) {
+    const b = [...root.querySelectorAll('button,[role=button],a')].find((e) => visible(e) &&
+      (re.test((e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') + ' ' + String(e.className || '')) || tx.test(norm(e.innerText))));
+    if (b) return b;
+    root = root.parentElement;
+  }
+  return null;
+}
+async function showMonth(ym) {
+  for (let i = 0; i < 30; i++) {
+    const hs = await waitFor(() => { const h = heads(); return h.length ? h : null; }, i ? 1500 : 4000);
+    if (!hs) return null;
+    const hit = hs.find((h) => h.ym === ym);
+    if (hit) return hit.e;
+    const dir = ym < Math.min(...hs.map((h) => h.ym)) ? -1 : 1;
+    const b = navBtn(hs[0].e, dir); if (!b) return null;
+    tap(b); await sleep(500);
+  }
+  return null;
+}
+// 그 달 상자에서 d 일 칸 · 앞 달 끝(29·30)이 먼저 나오므로 "1"(흐리지 않은 것) 다음부터 찾는다
+function dayCell(box, d) {
+  const cells = dayCells(box);
+  const i1 = cells.findIndex((e) => norm(e.innerText) === '1' && !offDay(e));
+  const i1b = i1 >= 0 ? i1 : cells.findIndex((e) => norm(e.innerText) === '1');
+  if (i1b < 0) return null;
+  return cells.find((e, k) => k >= i1b && +norm(e.innerText) === d) || null;
+}
 async function setPeriod(from, to) {
   pickRadio(/^기간 ?설정/);
   await sleep(600);
@@ -78,21 +121,15 @@ async function setPeriod(from, to) {
   const startIn = [...document.querySelectorAll('input')].find((x) => visible(x) && /시작일/.test(x.placeholder || '')) ||
     [...document.querySelectorAll('input')].find((x) => visible(x) && /^\d{4}-\d{2}-\d{2}$/.test(x.value || ''));
   if (startIn) { startIn.focus(); tap(startIn); await sleep(1000); }
-  const [y, m] = from.split('-').map(Number), today = +to.slice(8);
-  const head = await waitFor(() => findText(new RegExp(String.raw`^${y}\s*[.\-/년]\s*0?${m}\s*월?$`)), 4000);
-  if (!head) return false;
-  // 머리에서 위로 올라가며 날짜 칸이 한 달치(28개 이상) 들어 있는 상자를 찾는다
-  let box = head;
-  while (box && box !== document.body && dayCells(box).length < 28) box = box.parentElement;
-  if (!box || box === document.body) return false;
-  const cells = dayCells(box);
-  // 앞 달 끝(29·30)이 먼저 나오므로 "1"(흐리지 않은 것) 다음부터 오늘을 찾는다
-  const i1 = cells.findIndex((e) => norm(e.innerText) === '1' && !offDay(e));
-  const i1b = i1 >= 0 ? i1 : cells.findIndex((e) => norm(e.innerText) === '1');
-  const it = cells.findIndex((e, k) => k >= i1b && +norm(e.innerText) === today);
-  if (i1b < 0 || it < 0) return false;
-  tap(cells[i1b]); await sleep(500);
-  tap(cells[it]); await sleep(800);
+  const ymOf = (s) => +s.slice(0, 4) * 12 + (+s.slice(5, 7) - 1);
+  const h1 = await showMonth(ymOf(from)); if (!h1) return false;
+  const b1 = monthBox(h1); if (!b1) return false;
+  const c1 = dayCell(b1, +from.slice(8)); if (!c1) return false;
+  tap(c1); await sleep(500);
+  let b2 = b1;
+  if (ymOf(to) !== ymOf(from)) { const h2 = await showMonth(ymOf(to)); b2 = h2 && monthBox(h2); if (!b2) return false; }
+  const c2 = dayCell(b2, +to.slice(8)); if (!c2) return false;
+  tap(c2); await sleep(800);
   const ok = findText(/^(적용|확인|선택|완료)$/, 'button,[role=button],a');
   if (ok && !periodShown(from, to)) { ok.click(); await sleep(800); }
   // 달력이 아직 열려 있으면 닫는다
