@@ -29207,7 +29207,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* 모든 회원의 프로젝트를 볼 수 있는가 · 팀장 + 회의용 회원(회의 때 화면에 띄워 두는 프로필 · 10-29 사용자 요청) ·
      보기만 넓히고, 남의 프로젝트를 고치는 권한(canManageProject·담당자 고르기)은 팀장만 그대로 */
   const PJ_SEE_ALL=['회의용'];
-  function canSeeAllProjects(){ return pjFull(); }
+  /* 12-02 사용자 요청 · 프로젝트 보드 회원 필터는 팀장(과 회의용 프로필)만 모든 회원 · 나머지는 본인 / 회의용 칩만 보이고 그 프로젝트만 보인다(고치기 권한 pjFull 은 그대로) */
+  function canSeeAllProjects(){ return isProjectLead()||PJ_SEE_ALL.includes(myName()); }
   /* 회의용 프로젝트 · 11-06 사용자 요청 · 일반 회원도 담당자를 (나)/(회의용) 중에 고른다 ·
      회의용 프로젝트는 모든 회원이 보지만 고치기는 팀장과 회의용 프로필만(11-06 사용자 요청) · 경로는 처음엔 '공지'이고 톡딜·자사몰·쿠팡 등으로 고를 수 있다(11-12 사용자 요청) ·
      팀장·회의용이 아닌 회원의 내 프로젝트는 경로를 고를 수 없다(새 프로젝트는 '업무') */
