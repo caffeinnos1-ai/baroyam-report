@@ -6814,6 +6814,9 @@ window.BAROYAM_FONT=(function(){
   /* 브랜드 페이지 편집(11-28) · 왼쪽 칸 · 오른쪽 미리보기 */
   .bp{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:22px;align-items:start;margin-top:22px}   /* 배너와 22px 띄움(다른 탭과 같게) */
   .bp-form{display:flex;flex-direction:column;gap:12px}
+  .bp-form[hidden]{display:none}
+  .bp.ro{grid-template-columns:minmax(0,480px);justify-content:center}   /* 편집 권한이 없는 회원은 미리보기만(12-03) */
+  .bp-ro{font-size:12.5px;color:var(--mute);line-height:1.5}
   .bp-sec{border:1px solid var(--line);border-radius:16px;background:var(--paper)}
   .bp-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px 18px;font-size:15px;font-weight:600;color:var(--ink)}
   .bp-sec>summary::-webkit-details-marker{display:none}
@@ -10655,6 +10658,7 @@ window.BAROYAM_FONT=(function(){
                 <div class="bp-pv"><iframe id="bpFrame" title="브랜드 페이지 미리보기"></iframe></div>
                 <div class="bp-act">
                   <span class="bp-pub" id="bpPub"></span><span class="pf-grow"></span>
+                  <span class="bp-ro" id="bpRo" hidden>보기 전용 · 고치기·반영은 팀장과 연동 설정 권한이 있는 회원만 합니다</span>
                   <button type="button" class="ui-btn sm ghost" id="bpCopy" title="카페24 디자인 편집에 직접 붙여넣을 코드를 복사합니다">코드 복사</button>
                   <button type="button" class="ui-btn sm primary" id="bpPublish">카페24에 반영</button>
                 </div>
@@ -32112,7 +32116,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   function renderChTab(){
     /* 판매현황은 자사몰에만 · 다른 채널에서는 스케줄로 보이고 고른 값은 그대로 둔다(자사몰로 돌아오면 다시 판매현황) */
     const isMall=chActive==='자사몰', isCp=chActive==='쿠팡';
-    const bpOk=isMall&&!!(window.baroyamBrandPage&&window.baroyamBrandPage.can());
+    const bpOk=isMall&&!!window.baroyamBrandPage;   /* 12-03 모든 회원이 봄 · 고치기·반영은 권한 있는 회원만 */
     $('chBpTab').hidden=!bpOk;
     $('chAdsTab').hidden=!isCp; $('chAdsDTab').hidden=!isCp;
     const isAds=chTab==='ads'||chTab==='adsd';
@@ -39425,7 +39429,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(moved&&can()) touch(); return true;
   }
-  function touch(){ dirty=true; paintSave(); clearTimeout(saveT); saveT=setTimeout(flush,800); queuePv(); }
+  function touch(){ if(!can()) return; dirty=true; paintSave(); clearTimeout(saveT); saveT=setTimeout(flush,800); queuePv(); }
   async function flush(){
     clearTimeout(saveT);
     if(saving){ await new Promise(r=>setTimeout(r,300)); return flush(); }
@@ -39628,12 +39632,14 @@ window.baroyamAsk=function(title,body,okText,opts){
     $('bpCopy').addEventListener('click',copy);
     /* 판매채널 › 자사몰 단추(11-29 옮김) · 보이기·고르기는 판매채널 renderChTab 이 정하고 여기서는 권한이 바뀔 때만 따라감 */
     const tab=$('chBpTab');
-    window.baroyamBrandPage={can,show:()=>{ if(!loaded) load(); else preview(); }};
-    /* 고른 값(baroyam_ch_tab)은 건드리지 않고 다시 그리기만 · 권한을 읽기 전에 스케줄로 바꿔 기억해 버리지 않게 */
+    /* 12-03 탭은 모든 회원에게 보이고, 권한이 없으면 편집 칸·코드 복사·반영 단추를 숨겨 미리보기만 */
     const applyPerm=()=>{
-      const ok=can()&&!$('chBpTab').hidden; if(tab.hidden===!ok) return;
-      if(window.baroyamChTabRender) window.baroyamChTabRender(); else tab.hidden=!ok;
+      const ok=can(), wrap=document.querySelector('#view-channel .bp');
+      $('bpForm').hidden=!ok; $('bpCopy').hidden=!ok; $('bpPublish').hidden=!ok; $('bpRo').hidden=ok;
+      if(wrap) wrap.classList.toggle('ro',!ok);
     };
+    window.baroyamBrandPage={can,show:()=>{ applyPerm(); if(!loaded) load(); else preview(); }};
+    if(window.baroyamChTabRender&&tab.hidden) window.baroyamChTabRender();
     applyPerm(); ['baroyam:editaccess','baroyam:profiles'].forEach(ev=>document.addEventListener(ev,applyPerm)); setInterval(applyPerm,3000);
     /* 기억해 둔 탭이 브랜드 페이지면 로그인 뒤 읽기 */
     const tryLoad=()=>{ if(loaded) return; const p=document.querySelector('#view-channel [data-ch-pane="bpage"]'); if(p&&!p.hidden&&$('view-channel').style.display!=='none') load(); };
