@@ -4870,6 +4870,7 @@ window.BAROYAM_FONT=(function(){
   .settings-panel.pf-mix{max-width:720px;height:min(720px,88vh)}
   .pf-mix-top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 22px 10px}
   .pf-mix-top #pfMixQ{margin-left:auto;width:180px}
+  .pf-mix-top .ui-chip{height:var(--ui-h-sm)}
   .pf-mix-list{flex:1;min-height:0;overflow-y:auto;padding:0 22px 8px;display:flex;flex-direction:column;gap:6px}
   .pf-mix-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
   .pf-mix-row.on{border-color:var(--btn);background:color-mix(in srgb,var(--btn-soft) 50%,transparent)}
@@ -12917,6 +12918,8 @@ window.BAROYAM_FONT=(function(){
             </div>
             <div class="pf-mix-top">
               <button type="button" class="ui-field sm" id="pfMixBrandPick" aria-haspopup="listbox"><span class="t">전체 브랜드</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <!-- 추가된 수량만 · 수량을 넣은 상품만 보기 -->
+              <div class="ui-chips"><button type="button" class="ui-chip" id="pfMixOnly" aria-pressed="false">추가된 수량만 <b>0</b></button></div>
               <input class="ui-field sm" id="pfMixQ" placeholder="상품 검색" aria-label="상품 검색">
             </div>
             <div class="pf-mix-list" id="pfMixList"></div>
@@ -26981,13 +26984,13 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!rkDlg.hidden) rkDlg.hidden=true; });
 
   /* ---------- 원가 고르기 창 ---------- */
-  let mixFor=null, mixDraft={}, mixBrand='', mixQ='', mixFirst=null;
+  let mixFor=null, mixDraft={}, mixBrand='', mixQ='', mixFirst=null, mixOnly=false;
   const dlg=$('pfMixDlg');
   const brandOf=i=>(i.brand||'').trim()||'기타';
   function brandsOf(list){ return [...new Set(list.map(brandOf))].sort((a,b)=>a.localeCompare(b,'ko')); }
   function openMix(r,S){
     S=S||CALC;
-    mixFor={r:r.id,S}; mixDraft=clone(obj(r.mix)); mixQ=''; $('pfMixQ').value='';
+    mixFor={r:r.id,S}; mixDraft=clone(obj(r.mix)); mixQ=''; $('pfMixQ').value=''; mixOnly=false;
     const items=COST.data.items, used=Object.keys(mixDraft).find(k=>items[k]&&(num(mixDraft[k].q)||num(mixDraft[k].f)));
     const gp=r.g&&S.data.prods[r.g], gi=(r.item&&items[r.item]?r.item:null)||(gp&&gp.item), git=gi&&items[gi];
     mixFirst=git?gi:null;
@@ -27040,11 +27043,13 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     if(mixBrand&&brands.indexOf(mixBrand)<0) mixBrand='';
     $('pfMixBrandPick').querySelector('.t').textContent=mixBrand||'전체 브랜드';
     const q=mixQ.trim().toLowerCase();
-    const list=all.filter(i=>(!mixBrand||brandOf(i)===mixBrand)&&(!q||(i.name+' '+i.brand).toLowerCase().indexOf(q)>=0));
+    const added=i=>{ const m=mixDraft[i.id]||{}; return (num(m.q)||0)+(num(m.f)||0)>0; };
+    $('pfMixOnly').setAttribute('aria-pressed',mixOnly?'true':'false');
+    const list=all.filter(i=>(!mixBrand||brandOf(i)===mixBrand)&&(!q||(i.name+' '+i.brand).toLowerCase().indexOf(q)>=0)&&(!mixOnly||added(i)));
     /* 이 옵션이 속한 상품(원가표에서 고른 것)을 맨 위에 */
     if(mixFirst){ const k=list.findIndex(i=>i.id===mixFirst); if(k>0) list.unshift(list.splice(k,1)[0]); }
     /* 이미 고른 상품은 원가표에서 지워졌어도 보이게 한다(개수를 0으로 내릴 수 있게) */
-    Object.keys(mixDraft).forEach(k=>{ const it=COST.data.items[k]; if(it&&it.del&&(num(mixDraft[k].q)||num(mixDraft[k].f))) list.push(it); });
+    Object.keys(mixDraft).forEach(k=>{ const it=COST.data.items[k]; if(it&&it.del&&(num(mixDraft[k].q)||num(mixDraft[k].f))&&(!mixBrand||brandOf(it)===mixBrand)) list.push(it); });
     $('pfMixList').innerHTML=list.map(i=>{
       const m=mixDraft[i.id]||{}, q=num(m.q)||0, f=num(m.f)||0;
       return '<div class="pf-mix-row'+(q+f?' on':'')+'" data-id="'+esc(i.id)+'"><div><b>'+esc(i.name)+(i.del?' (원가표에서 지움)':'')+'</b>'
@@ -27052,11 +27057,12 @@ window.BAROYAM_PJ_CHANNELS=(function(){
         +'<span class="pf-step"><span>수량</span><button type="button" class="ui-btn sm icon" data-d="-1" data-f="q" aria-label="수량 빼기">−</button>'
         +'<input class="ui-field sm" data-f="q" inputmode="numeric" value="'+(q||'')+'" placeholder="0" aria-label="수량"><button type="button" class="ui-btn sm icon" data-d="1" data-f="q" aria-label="수량 더하기">+</button></span>'
         +'</div>';
-    }).join('')||'<div class="pf-msg">'+(all.length?'찾는 상품이 없습니다':'품목별 원가표에 상품을 먼저 넣어 주세요')+'</div>';
+    }).join('')||'<div class="pf-msg">'+(mixOnly?'수량을 넣은 상품이 없습니다':all.length?'찾는 상품이 없습니다':'품목별 원가표에 상품을 먼저 넣어 주세요')+'</div>';
     paintMixSum();
   }
   function paintMixSum(){
     const v=calc({mix:mixDraft});
+    $('pfMixOnly').querySelector('b').textContent=Object.keys(mixDraft).filter(k=>COST.data.items[k]&&(num(mixDraft[k].q)||0)+(num(mixDraft[k].f)||0)>0).length;
     $('pfMixSum').innerHTML='<span>총 개수<b>'+v.units+'개</b></span>'
       +'<span>원가<b>'+won(v.cost)+'</b></span><span>소비자가 합계<b>'+(v.auto?won(v.auto):'–')+'</b></span>';
   }
@@ -27077,6 +27083,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   });
   $('pfMixBrandPick').addEventListener('click',e=>{ e.stopPropagation(); window.UI.menu($('pfMixBrandPick'),brandOpts(),mixBrand,v=>{ mixBrand=v; paintMix(); }); });
   $('pfMixQ').addEventListener('input',e=>{ mixQ=e.target.value; paintMix(); });
+  $('pfMixOnly').addEventListener('click',()=>{ mixOnly=!mixOnly; paintMix(); });
   $('pfMixClear').addEventListener('click',()=>{ Object.keys(mixDraft).forEach(k=>{ mixDraft[k]={q:0,f:0}; }); paintMix(); });
   $('pfMixOk').addEventListener('click',()=>{
     if(!canEdit()){ closeMix(); return; }
