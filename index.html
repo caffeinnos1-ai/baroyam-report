@@ -26358,9 +26358,9 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     if(!bs.length&&prodBrand(g)) bs.push(prodBrand(g));
     return [...new Set(bs)];
   }
-  /* 원가표 브랜드 · 원가표에 새 브랜드가 생기면 마진표·로켓프레시 브랜드 고르기에도 저절로 들어간다(아직 상품이 없으면 0) */
-  function costBrands(){ return COST.loaded?live(COST.data.items).map(i=>(i.brand||'').trim()).filter(Boolean):[]; }
-  function rowBrands(){ return [...new Set([].concat(...chanProds().map(prodBrands),costBrands()))].sort((a,b)=>a.localeCompare(b,'ko')); }
+  /* 브랜드 고르기 = 지금 판매처에 상품이 있는 브랜드만(12-03 사용자 결정 · 0 인 브랜드는 숨김) ·
+     줄의 브랜드는 원가표 상품의 브랜드라, 원가표에 새 브랜드를 넣고 그 상품을 옵션에 고르면 목록에 저절로 생긴다 */
+  function rowBrands(){ return [...new Set([].concat(...chanProds().map(prodBrands)))].sort((a,b)=>a.localeCompare(b,'ko')); }
   function paintFilters(){
     if(brandP&&rowBrands().indexOf(brandP)<0) brandP='';
     $('pfBrandF').querySelector('.t').textContent=brandP||'전체 브랜드';
@@ -26802,7 +26802,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     const T=$('pfRkTable');
     rkRulePaint();
     if(!ROCKET.loaded||!COST.loaded){ T.innerHTML=msg(ROCKET.error||COST.error?'불러오지 못했습니다 · 로그인 상태를 확인하고 다시 열어 주세요':'불러오는 중…'); return; }
-    const all=[...new Set([].concat(...live(RK().prods).map(rkProdBrands),costBrands()))].sort((a,b)=>a.localeCompare(b,'ko'));
+    const all=[...new Set([].concat(...live(RK().prods).map(rkProdBrands)))].sort((a,b)=>a.localeCompare(b,'ko'));
     if(rkBrand&&all.indexOf(rkBrand)<0) rkBrand='';
     $('pfRkBrandF').querySelector('.t').textContent=rkBrand||'전체 브랜드';
     const list=rkView();
@@ -26935,7 +26935,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   $('pfRkBrandF').addEventListener('click',e=>{
     e.stopPropagation(); if(!ROCKET.loaded) return;
     const ps=live(RK().prods).map(rkProdBrands);
-    const bs=[...new Set([].concat(...ps,costBrands()))].sort((a,b)=>a.localeCompare(b,'ko'));
+    const bs=[...new Set([].concat(...ps))].sort((a,b)=>a.localeCompare(b,'ko'));
     const opts=[{value:'',label:'전체 브랜드',sub:String(ps.length)}].concat(bs.map(b=>({value:b,label:b,sub:String(ps.filter(x=>x.indexOf(b)>=0).length)})));
     window.UI.menu($('pfRkBrandF'),opts,rkBrand,v=>{ rkBrand=v; paintRocket(); });
   });
