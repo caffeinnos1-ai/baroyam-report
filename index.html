@@ -10294,6 +10294,10 @@ window.BAROYAM_FONT=(function(){
             <!-- 프로젝트설정 · 프로젝트 보드 경로 필터(자사몰·톡딜 등)의 이름·순서·색 · 빼기·더하기 -->
             <section class="settings-view" data-settings-panel="pjset" hidden>
               <div class="mg-manager">
+                <!-- 12-04 사용자 요청 · 프로젝트 보드 회원 칩 순서 -->
+                <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.</p>
+                <div class="mg-list so-list" id="pmList"></div>
+                <div style="margin-bottom:22px"><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
                 <p class="mg-hint"><b>경로</b> · 프로젝트 보드의 경로 필터와 프로젝트 창의 경로 목록이에요. 고친 것은 바로 저장돼 모든 회원에게 같이 보입니다.<br>색 점을 누르면 색이 바뀌고, ✕ 로 뺀 경로는 아래에서 되살릴 수 있어요. 이름을 바꿔도 이미 적힌 프로젝트는 그대로 따라옵니다.<br><b>업무</b>는 경로를 고르지 않은 프로젝트(새 프로젝트의 기본값)라 늘 맨 앞에 있고 고치거나 뺄 수 없어요.</p>
                 <div class="mg-list so-list" id="pcList"></div>
                 <form class="mg-add-item" id="pcAdd"><input type="text" maxlength="20" placeholder="새 경로 이름" autocomplete="off"><button type="submit">추가</button></form>
@@ -17490,6 +17494,66 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     if(PC.add(inp.value)) inp.value=''; else if(inp.value.trim()) alert('같은 이름의 경로가 이미 있습니다.');
   });
   document.addEventListener('baroyam:pj-channels',render);
+  render();
+})();
+
+/* 프로젝트 보드 회원 칩 순서(12-04 사용자 요청) · app_settings 의 projectMemberOrder = {order:[이름…],updatedAt} ·
+   순서에 없는 회원(새로 더한 회원)은 회원설정 순서대로 뒤에 붙는다 · 팀장이 가끔 고치는 순서라 목록째 saveMerged 로 저장 */
+window.BAROYAM_PJ_MEMBER_ORDER=(function(){
+  const KEY='projectMemberOrder', LS='baroyam_pj_member_order_v1';
+  let order=[], pending=false;
+  try{ const v=JSON.parse(localStorage.getItem(LS)||'null'); if(v&&Array.isArray(v.order)) order=v.order; }catch(e){}
+  function members(){ try{ const M=window.BAROYAM_MEMBERS; const l=M&&M.load&&M.load(); if(Array.isArray(l)) return l; }catch(e){} return []; }
+  function sort(names){
+    const pos=n=>{ const i=order.indexOf(n); return i<0?1e6:i; };
+    return names.map((n,i)=>({n,i})).sort((a,b)=>(pos(a.n)-pos(b.n))||(a.i-b.i)).map(x=>x.n);
+  }
+  function names(){ return sort(members().map(m=>m&&m.name).filter(Boolean)); }
+  function fire(){ document.dispatchEvent(new CustomEvent('baroyam:pj-member-order')); }
+  async function save(){
+    try{ localStorage.setItem(LS,JSON.stringify({order})); }catch(e){}
+    fire();
+    const DB=window.BAROYAM_DB; if(!DB||!DB.saveMerged) return;
+    pending=true; DB.saveNotice&&DB.saveNotice(KEY,'pending');
+    const mine=order.slice();
+    let r=null;
+    try{ r=await DB.saveMerged(KEY,()=>({order:mine,updatedAt:Date.now()})); }catch(e){ console.error(e); }
+    pending=false;
+    if(DB.saveNotice) DB.saveNotice(KEY,r?'ok':'failing');
+    if(!r) setTimeout(save,15000);
+  }
+  function move(name,dir){
+    const list=names(), i=list.indexOf(name), j=i+dir;
+    if(i<0||j<0||j>=list.length) return;
+    list.splice(j,0,list.splice(i,1)[0]);
+    order=list; save();
+  }
+  function reset(){ order=[]; save(); }
+  function applyRemote(settings){
+    let v=settings&&settings[KEY]; if(!v||pending) return;
+    if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ return; } }
+    if(!Array.isArray(v.order)||JSON.stringify(v.order)===JSON.stringify(order)) return;
+    order=v.order; try{ localStorage.setItem(LS,JSON.stringify({order})); }catch(e){}
+    fire();
+  }
+  return {sort,names,move,reset,applyRemote};
+})();
+(function(){
+  const PO=window.BAROYAM_PJ_MEMBER_ORDER, box=document.getElementById('pmList'), resetBtn=document.getElementById('pmReset');
+  if(!PO||!box) return;
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function render(){
+    const list=PO.names();
+    box.innerHTML=list.map((n,i)=>'<div class="mg-group"><div class="mg-row">'
+      +'<span class="mg-no">'+(i+1)+'</span><span class="mg-name so-name">'+esc(n)+'</span>'
+      +'<span class="mg-move"><button type="button" data-pm-move="'+esc(n)+'" data-dir="-1"'+(i===0?' disabled':'')+' title="위로">▲</button>'
+      +'<button type="button" data-pm-move="'+esc(n)+'" data-dir="1"'+(i===list.length-1?' disabled':'')+' title="아래로">▼</button></span>'
+      +'</div></div>').join('')||'<p class="mg-hint">회원이 없습니다.</p>';
+  }
+  box.addEventListener('click',e=>{ const m=e.target.closest('[data-pm-move]'); if(m&&!m.disabled) PO.move(m.dataset.pmMove,+m.dataset.dir); });
+  if(resetBtn) resetBtn.addEventListener('click',()=>PO.reset());
+  document.addEventListener('baroyam:pj-member-order',render);
+  document.addEventListener('baroyam:members',render);
   render();
 })();
 
@@ -29208,6 +29272,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       if(window.BAROYAM_ACCESS) window.BAROYAM_ACCESS.applyRemote(settings);
       if(window.BAROYAM_SIDEBAR_ORDER) window.BAROYAM_SIDEBAR_ORDER.applyRemote(settings);
       if(window.BAROYAM_PJ_CHANNELS) window.BAROYAM_PJ_CHANNELS.applyRemote(settings);
+      if(window.BAROYAM_PJ_MEMBER_ORDER) window.BAROYAM_PJ_MEMBER_ORDER.applyRemote(settings);
       if(window.BAROYAM_FONT) window.BAROYAM_FONT.applyRemote(settings);
       if(window.BAROYAM_EDIT_ACCESS) window.BAROYAM_EDIT_ACCESS.applyRemote(settings);
       /* 덩어리를 관계형 테이블에 펼쳐 둔다 · Table Editor에서 행으로 보기 위한 거울이다.
@@ -30985,7 +31050,11 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if(k==='channel'){ seen.add(PJ_NO_CHIP); pf.channel.delete(PJ_NO_CHIP); }
     if(k==='status') STATUSES.forEach(s=>push(s.k,s.c,true));
     else if(k==='channel'){ pjChannels().forEach(c=>push(c.k,c.c,true)); }   /* 자사몰·톡딜 등은 0건이어도 늘 고를 수 있게 둔다 */
-    else if(canSeeAllProjects()) readMembers().forEach(m=>push(m.name,m.color||'#6b7280',true));   /* 팀장은 등록된 회원 전체를 고른다 */
+    else if(canSeeAllProjects()){
+      /* 회원 칩 순서 = 관리자 설정 › 프로젝트설정 › 회원 순서(12-04) */
+      const ms=readMembers(), PO=window.BAROYAM_PJ_MEMBER_ORDER;
+      (PO?PO.sort(ms.map(m=>m.name)):ms.map(m=>m.name)).forEach(n=>{ const m=ms.find(x=>x.name===n)||{}; push(n,m.color||'#6b7280',true); });
+    }   /* 팀장은 등록된 회원 전체를 고른다 */
     else if(myName()){ push(myName(),memberColor(myName()),true); push(PJ_MEETING,memberColor(PJ_MEETING),true); }
     state.projects.forEach(p=>{ const v=p[k]||''; if(v) push(v,k==='owner'?memberColor(v):'#9ca3af'); });
     if(state.projects.some(p=>!(p[k]||''))) push('','#c3c7cc');   /* 값이 비어 있는 프로젝트가 있으면 '미지정'도 고를 수 있게 */
@@ -31049,6 +31118,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   document.addEventListener('baroyam:members',()=>render());
   document.addEventListener('baroyam:profiles',()=>renderBoard());
   document.addEventListener('baroyam:pj-channels',()=>render());
+  document.addEventListener('baroyam:pj-member-order',()=>render());
   /* 복제한 카드의 이름 · 끝에 '(복사본)'을 붙이고, 이미 복사본이면 숫자를 하나 올린다 ·
      이름 칸이 80자까지라 뒤에 붙는 만큼 앞을 잘라 둔다 */
   function pjCopyName(name){
