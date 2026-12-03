@@ -26410,7 +26410,8 @@ window.BAROYAM_PJ_CHANNELS=(function(){
   /* 브랜드 목록·숫자는 상품(등록) 기준(10-07 사용자 · 옵션 기준 아님) · 상품의 브랜드 = 이 판매처 옵션들의 브랜드(없으면 상품에 정한 브랜드) */
   const chanProds=()=>{ const ch=curChan(), rows=allRows(); return live(B().prods).filter(g=>g.chan?g.chan===ch:rows.some(r=>r.g===g.id&&chanOf(r)===ch)); };
   function prodBrands(g){
-    const ch=curChan(), bs=allRows().filter(r=>r.g===g.id&&chanOf(r)===ch).map(rowBrand).filter(Boolean);
+    /* 12-03 · 여러 상품을 섞은 옵션은 섞은 상품의 브랜드를 모두 센다(예전엔 첫 상품 브랜드만 세어 뼈구이처럼 둘째 상품 브랜드가 목록에서 빠졌음) */
+    const ch=curChan(), bs=[].concat(...allRows().filter(r=>r.g===g.id&&chanOf(r)===ch).map(r=>{ const u=used(r); return u.length?u.map(k=>brandOf(COST.data.items[k])):[rowBrand(r)]; })).filter(Boolean);
     if(!bs.length&&prodBrand(g)) bs.push(prodBrand(g));
     return [...new Set(bs)];
   }
@@ -26808,7 +26809,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     return [...new Set(u.map(k=>brandOf(COST.data.items[k])))].join(' · ')||nm(r.item)||rkBrandOf(r); };
   const rkLabel=r=>r.label||rkAuto(r);
   function rkSolo(r){ const u=rkUsed(r); if(u.length>1) return null; return u[0]||(r.item&&COST.data.items[r.item]?r.item:null); }
-  function rkProdBrands(g){ return [...new Set(rkRows().filter(r=>r.g===g.id).map(rkBrandOf).filter(Boolean))]; }
+  function rkProdBrands(g){ return [...new Set([].concat(...rkRows().filter(r=>r.g===g.id).map(r=>{ const u=rkUsed(r); return u.length?u.map(k=>brandOf(COST.data.items[k])):[rkBrandOf(r)]; })).filter(Boolean))]; }
   function rkView(){
     const rows=rkRows(), q=rkQ.trim().toLowerCase();
     const hit=(g,r)=>!q||((g.name||'')+' '+rkLabel(r)+' '+rkUsed(r).map(k=>COST.data.items[k].name).join(' ')).toLowerCase().indexOf(q)>=0;
