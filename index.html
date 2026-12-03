@@ -7192,7 +7192,7 @@ window.BAROYAM_FONT=(function(){
   .aic-head{display:flex;align-items:center;gap:8px;padding:10px 10px 9px;border-bottom:1px solid var(--line)}
   .aic-brand{height:20px;width:auto;display:block;flex:none}
   .aic-head .t{flex:1;min-width:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
-  .aic-body{flex:1;overflow-y:auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:11px}
+  .aic-body{flex:1;overflow-y:auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:16px}
   /* 처음 화면 · 가운데 인사 + 추천 질문 카드 */
   .aic-hello{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 0}
   .aic-hello img{height:24px;margin-bottom:8px}
@@ -7210,7 +7210,7 @@ window.BAROYAM_FONT=(function(){
   .aic-sug:hover i{opacity:1;transform:none;color:var(--btn)}
   .aic-note{margin-top:10px;font-size:11.5px;color:var(--mute)}
   /* 말풍선 · 내 질문은 오른쪽 색 말풍선, 답은 왼쪽 동그란 로고 + 연한 카드 */
-  .aic-msg{font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .aic-msg{font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
   .aic-row-me{align-self:flex-end;display:flex;gap:8px;align-items:flex-start;justify-content:flex-end;max-width:86%}
   .aic-av.me{border:1px solid var(--line)}
   .aic-av.txt{display:grid;place-items:center;background:var(--btn-soft);color:var(--btn-soft-ink);font-size:12px;font-weight:600}
@@ -7259,7 +7259,22 @@ window.BAROYAM_FONT=(function(){
     .aic-hint{display:none}
     .aic-side{width:min(260px,80vw);padding-top:env(safe-area-inset-top)}
   }
-  @media (prefers-reduced-motion:reduce){ .aic{animation:none} .aic-msg.wait i{animation:none} }
+  /* 새 말풍선은 아래에서 부드럽게 떠오르고, 새 답은 줄마다 차례로 나타난다 · 기다림 글은 바뀔 때 살짝 스며든다(2026-12-03) */
+  .aic-in{animation:aicRise .42s cubic-bezier(.22,1,.36,1) both}
+  @keyframes aicRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .aic-in .aic-av{animation:aicPop .45s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes aicPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+  .aic-msg .ln{animation:aicLn .5s ease-out both}
+  @keyframes aicLn{from{opacity:0;filter:blur(3px);transform:translateY(4px)}to{opacity:1;filter:none;transform:none}}
+  .aic-in .aic-copy{animation:aicLn .4s ease-out .6s both}
+  .aic-msg.wait{display:inline-flex;align-items:center;gap:8px}
+  .aic-msg.wait .dots{display:inline-flex;gap:4px}
+  .aic-msg.wait .dots i{margin:0;width:6px;height:6px;animation:aicBounce 1.2s ease-in-out infinite}
+  .aic-msg.wait .dots i:nth-child(2){animation-delay:.15s}.aic-msg.wait .dots i:nth-child(3){animation-delay:.3s}
+  @keyframes aicBounce{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+  .aic-msg.wait .wt{display:inline-block}
+  .aic-msg.wait .wt.swap{animation:aicLn .45s ease-out both}
+  @media (prefers-reduced-motion:reduce){ .aic{animation:none} .aic-msg.wait i,.aic-in,.aic-in .aic-av,.aic-msg .ln,.aic-in .aic-copy,.aic-msg.wait .wt.swap{animation:none} }
   /* 브랜드전략실 진행도 상자 · 로고 버튼 왼쪽에 가로로 긴 네모 · 전체 진행도 막대 하나 ·
      처음 보일 때·브랜드를 바꿀 때 막대가 0%에서 달성률까지 차오른다(.filling 동안 빛이 지나가고 끝이 빛난다 · 숫자는 스크립트가 함께 센다) */
   .bs-float{all:unset;box-sizing:border-box;position:fixed;right:116px;bottom:44px;z-index:70;width:340px;max-width:calc(100vw - 260px);min-height:76px;
@@ -15237,6 +15252,12 @@ syncFromSheets(false).catch(err=>{
     const k=m.match(/^(.*?)((?:[.,!?;:'\]]|&quot;|\))*)$/); let url=k[1], tail=k[2];
     if(url.includes('(')&&tail.startsWith(')')){ url+=')'; tail=tail.slice(1); }
     return A(url,url)+tail; });
+  /* 새 답은 줄마다 조금씩 늦게 떠오르게 줄을 span 으로 감싼다(굵은 글·링크는 한 줄 안에서만 생김) */
+  const lines=h=>h.split('\n').map((l,k)=>'<span class="ln" style="animation-delay:'+Math.min(k*55,1400)+'ms">'+l+'</span>').join('\n');
+  /* 기다리는 동안 보이는 글 · 걸린 시간에 따라 바뀐다(2026-12-03 사용자 요청 · 'ERP 를 읽는 중' 대신) */
+  const THINK=[[0,'김비서와 상의하는 중'],[5,'고민 중..'],[11,'심각하게 고민 중..'],[19,'숫자 한 번 더 맞춰 보는 중'],[30,'거의 다 정리했어요'],[45,'조금만 더 기다려 주세요']];
+  const thinking=sec=>{ let t=THINK[0][1]; for(const [s0,v] of THINK) if(sec>=s0) t=v; return t; };
+  let fresh=null;
   const fmt=s=>linkify(esc(s)).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
 
   /* 회원마다 상태 · msgs 가 null 이면 아직 서버에서 받지 않은 대화(누를 때 받음) */
@@ -15350,7 +15371,7 @@ syncFromSheets(false).catch(err=>{
   function paintHead(){ const c=cur(); sub.textContent=c&&(c.msgs==null||c.msgs.length)?titleOf(c):''; }
   const AV=()=>{ try{ return document.querySelector('.sb-logo').src; }catch(e){ return ''; } };
   const IC_COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-  const aiRow=inner=>'<div class="aic-row-ai"><img class="aic-av" src="'+AV()+'" alt="" aria-hidden="true"><div class="aic-ai">'+inner+'</div></div>';
+  const aiRow=(inner,nw,i)=>'<div class="aic-row-ai'+(nw?' aic-in':'')+'"'+(i!=null?' data-row="'+i+'"':'')+'><img class="aic-av" src="'+AV()+'" alt="" aria-hidden="true"><div class="aic-ai">'+inner+'</div></div>';
   /* 질문자 아이콘 · 내 프로필 사진(없으면 이름 첫 글자) */
   function myAv(){
     let a='', n='';
@@ -15375,14 +15396,20 @@ syncFromSheets(false).catch(err=>{
         +SUGS.map(([k,q])=>'<button type="button" class="aic-sug" data-q="'+esc(q)+'"><em>'+esc(k)+'</em><span>'+esc(q)+'</span><i>→</i></button>').join('')+'</div>'
         +'<p class="aic-note">대화는 내 프로필에 저장돼요 · 비밀번호나 고객 개인정보는 빼고 적어 주세요</p></div>';
     }
+    const fr=fresh&&fresh.id===S.cur?fresh:null; fresh=null;
     msgs.forEach((m,i)=>{
-      if(m.role==='user') h+='<div class="aic-row-me"><div class="aic-msg me">'+linkify(esc(m.text))+'</div>'+meAv+'</div>';
-      else if(m.role==='err') h+=aiRow('<div class="aic-msg err">'+esc(m.text)+'</div>');
-      else h+=aiRow('<div class="aic-msg ai">'+fmt(m.text)+'</div><button type="button" class="aic-copy" data-copy="'+i+'">'+IC_COPY+'<span>복사</span></button>');
+      const nw=fr&&fr.i===i;
+      if(m.role==='user') h+='<div class="aic-row-me'+(nw?' aic-in':'')+'"><div class="aic-msg me">'+linkify(esc(m.text))+'</div>'+meAv+'</div>';
+      else if(m.role==='err') h+=aiRow('<div class="aic-msg err">'+esc(m.text)+'</div>',nw);
+      else h+=aiRow('<div class="aic-msg ai">'+(nw?lines(fmt(m.text)):fmt(m.text))+'</div><button type="button" class="aic-copy" data-copy="'+i+'">'+IC_COPY+'<span>복사</span></button>',nw,i);
     });
-    if(pending[S.cur]) h+=aiRow('<div class="aic-msg ai wait"><i></i><i></i><i></i> '+esc(pending[S.cur])+'</div>');
+    if(pending[S.cur]) h+=aiRow('<div class="aic-msg ai wait"><span class="dots"><i></i><i></i><i></i></span><span class="wt">'+esc(pending[S.cur])+'</span></div>',fr&&fr.wait);
     body.innerHTML=h;
-    body.scrollTop=body.scrollHeight;
+    /* 긴 답은 첫 줄부터 읽도록 답의 머리로, 짧으면 맨 아래로 부드럽게 내린다 */
+    const row=fr&&fr.i!=null?body.querySelector('[data-row="'+fr.i+'"]'):null;
+    if(row&&row.offsetHeight>body.clientHeight-60) body.scrollTo({top:row.offsetTop-12,behavior:'smooth'});
+    else if(fr) body.scrollTo({top:body.scrollHeight,behavior:'smooth'});
+    else body.scrollTop=body.scrollHeight;
     send.disabled=!mid||!!pending[S.cur]||!!(c&&c.msgs==null);
     paintHead(); paintList();
   }
@@ -15454,8 +15481,13 @@ syncFromSheets(false).catch(err=>{
     if(pending[id]||c.msgs==null) return;
     c.msgs.push({role:'user',text,at:Date.now()}); c.at=Date.now(); keep();
     inp.value=''; upd();
-    const show=m=>{ pending[id]=m; if(!box.hidden&&S.cur===id) paint(); };
-    show('보내는 중');
+    /* 기다림 글만 바꿀 때는 말풍선을 다시 그리지 않고 글자만 살짝 바꿔 끼운다(점 움직임이 끊기지 않게) */
+    const show=m=>{ const had=pending[id]; pending[id]=m; if(box.hidden||S.cur!==id) return;
+      const el=had&&body.querySelector('.aic-msg.wait .wt');
+      if(el){ if(el.textContent!==m){ el.classList.remove('swap'); void el.offsetWidth; el.textContent=m; el.classList.add('swap'); } }
+      else paint(); };
+    fresh={id,i:c.msgs.length-1,wait:true};
+    show('김비서와 상의하는 중');
     const t0=Date.now();
     try{
       let page=''; try{ page=(document.querySelector('.sb-item.active')||{}).textContent||''; }catch(e){}
@@ -15463,19 +15495,18 @@ syncFromSheets(false).catch(err=>{
       const all=pure(c.msgs), hist=all.slice(-12).map(m=>({role:m.role,text:m.text.slice(0,3000)}));
       const name=await upload('aichat/req',{v:1,kind:'chat',job:'ai-chat',round:1,at:new Date().toISOString(),by:meName(),
         input:{messages:hist,page:page.trim().slice(0,40),member:mid,conv:{id,title:c.title||'',msgs:all}}});
-      show('바로얌 AI 가 읽는 중');
       for(;;){
         await new Promise(z=>setTimeout(z,2000));
         const r=await readJson('aichat/res/'+name);
         const sec=(Date.now()-t0)/1000;
-        if(r&&r.state==='done'&&r.ok){ c.msgs.push({role:'ai',text:String(r.answer||'(빈 답)'),at:Date.now()}); break; }
+        if(r&&r.state==='done'&&r.ok){ c.msgs.push({role:'ai',text:String(r.answer||'(빈 답)'),at:Date.now()}); fresh={id,i:c.msgs.length-1}; break; }
         if(r&&r.state==='failed') throw new Error(r.message||'답하지 못했습니다');
         if(!r&&sec>60) throw new Error('바로얌 AI 서비스가 응답하지 않습니다 · 잠시 뒤 다시 보내 주세요');
         if(sec>300) throw new Error('너무 오래 걸려 멈췄습니다 · 다시 보내 주세요');
-        show(r?(r.stage||'답을 쓰는 중')+' · '+Math.round(sec)+'초':'바로얌 AI 가 읽는 중');
+        show(thinking(sec));
       }
     }catch(e){
-      c.msgs.push({role:'err',text:String(e&&e.message||e),at:Date.now()});
+      c.msgs.push({role:'err',text:String(e&&e.message||e),at:Date.now()}); fresh={id,i:c.msgs.length-1};
     }
     delete pending[id];
     /* 기다리는 동안 대화가 지워졌으면 되살려 답을 잃지 않는다 */
