@@ -39365,7 +39365,9 @@ window.baroyamAsk=function(title,body,okText,opts){
   const clone=o=>JSON.parse(JSON.stringify(o));
   const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const meName=()=>{ try{ const m=window.BAROYAM_PROFILES.meMember(); return m?m.name:''; }catch(e){ return ''; } };
-  const can=()=>{ try{ return !!(window.BAROYAM_EDIT_ACCESS&&window.BAROYAM_EDIT_ACCESS.can('shop')); }catch(e){ return false; } };
+  /* 12-03 편집은 프로필을 고른 모든 회원 · 카페24에 반영(실제 자사몰을 바꿈)만 팀장·editAccess 'shop' 회원 */
+  const can=()=>{ try{ return !!(window.BAROYAM_PROFILES&&window.BAROYAM_PROFILES.meMember()); }catch(e){ return false; } };
+  const canPub=()=>{ try{ return !!(window.BAROYAM_EDIT_ACCESS&&window.BAROYAM_EDIT_ACCESS.can('shop')); }catch(e){ return false; } };
   const hm=iso=>{ const d=new Date(iso); return isNaN(d)?'':(d.getMonth()+1)+'.'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
   function note(t,kind){ const n=$('bpNote'); n.textContent=t; n.hidden=!t; n.className='sh-note'+(kind?' '+kind:''); clearTimeout(n._t); if(t&&kind!=='run') n._t=setTimeout(()=>{ n.hidden=true; },kind==='bad'?15000:8000); }
   function getP(o,p){ return p.split('.').reduce((a,k)=>a==null?a:a[k],o); }
@@ -39576,7 +39578,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   async function publish(){
     if(busy) return;
-    if(!can()){ note('브랜드 페이지를 반영할 권한이 없습니다','bad'); return; }
+    if(!canPub()){ note('카페24에 반영은 팀장과 연동 설정 권한이 있는 회원만 합니다','bad'); return; }
     if(!confirm('지금 작성본으로 자사몰 브랜드 페이지('+PAGE+')를 바꿀까요?\n바꾸기 전 파일은 서버에 보관됩니다.')) return;
     busy=true; $('bpPublish').disabled=true; note('작성본을 저장하는 중…','run');
     try{
@@ -39635,7 +39637,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     /* 12-03 탭은 모든 회원에게 보이고, 권한이 없으면 편집 칸·코드 복사·반영 단추를 숨겨 미리보기만 */
     const applyPerm=()=>{
       const ok=can(), wrap=document.querySelector('#view-channel .bp');
-      $('bpForm').hidden=!ok; $('bpCopy').hidden=!ok; $('bpPublish').hidden=!ok; $('bpRo').hidden=ok;
+      $('bpForm').hidden=!ok; $('bpCopy').hidden=!ok; $('bpPublish').hidden=!(ok&&canPub()); $('bpRo').hidden=ok&&canPub();
+      $('bpRo').textContent=ok?'작성본은 저장됩니다 · 카페24에 반영은 팀장과 연동 설정 권한이 있는 회원만 합니다':'보기 전용 · 프로필을 고른 뒤 고칠 수 있습니다';
       if(wrap) wrap.classList.toggle('ro',!ok);
     };
     window.baroyamBrandPage={can,show:()=>{ applyPerm(); if(!loaded) load(); else preview(); }};
