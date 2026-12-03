@@ -7220,6 +7220,9 @@ window.BAROYAM_FONT=(function(){
   .aic-ai{min-width:0;display:flex;flex-direction:column;gap:4px}
   .aic-msg.ai{background:var(--bg);color:var(--ink);padding:9px 13px;border-radius:5px 15px 15px 15px}
   .aic-msg.ai b{font-weight:600}
+  .aic-msg a{color:var(--btn);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+  .aic-msg a:hover{color:var(--btn-hover)}
+  .aic-msg.me a{color:#fff}
   .aic-msg.err{background:transparent;border:1px solid var(--neg,#d33);color:var(--neg,#d33);font-size:12.5px;padding:8px 12px;border-radius:12px}
   .aic-msg.wait{color:var(--mute);font-size:12.5px}
   .aic-msg.wait i{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:currentColor;animation:aicDot 1s infinite}
@@ -15227,7 +15230,14 @@ syncFromSheets(false).catch(err=>{
   const meName=()=>{ try{ const m=window.BAROYAM_PROFILES.meMember(); return m?m.name:''; }catch(e){ return ''; } };
   const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const fmt=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  /* 글 속 주소를 누르면 새 탭으로 여는 링크로 바꾼다(2026-12-03) · [이름](주소) 모양도 · 끝에 붙은 문장부호·괄호는 주소에서 뺀다 · 이미 esc 한 글에 건다 */
+  const A=(u,t)=>{ const h=/^www\./i.test(u)?'https://'+u:u; return '<a href="'+h+'" target="_blank" rel="noopener noreferrer">'+t+'</a>'; };
+  const linkify=h=>h.replace(/\[([^\]\n]{1,80})\]\((https?:\/\/[^\s)<]+)\)|(?:https?:\/\/|www\.)[^\s<가-힣ㄱ-ㅎ]+/gi,(m,t,u)=>{
+    if(t) return A(u,t);
+    const k=m.match(/^(.*?)((?:[.,!?;:'\]]|&quot;|\))*)$/); let url=k[1], tail=k[2];
+    if(url.includes('(')&&tail.startsWith(')')){ url+=')'; tail=tail.slice(1); }
+    return A(url,url)+tail; });
+  const fmt=s=>linkify(esc(s)).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
 
   /* 회원마다 상태 · msgs 가 null 이면 아직 서버에서 받지 않은 대화(누를 때 받음) */
   let mid=null, S={cur:null,convs:{}};
@@ -15366,7 +15376,7 @@ syncFromSheets(false).catch(err=>{
         +'<p class="aic-note">대화는 내 프로필에 저장돼요 · 비밀번호나 고객 개인정보는 빼고 적어 주세요</p></div>';
     }
     msgs.forEach((m,i)=>{
-      if(m.role==='user') h+='<div class="aic-row-me"><div class="aic-msg me">'+esc(m.text)+'</div>'+meAv+'</div>';
+      if(m.role==='user') h+='<div class="aic-row-me"><div class="aic-msg me">'+linkify(esc(m.text))+'</div>'+meAv+'</div>';
       else if(m.role==='err') h+=aiRow('<div class="aic-msg err">'+esc(m.text)+'</div>');
       else h+=aiRow('<div class="aic-msg ai">'+fmt(m.text)+'</div><button type="button" class="aic-copy" data-copy="'+i+'">'+IC_COPY+'<span>복사</span></button>');
     });
