@@ -30968,9 +30968,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
      (거르는 쪽 pjMatch·facetValues·초기화는 channel을 계속 다룰 줄 안다) */
   const FACETS=[{k:'owner',cap:'회원'},{k:'status',cap:'상태'},{k:'channel',cap:'경로'}];   /* 경로 줄 · 10-29 사용자 요청으로 다시 켬 */
   /* keep:true = 맡은 프로젝트가 아직 없어도 칩을 남겨 둔다(정해 둔 프로젝트·상태 목록과 설정에 등록된 회원) */
+  const PJ_NO_CHIP='인스타';
   function facetValues(k){
     const out=[],seen=new Set();
     const push=(v,c,keep)=>{ if(seen.has(v)) return; seen.add(v); out.push({v:v,c:c,keep:!!keep}); };
+    /* 12-03 사용자 요청 · 경로 필터에서 '인스타' 칩은 뺀다(보기 불편 · 인스타 일정은 인스타콘텐츠 › 일정에서 봄 · 전체에는 그대로 들어감) */
+    if(k==='channel'){ seen.add(PJ_NO_CHIP); pf.channel.delete(PJ_NO_CHIP); }
     if(k==='status') STATUSES.forEach(s=>push(s.k,s.c,true));
     else if(k==='channel'){ pjChannels().forEach(c=>push(c.k,c.c,true)); }   /* 자사몰·톡딜 등은 0건이어도 늘 고를 수 있게 둔다 */
     else if(canSeeAllProjects()) readMembers().forEach(m=>push(m.name,m.color||'#6b7280',true));   /* 팀장은 등록된 회원 전체를 고른다 */
