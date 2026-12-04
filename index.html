@@ -4780,7 +4780,8 @@ window.BAROYAM_FONT=(function(){
   }
   @container (max-width:640px){ .pf-calc tbody tr[data-row]{grid-template-columns:repeat(2,minmax(0,1fr))} }
   /* 원가표 · 한 줄에 상품 원가(두 배 넓게) / 프라임 발송비 구간 / 판매처 수수료 */
-  .pf-bom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .pf-bom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}
+  .pf-bom-col{display:flex;flex-direction:column;gap:14px;min-width:0}
   @media (max-width:1100px){ .pf-bom{grid-template-columns:1fr} }
   table.pf-list{width:100%;border-collapse:collapse}
   .pf-list thead th{padding:6px;font-size:11.5px;font-weight:600;color:var(--mute);text-align:left;border-bottom:1px solid var(--line);letter-spacing:-.2px}
@@ -12928,7 +12929,7 @@ window.BAROYAM_FONT=(function(){
           <!-- 품목별 원가표 · 상품 원가(브랜드별) · 프라임 발송비 구간 · 판매처 수수료 -->
           <div class="pf-pane" data-pf-pane="bom" hidden>
             <div class="pf-bom">
-              <!-- 한 줄에 세 상자 · 상품 원가(가장 넓게) → 프라임 발송비 구간 → 판매처 수수료 -->
+              <!-- 두 칸 · 상품 원가(넓게) | 판매처 위 · 프라임 발송비 구간 아래 -->
               <div class="pf-card">
                 <div class="pf-card-head">
                   <div class="pf-card-tt"><h3>상품 원가</h3><p>마진표 원가 칸에서 고르는 상품</p></div>
@@ -12956,22 +12957,25 @@ window.BAROYAM_FONT=(function(){
                   <table class="pf-list" id="pfItemTable"></table>
                 </div>
               </div>
-              <div class="pf-card">
-                <div class="pf-card-head"><div class="pf-card-tt"><h3>프라임 발송비 구간</h3><p>옵션마다 프라임 칸에서 고르는 발송비</p></div></div>
-                <table class="pf-list" id="pfShipTable"></table>
-                <form class="pf-add" id="pfShipAdd" autocomplete="off">
-                  <input class="ui-field sm" name="name" maxlength="30" placeholder="구간 이름 (예: 소형)" required>
-                  <input class="ui-field sm pf-num" name="fee" inputmode="numeric" placeholder="발송비" required>
-                  <button type="submit" class="ui-btn sm soft">+ 추가</button>
-                </form>
-              </div>
-              <div class="pf-card">
-                <div class="pf-card-head"><div class="pf-card-tt"><h3>판매처</h3><p>마진표 아래 판매처 탭이 됩니다 · 수수료·계산법은 마진표 배너의 계산법 설정에서</p></div></div>
-                <table class="pf-list" id="pfChanTable"></table>
-                <form class="pf-add" id="pfChanAdd" autocomplete="off">
-                  <input class="ui-field sm" name="name" maxlength="30" placeholder="판매처 (예: 쿠팡)" required>
-                  <button type="submit" class="ui-btn sm soft">+ 추가</button>
-                </form>
+              <!-- 12-04 사용자 요청 · 판매처 아래에 프라임 발송비 구간 -->
+              <div class="pf-bom-col">
+                <div class="pf-card">
+                  <div class="pf-card-head"><div class="pf-card-tt"><h3>판매처</h3><p>마진표 아래 판매처 탭이 됩니다 · 수수료·계산법은 마진표 배너의 계산법 설정에서</p></div></div>
+                  <table class="pf-list" id="pfChanTable"></table>
+                  <form class="pf-add" id="pfChanAdd" autocomplete="off">
+                    <input class="ui-field sm" name="name" maxlength="30" placeholder="판매처 (예: 쿠팡)" required>
+                    <button type="submit" class="ui-btn sm soft">+ 추가</button>
+                  </form>
+                </div>
+                <div class="pf-card">
+                  <div class="pf-card-head"><div class="pf-card-tt"><h3>프라임 발송비 구간</h3><p>옵션마다 프라임 칸에서 고르는 발송비</p></div></div>
+                  <table class="pf-list" id="pfShipTable"></table>
+                  <form class="pf-add" id="pfShipAdd" autocomplete="off">
+                    <input class="ui-field sm" name="name" maxlength="30" placeholder="구간 이름 (예: 소형)" required>
+                    <input class="ui-field sm pf-num" name="fee" inputmode="numeric" placeholder="발송비" required>
+                    <button type="submit" class="ui-btn sm soft">+ 추가</button>
+                  </form>
+                </div>
               </div>
             </div>
           </div>
