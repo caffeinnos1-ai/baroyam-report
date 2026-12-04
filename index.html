@@ -4270,7 +4270,7 @@ window.BAROYAM_FONT=(function(){
   .pf-ro-note{margin-top:22px;padding:10px 14px;border-radius:12px;background:var(--chip-flat);color:var(--body);font-size:12.5px;font-weight:500}
   .pf-ro-note[hidden]{display:none}
   #view-profit.pf-ro #pfRowAdd,#view-profit.pf-ro [data-act="opt"],#view-profit.pf-ro [data-act="prod"],#view-profit.pf-ro [data-act="up"],#view-profit.pf-ro [data-act="down"],#view-profit.pf-ro [data-act="more"],#view-profit.pf-ro .pf-omv,
-  #view-profit.pf-ro .pf-add,#view-profit.pf-ro [data-del]{display:none}
+  #view-profit.pf-ro .pf-add,#view-profit.pf-ro [data-del],#view-profit.pf-ro #pfItemAddOpen{display:none}
   #view-profit.pf-ro .pf-calc tbody .ui-field,#view-profit.pf-ro .pf-list .ui-field,#view-profit.pf-ro .pf-book-name,#view-profit.pf-ro .pf-ad,
   #view-profit.pf-ro .pf-calc td.out{pointer-events:none}
   .pf-pane{margin-top:28px;display:flex;flex-direction:column;gap:14px}
@@ -4832,6 +4832,17 @@ window.BAROYAM_FONT=(function(){
   [data-pf-pane="bom"] .pf-add{padding:10px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--chip-flat) 35%,var(--paper))}
   [data-pf-pane="bom"] .pf-add .ui-field{background:var(--paper)}
   [data-pf-pane="bom"] .pf-add input.pf-num{text-align:center}
+  /* 상품 추가 칸(표 위 · 12-04) · 칸마다 위에 이름 · 브랜드 | 상품명(넓게) | 숫자 세 칸 | 닫기·추가 */
+  [data-pf-pane="bom"] #pfItemAdd.pf-add-top{display:grid;grid-template-columns:minmax(120px,170px) minmax(180px,1fr) repeat(3,minmax(96px,130px)) auto;
+    gap:10px 12px;align-items:end;margin:0 0 12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--btn) 30%,var(--line));border-radius:var(--ui-r);
+    background:color-mix(in srgb,var(--btn-soft) 55%,var(--paper))}
+  [data-pf-pane="bom"] #pfItemAdd.pf-add-top[hidden]{display:none}
+  .pf-af{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .pf-af>span{font-size:12px;font-weight:500;color:var(--body);padding-left:2px}
+  .pf-af .ui-field{width:100%}
+  .pf-add-btns{display:flex;gap:6px}
+  #pfItemAddOpen.is-on{background:var(--btn);color:#fff}
+  @media (max-width:1100px){ [data-pf-pane="bom"] #pfItemAdd.pf-add-top{grid-template-columns:1fr 1fr} [data-pf-pane="bom"] #pfItemAdd .pf-add-btns{grid-column:1/-1;justify-content:flex-end} }
   #pfBrandPick,#pfMixBrandPick{width:200px}
   /* 아래 판매처 탭 줄 · 화면 아래 고정 · 계산 표 마지막 줄이 가리지 않게 칸 아래를 비워 둔다 */
   .pf-pane[data-pf-pane="calc"]{padding-bottom:90px;--btn-base:var(--btn);--btn-soft-base:var(--btn-soft);--btn-soft-ink-base:var(--btn-soft-ink)}
@@ -12915,19 +12926,22 @@ window.BAROYAM_FONT=(function(){
                   <button type="button" class="ui-btn sm ghost" id="pfItemExport" title="지금 상품 원가를 엑셀로 받습니다 · 고쳐서 그대로 엑셀로 넣기 하면 됩니다">엑셀 받기</button>
                   <button type="button" class="ui-btn sm ghost" id="pfItemImport" title="A 브랜드 · B 상품명 · C 개당 원가 · D 개당 소비자가">엑셀로 넣기</button>
                   <input type="file" id="pfItemFile" accept=".xlsx,.xls,.csv" hidden>
+                  <button type="button" class="ui-btn sm soft" id="pfItemAddOpen" aria-expanded="false" aria-controls="pfItemAdd">+ 상품 추가</button>
                 </div>
+                <!-- 12-04 사용자 요청 · 상품 추가 칸은 표 위 · + 상품 추가를 누르면 펼쳐진다 -->
+                <form class="pf-add pf-add-top" id="pfItemAdd" autocomplete="off" hidden>
+                  <label class="pf-af"><span>브랜드</span><input class="ui-field sm" name="brand" list="pfBrandList" maxlength="30" placeholder="예: 홀떡" required></label>
+                  <datalist id="pfBrandList"></datalist>
+                  <label class="pf-af"><span>상품명</span><input class="ui-field sm" name="name" maxlength="60" placeholder="예: 홀떡피자 1팩" required></label>
+                  <label class="pf-af"><span>개당 원가</span><input class="ui-field sm pf-num" name="cost" inputmode="numeric" placeholder="0" required></label>
+                  <label class="pf-af"><span>개당 소비자가</span><input class="ui-field sm pf-num" name="price" inputmode="numeric" placeholder="0"></label>
+                  <label class="pf-af"><span>1팩 대표가격</span><input class="ui-field sm pf-num" name="rep" inputmode="numeric" placeholder="0"></label>
+                  <div class="pf-add-btns"><button type="button" class="ui-btn sm ghost" id="pfItemAddClose">닫기</button><button type="submit" class="ui-btn sm primary">추가</button></div>
+                </form>
                 <p class="pf-imp-msg" id="pfImpMsg" role="status" aria-live="polite" hidden></p>
                 <div class="pf-scroll">
                   <table class="pf-list" id="pfItemTable"></table>
                 </div>
-                <form class="pf-add" id="pfItemAdd" autocomplete="off">
-                  <input class="ui-field sm" name="brand" list="pfBrandList" maxlength="30" placeholder="브랜드" required>
-                  <datalist id="pfBrandList"></datalist>
-                  <input class="ui-field sm" name="name" maxlength="60" placeholder="상품명 (예: 홀떡피자 1팩)" required>
-                  <input class="ui-field sm pf-num" name="cost" inputmode="numeric" placeholder="개당 원가" required>
-                  <input class="ui-field sm pf-num" name="price" inputmode="numeric" placeholder="개당 소비자가">
-                  <button type="submit" class="ui-btn sm soft">+ 상품 추가</button>
-                </form>
               </div>
               <div class="pf-card">
                 <div class="pf-card-head"><div class="pf-card-tt"><h3>프라임 발송비 구간</h3><p>옵션마다 프라임 칸에서 고르는 발송비</p></div></div>
@@ -27245,13 +27259,14 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const q=itemQ.trim().toLowerCase();
     const list=all.filter(i=>(!brandF||brandOf(i)===brandF)&&(!q||(i.name+' '+i.brand).toLowerCase().indexOf(q)>=0))
       .sort((a,b)=>(brandOf(a).localeCompare(brandOf(b),'ko'))||((a.ord||0)-(b.ord||0)));
-    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th></th></tr></thead><tbody>'
+    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th class="c-num r">1팩 대표가격</th><th></th></tr></thead><tbody>'
       +(list.map(i=>'<tr data-id="'+esc(i.id)+'"><td class="c-brand"><input class="ui-field sm" data-k="brand" list="pfBrandList" maxlength="30" value="'+esc(i.brand||'')+'"></td>'
         +'<td><input class="ui-field sm" data-k="name" maxlength="60" value="'+esc(i.name||'')+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="cost" data-n inputmode="numeric" value="'+esc(comma(i.cost))+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="price" data-n inputmode="numeric" value="'+esc(comma(i.price))+'"></td>'
+        +'<td class="c-num"><input class="ui-field sm pf-num" data-k="rep" data-n inputmode="numeric" value="'+esc(comma(i.rep))+'"></td>'
         +'<td class="act"><button type="button" class="ui-btn sm ghost icon" data-del aria-label="삭제">✕</button></td></tr>').join('')
-        ||'<tr class="pf-none"><td colspan="5">'+(all.length?'찾는 상품이 없습니다':'아래에서 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
+        ||'<tr class="pf-none"><td colspan="6">'+(all.length?'찾는 상품이 없습니다':'위 + 상품 추가로 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
     /* move · 판매처는 ▲▼ 로 순서를 바꾼다(마진 계산기 아래 판매처 탭 순서가 된다) */
     const small=(id,arr,k,lbl,unit,move)=>{
       $(id).innerHTML='<thead><tr><th>'+lbl+'</th>'+(k?'<th class="c-num r">'+unit+'</th>':'')+'<th></th></tr></thead><tbody>'
@@ -27317,7 +27332,15 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       const first=f.querySelector('input[name="name"]'); if(first) first.focus();
     });
   }
-  wireAdd('pfItemAdd','items',f=>{ const cost=num(f.elements.cost.value); if(cost==null) return null; return {brand:f.elements.brand.value.trim(),name:f.elements.name.value.trim(),cost,price:num(f.elements.price.value)}; });
+  wireAdd('pfItemAdd','items',f=>{ const cost=num(f.elements.cost.value); if(cost==null) return null; return {brand:f.elements.brand.value.trim(),name:f.elements.name.value.trim(),cost,price:num(f.elements.price.value),rep:num(f.elements.rep.value)}; });
+  /* 상품 추가 칸 펼치기·접기(12-04) · 펼치면 브랜드 칸으로, Esc 로 닫힘 · 추가한 뒤에도 열어 두어 이어서 넣는다 */
+  function itemAddOpen(on){
+    const f=$('pfItemAdd'), b=$('pfItemAddOpen'); f.hidden=!on; b.setAttribute('aria-expanded',on?'true':'false'); b.classList.toggle('is-on',on);
+    if(on){ const i=f.elements.brand.value?f.elements.name:f.elements.brand; i.focus(); }
+  }
+  $('pfItemAddOpen').addEventListener('click',()=>itemAddOpen($('pfItemAdd').hidden));
+  $('pfItemAddClose').addEventListener('click',()=>itemAddOpen(false));
+  $('pfItemAdd').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); itemAddOpen(false); $('pfItemAddOpen').focus(); } });
   wireAdd('pfShipAdd','ship',f=>{ const fee=num(f.elements.fee.value); if(fee==null) return null; return {name:f.elements.name.value.trim(),fee}; });
   wireAdd('pfChanAdd','chans',f=>({name:f.elements.name.value.trim(),rate:0}));
   /* 브랜드 고르기 · 브랜드가 많아 칩 대신 목록을 연다(상품 수를 오른쪽에) */
