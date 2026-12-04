@@ -38404,9 +38404,10 @@ window.baroyamAsk=function(title,body,okText,opts){
   async function loadNv(force){
     if(NVP&&!force) return NVP; if(!force&&Date.now()-nvAt<60e3) return NVP; nvAt=Date.now();
     const v=await readJson('shop/naver/products.json');
-    if(v&&Array.isArray(v.prods)){ NVP=v.prods; paintSide(); const a=document.activeElement; if(it()&&linkNo(it(),'naver')&&!(a&&$('rgMain').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))) paintMain(); }
+    if(v&&Array.isArray(v.prods)){ NVP=v.prods; NVAT=v.at||''; paintSide(); const a=document.activeElement; if(it()&&linkNo(it(),'naver')&&!(a&&$('rgMain').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))) paintMain(); }
     return NVP;
   }
+  let NVAT='';
   const nvOf=x=>{ const n=linkNo(x,'naver'); return n&&NVP?NVP.find(p=>String(p.no)===String(n))||null:null; };
   const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
   /* "무엇을 수정하시겠습니까?" · 판매처에서 칸 하나로 바뀌어 잘 안 깨지는 것만(옵션·재고·판매상태는 상품·옵션 재고 탭) · 열쇠는 서버 fields 이름 */
@@ -38914,10 +38915,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     busy[id]=false; if(cur===id) paint();
   }
   /* 스마트스토어 상품 잇기 · 이름이 많이 겹치는 상품을 위에 · 목록이 없으면 서버에 한 번 받아 달라고 한다 */
-  async function nvPick(btn){
+  async function nvPick(btn,fresh){
     const x=it(); if(!x) return;
     let ps=await loadNv(true);
-    if(!ps||!ps.length){
+    if(fresh||!ps||!ps.length){
       note('스마트스토어 상품 목록을 받는 중…','run');
       try{ const nm=await upload('shop/req',{v:1,kind:'sync',chan:'naver',by:meName(),at:new Date().toISOString()}); const r=await waitRes(nm,m=>note(m,'run'),180e3); if(r.state!=='done') throw new Error(r.message); ps=await loadNv(true); note('','');
       }catch(e){ note('스마트스토어 상품 목록을 받지 못했어요 · '+(e.message||e),'bad'); return; }
@@ -38928,7 +38929,13 @@ window.baroyamAsk=function(title,body,okText,opts){
     const cur0=linkNo(x,'naver');
     const items=ps.slice().sort((a,b)=>sc(b)-sc(a)).map(p=>({value:String(p.no),label:p.name,sub:'#'+p.no+' · '+won(p.disc)+(p.st&&p.st!=='SALE'?' · '+(NVST[p.st]||p.st):'')}));
     if(cur0) items.unshift({value:'-',label:'잇기 풀기',sub:'이 상품에서 스마트스토어를 뗍니다(스마트스토어 상품은 그대로)'});
+    /* 12-04 목록은 한 시간마다 받아서 방금 등록한 상품이 없을 수 있다 · 맨 위에서 바로 새로 받기 */
+    const at=NVAT?new Date(NVAT):null;
+    items.unshift({value:'~',label:'↻ 스마트스토어 목록 새로 받기',sub:'방금 등록한 상품이 없으면 · '+(at?'마지막 '+(at.getMonth()+1)+'.'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'')+' · 1분 안팎'});
+    if(!btn.isConnected) btn=$('rgSide').querySelector('[data-act="nvlink"]')||btn;   /* 목록을 받는 사이 오른쪽이 다시 그려졌으면 새 단추에 */
+    if(fresh) note('스마트스토어 목록을 새로 받았어요 · '+ps.length+'개','ok');
     window.UI.menu(btn,items,cur0?String(cur0):'',v=>{
+      if(v==='~'){ setTimeout(()=>nvPick(btn,true),0); return; }
       const y=it(); if(!y) return;
       if(v==='-'){ const r=Object.assign({},y.reg); delete r.naver; y.reg=r; }
       else{ const p=ps.find(z=>String(z.no)===String(v)); if(!p) return; y.reg=Object.assign({},y.reg,{naver:{no:p.no,ch:p.ch,at:new Date().toISOString(),by:meName()}}); y.pick=Object.assign({},y.pick,{naver:true}); }
