@@ -4832,17 +4832,17 @@ window.BAROYAM_FONT=(function(){
   [data-pf-pane="bom"] .pf-add{padding:10px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--chip-flat) 35%,var(--paper))}
   [data-pf-pane="bom"] .pf-add .ui-field{background:var(--paper)}
   [data-pf-pane="bom"] .pf-add input.pf-num{text-align:center}
-  /* 상품 추가 칸(표 위 · 12-04) · 칸마다 위에 이름 · 브랜드 | 상품명(넓게) | 숫자 세 칸 | 닫기·추가 */
-  [data-pf-pane="bom"] #pfItemAdd.pf-add-top{display:grid;grid-template-columns:minmax(120px,170px) minmax(180px,1fr) repeat(3,minmax(96px,130px)) auto;
-    gap:10px 12px;align-items:end;margin:0 0 12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--btn) 30%,var(--line));border-radius:var(--ui-r);
-    background:color-mix(in srgb,var(--btn-soft) 55%,var(--paper))}
-  [data-pf-pane="bom"] #pfItemAdd.pf-add-top[hidden]{display:none}
+  /* 상품 추가 창(12-04) · + 상품 추가를 누르면 단추 아래에 떠 있는 창 · 칸마다 위에 이름 */
+  #pfItemAdd.pf-add-top{position:fixed;z-index:1000;display:grid;grid-template-columns:1fr 1fr;gap:12px;width:380px;max-width:calc(100vw - 24px);
+    margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--ui-r-pop,12px);background:var(--paper);box-shadow:0 12px 32px rgba(0,0,0,.14)}
+  #pfItemAdd.pf-add-top[hidden]{display:none}
+  #pfItemAdd .pf-add-tt{grid-column:1/-1;font-size:14px;font-weight:600;color:var(--ink)}
+  #pfItemAdd .pf-af.wide{grid-column:1/-1}
   .pf-af{display:flex;flex-direction:column;gap:5px;min-width:0}
   .pf-af>span{font-size:12px;font-weight:500;color:var(--body);padding-left:2px}
-  .pf-af .ui-field{width:100%}
-  .pf-add-btns{display:flex;gap:6px}
-  #pfItemAddOpen.is-on{background:var(--btn);color:#fff}
-  @media (max-width:1100px){ [data-pf-pane="bom"] #pfItemAdd.pf-add-top{grid-template-columns:1fr 1fr} [data-pf-pane="bom"] #pfItemAdd .pf-add-btns{grid-column:1/-1;justify-content:flex-end} }
+  #pfItemAdd .pf-af .ui-field{width:100%;background:var(--paper)}
+  #pfItemAdd input.pf-num{text-align:right}
+  .pf-add-btns{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px;padding-top:4px}
   #pfBrandPick,#pfMixBrandPick{width:200px}
   /* 아래 판매처 탭 줄 · 화면 아래 고정 · 계산 표 마지막 줄이 가리지 않게 칸 아래를 비워 둔다 */
   .pf-pane[data-pf-pane="calc"]{padding-bottom:90px;--btn-base:var(--btn);--btn-soft-base:var(--btn-soft);--btn-soft-ink-base:var(--btn-soft-ink)}
@@ -12923,16 +12923,17 @@ window.BAROYAM_FONT=(function(){
                   <button type="button" class="ui-field sm" id="pfBrandPick" aria-haspopup="listbox"><span class="t">전체 브랜드</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
                   <span class="pf-grow"></span>
                   <input class="ui-field sm" id="pfItemQ" placeholder="상품 검색" aria-label="상품 검색">
-                  <button type="button" class="ui-btn sm ghost" id="pfItemExport" title="지금 상품 원가를 엑셀로 받습니다 · 고쳐서 그대로 엑셀로 넣기 하면 됩니다">엑셀 받기</button>
-                  <button type="button" class="ui-btn sm ghost" id="pfItemImport" title="A 브랜드 · B 상품명 · C 개당 원가 · D 개당 소비자가">엑셀로 넣기</button>
+                  <button type="button" class="ui-btn sm ghost" id="pfItemExport" hidden title="지금 상품 원가를 엑셀로 받습니다 · 고쳐서 그대로 엑셀로 넣기 하면 됩니다">엑셀 받기</button>
+                  <button type="button" class="ui-btn sm ghost" id="pfItemImport" hidden title="A 브랜드 · B 상품명 · C 개당 원가 · D 개당 소비자가">엑셀로 넣기</button>
                   <input type="file" id="pfItemFile" accept=".xlsx,.xls,.csv" hidden>
-                  <button type="button" class="ui-btn sm soft" id="pfItemAddOpen" aria-expanded="false" aria-controls="pfItemAdd">+ 상품 추가</button>
+                  <button type="button" class="ui-btn sm primary" id="pfItemAddOpen" aria-expanded="false" aria-controls="pfItemAdd">+ 상품 추가</button>
                 </div>
                 <!-- 12-04 사용자 요청 · 상품 추가 칸은 표 위 · + 상품 추가를 누르면 펼쳐진다 -->
-                <form class="pf-add pf-add-top" id="pfItemAdd" autocomplete="off" hidden>
-                  <label class="pf-af"><span>브랜드</span><input class="ui-field sm" name="brand" list="pfBrandList" maxlength="30" placeholder="예: 홀떡" required></label>
+                <form class="pf-add pf-add-top ui-pop" id="pfItemAdd" autocomplete="off" role="dialog" aria-label="상품 추가" hidden>
+                  <div class="pf-add-tt">상품 추가</div>
+                  <label class="pf-af wide"><span>브랜드</span><input class="ui-field sm" name="brand" list="pfBrandList" maxlength="30" placeholder="예: 홀떡" required></label>
                   <datalist id="pfBrandList"></datalist>
-                  <label class="pf-af"><span>상품명</span><input class="ui-field sm" name="name" maxlength="60" placeholder="예: 홀떡피자 1팩" required></label>
+                  <label class="pf-af wide"><span>상품명</span><input class="ui-field sm" name="name" maxlength="60" placeholder="예: 홀떡피자 1팩" required></label>
                   <label class="pf-af"><span>개당 원가</span><input class="ui-field sm pf-num" name="cost" inputmode="numeric" placeholder="0" required></label>
                   <label class="pf-af"><span>개당 소비자가</span><input class="ui-field sm pf-num" name="price" inputmode="numeric" placeholder="0"></label>
                   <label class="pf-af"><span>1팩 대표가격</span><input class="ui-field sm pf-num" name="rep" inputmode="numeric" placeholder="0"></label>
@@ -27335,11 +27336,17 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   wireAdd('pfItemAdd','items',f=>{ const cost=num(f.elements.cost.value); if(cost==null) return null; return {brand:f.elements.brand.value.trim(),name:f.elements.name.value.trim(),cost,price:num(f.elements.price.value),rep:num(f.elements.rep.value)}; });
   /* 상품 추가 칸 펼치기·접기(12-04) · 펼치면 브랜드 칸으로, Esc 로 닫힘 · 추가한 뒤에도 열어 두어 이어서 넣는다 */
   function itemAddOpen(on){
-    const f=$('pfItemAdd'), b=$('pfItemAddOpen'); f.hidden=!on; b.setAttribute('aria-expanded',on?'true':'false'); b.classList.toggle('is-on',on);
+    const f=$('pfItemAdd'), b=$('pfItemAddOpen'); f.hidden=!on; b.setAttribute('aria-expanded',on?'true':'false');
+    if(on){ const r=b.getBoundingClientRect(), w=f.offsetWidth||380;
+      f.style.top=Math.min(r.bottom+6,window.innerHeight-f.offsetHeight-12)+'px';
+      f.style.left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12))+'px'; }
     if(on){ const i=f.elements.brand.value?f.elements.name:f.elements.brand; i.focus(); }
   }
   $('pfItemAddOpen').addEventListener('click',()=>itemAddOpen($('pfItemAdd').hidden));
   $('pfItemAddClose').addEventListener('click',()=>itemAddOpen(false));
+  /* 창 밖을 누르거나 화면을 굴리면 닫는다 */
+  document.addEventListener('mousedown',e=>{ const f=$('pfItemAdd'); if(!f.hidden&&!f.contains(e.target)&&!$('pfItemAddOpen').contains(e.target)) itemAddOpen(false); });
+  window.addEventListener('scroll',e=>{ const f=$('pfItemAdd'); if(!f.hidden&&!f.contains(e.target)) itemAddOpen(false); },true);
   $('pfItemAdd').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); itemAddOpen(false); $('pfItemAddOpen').focus(); } });
   wireAdd('pfShipAdd','ship',f=>{ const fee=num(f.elements.fee.value); if(fee==null) return null; return {name:f.elements.name.value.trim(),fee}; });
   wireAdd('pfChanAdd','chans',f=>({name:f.elements.name.value.trim(),rate:0}));
