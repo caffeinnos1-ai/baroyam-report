@@ -8034,6 +8034,9 @@ window.BAROYAM_FONT=(function(){
   .pc-was{flex:none;font-size:11.5px;color:var(--mute)}
   .pc-gone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}
   .pc-gone[hidden]{display:none}
+  .pjs-tabs{align-self:flex-start;margin-bottom:4px}
+  .pjs-sec{display:flex;flex-direction:column;gap:inherit}
+  .pjs-sec[hidden]{display:none}
   .pl-sw-note{margin-left:auto;font-size:12px;color:var(--mute)}
   #plStatus .ui-btn,#plIcon .ui-btn{margin-left:auto}
   /* 글꼴 탭 · 글꼴마다 카드 하나 · 카드 글자는 그 글꼴로 그린다 · 고른 카드는 강조색 테두리 + 체크 */
@@ -10335,25 +10338,43 @@ window.BAROYAM_FONT=(function(){
             <!-- 프로젝트설정 · 프로젝트 보드 경로 필터(자사몰·톡딜 등)의 이름·순서·색 · 빼기·더하기 -->
             <section class="settings-view" data-settings-panel="pjset" hidden>
               <div class="mg-manager">
+                <!-- 12-04 사용자 요청 · 위 탭으로 고칠 것을 골라 그 칸만 보인다 -->
+                <div class="ui-tabs pjs-tabs" id="pjsTabs" role="tablist" aria-label="프로젝트설정 고를 것">
+                  <button type="button" class="ui-tab" role="tab" data-value="member" aria-selected="true">회원</button>
+                  <button type="button" class="ui-tab" role="tab" data-value="path" aria-selected="false">경로</button>
+                  <button type="button" class="ui-tab" role="tab" data-value="status" aria-selected="false">상태</button>
+                  <button type="button" class="ui-tab" role="tab" data-value="icon" aria-selected="false">아이콘</button>
+                  <button type="button" class="ui-tab" role="tab" data-value="cal" aria-selected="false">캘린더</button>
+                </div>
+                <div class="pjs-sec" data-pjs-sec="member">
                 <!-- 12-04 사용자 요청 · 프로젝트 보드 회원 칩 순서 -->
                 <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.</p>
                 <div class="mg-list so-list" id="pmList"></div>
-                <div style="margin-bottom:22px"><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
+                <div><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
+                </div>
+                <div class="pjs-sec" data-pjs-sec="path" hidden>
                 <p class="mg-hint"><b>경로</b> · 프로젝트 보드의 경로 필터와 프로젝트 창의 경로 목록이에요. 고친 것은 바로 저장돼 모든 회원에게 같이 보입니다.<br>색 점을 누르면 색을 고르는 창이 뜨고, ✕ 로 뺀 경로는 아래에서 되살릴 수 있어요. 이름을 바꿔도 이미 적힌 프로젝트는 그대로 따라옵니다.<br><b>업무</b>는 경로를 고르지 않은 프로젝트(새 프로젝트의 기본값)라 늘 맨 앞에 있고 고치거나 뺄 수 없어요.</p>
                 <div class="mg-list so-list" id="pcList"></div>
                 <form class="mg-add-item" id="pcAdd"><input type="text" maxlength="20" placeholder="새 경로 이름" autocomplete="off"><button type="submit">추가</button></form>
                 <div class="pc-gone" id="pcGone" hidden></div>
+                </div>
                 <!-- 12-04 사용자 요청 · 캘린더 토·일 숨기기 · 상태 막대 색 · 경로 아이콘 색 -->
-                <p class="mg-hint" style="margin-top:22px"><b>캘린더</b> · 프로젝트 캘린더(판매채널 › 프로젝트 캘린더도 같음)에 보일 요일이에요.</p>
+                <div class="pjs-sec" data-pjs-sec="cal" hidden>
+                <p class="mg-hint"><b>캘린더</b> · 프로젝트 캘린더(판매채널 › 프로젝트 캘린더도 같음)에 보일 요일이에요.</p>
                 <div class="mg-list so-list"><div class="mg-group"><div class="mg-row">
                   <span class="mg-name so-name">토·일 보이기</span>
                   <span class="pl-sw-note" id="plWkNote"></span>
                   <button type="button" class="ui-switch" role="switch" id="plWk" aria-checked="true" aria-label="캘린더에 토요일·일요일 보이기"></button>
                 </div></div></div>
-                <p class="mg-hint" style="margin-top:22px"><b>상태 색</b> · 캘린더 막대·보드 칸 머리·상태 칩·카드 상태 딱지의 색이에요. 색 점을 눌러 고르고, ↺ 로 기본 색으로 돌립니다.</p>
+                </div>
+                <div class="pjs-sec" data-pjs-sec="status" hidden>
+                <p class="mg-hint"><b>상태 색</b> · 캘린더 막대·보드 칸 머리·상태 칩·카드 상태 딱지의 색이에요. 색 점을 눌러 고르고, ↺ 로 기본 색으로 돌립니다.</p>
                 <div class="mg-list so-list" id="plStatus"></div>
-                <p class="mg-hint" style="margin-top:22px"><b>아이콘 색</b> · 경로 필터에서 아이콘으로 보이는 경로(메타·공지·제품)의 아이콘 색이에요. 기본은 메타 = 메타 파랑, 공지·제품 = 그 경로 색입니다.</p>
+                </div>
+                <div class="pjs-sec" data-pjs-sec="icon" hidden>
+                <p class="mg-hint"><b>아이콘 색</b> · 경로 필터에서 아이콘으로 보이는 경로(메타·공지·제품)의 아이콘 색이에요. 기본은 메타 = 메타 파랑, 공지·제품 = 그 경로 색입니다.</p>
                 <div class="mg-list so-list" id="plIcon"></div>
+                </div>
               </div>
             </section>
             <!-- 글꼴 · 화면 전체 글꼴을 고른다 · 서버에 저장돼 모든 회원에게 같이 적용 -->
@@ -17626,6 +17647,22 @@ window.BAROYAM_PJ_LOOK=(function(){
   });
   document.addEventListener('baroyam:pj-channels',render);
   render();
+})();
+
+/* 프로젝트설정 위 탭(회원·경로·상태·아이콘·캘린더 · 12-04) · 고른 탭의 칸만 보이고 브라우저에 기억 */
+(function(){
+  const box=document.getElementById('pjsTabs'); if(!box) return;
+  const LS='baroyam_pjs_tab';
+  const secs=[...document.querySelectorAll('[data-pjs-sec]')];
+  function show(v){
+    if(!secs.some(x=>x.dataset.pjsSec===v)) v='member';
+    box.querySelectorAll('.ui-tab').forEach(t=>{ const on=t.dataset.value===v; t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; });
+    secs.forEach(x=>{ x.hidden=x.dataset.pjsSec!==v; });
+    try{ localStorage.setItem(LS,v); }catch(e){}
+  }
+  box.addEventListener('click',e=>{ const t=e.target.closest('.ui-tab'); if(t) show(t.dataset.value); });
+  let first='member'; try{ first=localStorage.getItem(LS)||'member'; }catch(e){}
+  show(first);
 })();
 
 /* 프로젝트설정 › 캘린더 토·일 · 상태 색 · 아이콘 색(12-04) */
