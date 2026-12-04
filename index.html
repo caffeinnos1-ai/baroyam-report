@@ -8034,6 +8034,9 @@ window.BAROYAM_FONT=(function(){
   .pc-was{flex:none;font-size:11.5px;color:var(--mute)}
   .pc-gone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}
   .pc-gone[hidden]{display:none}
+  .pc-gone-item{display:inline-flex;align-items:center;gap:2px}
+  .pc-gone-x{all:unset;box-sizing:border-box;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-size:11px;color:var(--mute);cursor:pointer}
+  .pc-gone-x:hover{background:color-mix(in srgb,var(--neg) 12%,transparent);color:var(--neg)}
   .pjs-tabs{align-self:flex-start;margin-bottom:4px}
   .pjs-sec{display:flex;flex-direction:column;gap:inherit}
   .pjs-sec[hidden]{display:none}
@@ -17506,7 +17509,9 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     items[id].l=l; changed(id); return true;
   }
   function remove(id){ if(!items[id]) return; items[id].del=Date.now(); changed(id); }
-  function restore(id){ if(!items[id]) return; delete items[id].del; changed(id); }
+  function restore(id){ if(!items[id]) return; delete items[id].del; delete items[id].gone; changed(id); }
+  /* 뺀 경로를 목록에서도 없앤다(12-04 사용자 요청) · 저장값에 gone 표시만 · 같은 이름을 다시 추가하면 되살아남 */
+  function purge(id){ if(!items[id]||!items[id].del) return; items[id].gone=Date.now(); changed(id); }
   function recolor(id){ if(!items[id]) return; const i=COLORS.indexOf(items[id].c); items[id].c=COLORS[(i+1)%COLORS.length]; changed(id); }
   function setColor(id,c){ if(!items[id]||!/^#[0-9a-f]{6}$/i.test(c||'')||items[id].c===c) return; items[id].c=c; changed(id); }
   function add(l){
@@ -17529,7 +17534,7 @@ window.BAROYAM_PJ_CHANNELS=(function(){
     if(!v) return;
     if(take(v)){ keepLocal(); document.dispatchEvent(new CustomEvent('baroyam:pj-channels')); }
   }
-  return {all,list,label,color,rename,remove,restore,recolor,setColor,add,move,applyRemote};
+  return {all,list,label,color,rename,remove,restore,purge,recolor,setColor,add,move,applyRemote};
 })();
 
 /* 프로젝트 보기 설정(12-04 사용자 요청) · app_settings 의 projectLook = {hideWeekend, status:{상태:색}, icon:{경로:색}, updatedAt} ·
@@ -17607,7 +17612,7 @@ window.BAROYAM_PJ_LOOK=(function(){
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function render(){
     if(box.contains(document.activeElement)&&document.activeElement.matches('[data-pc-name]')) return;   /* 이름을 적는 중에는 다시 그리지 않는다 */
-    const live=PC.all().filter(x=>!x.del), dead=PC.all().filter(x=>x.del);
+    const live=PC.all().filter(x=>!x.del), dead=PC.all().filter(x=>x.del&&!x.gone);
     box.innerHTML=live.map((x,i)=>'<div class="mg-group"><div class="mg-row">'
       +'<button type="button" class="pc-dot" data-pc-color="'+esc(x.id)+'" style="background:'+esc(x.c)+'" title="색 바꾸기" aria-label="'+esc(x.l||x.k)+' 색 바꾸기"></button>'
       +'<input class="mg-name" data-pc-name="'+esc(x.id)+'" value="'+esc(x.l||x.k)+'" maxlength="20" aria-label="경로 이름">'
@@ -17617,7 +17622,7 @@ window.BAROYAM_PJ_LOOK=(function(){
       +'<button type="button" class="mg-del" data-pc-del="'+esc(x.id)+'" title="빼기" aria-label="'+esc(x.l||x.k)+' 빼기">✕</button>'
       +'</div></div>').join('')||'<p class="mg-hint">경로가 없습니다.</p>';
     gone.hidden=!dead.length;
-    gone.innerHTML=dead.length?'<span>뺀 경로</span>'+dead.map(x=>'<button type="button" class="ui-chip" data-pc-back="'+esc(x.id)+'" title="되살리기">'+esc(x.l||x.k)+' ↺</button>').join(''):'';
+    gone.innerHTML=dead.length?'<span>뺀 경로</span>'+dead.map(x=>'<span class="pc-gone-item"><button type="button" class="ui-chip" data-pc-back="'+esc(x.id)+'" title="되살리기">'+esc(x.l||x.k)+' ↺</button><button type="button" class="pc-gone-x" data-pc-purge="'+esc(x.id)+'" title="목록에서 삭제" aria-label="'+esc(x.l||x.k)+' 목록에서 삭제">✕</button></span>').join(''):'';
   }
   box.addEventListener('click',e=>{
     const c=e.target.closest('[data-pc-color]');
@@ -17639,7 +17644,13 @@ window.BAROYAM_PJ_LOOK=(function(){
   });
   box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('[data-pc-name]')){ e.preventDefault(); e.target.blur(); } });
   box.addEventListener('focusout',e=>{ if(e.target.matches('[data-pc-name]')) setTimeout(render,0); });
-  gone.addEventListener('click',e=>{ const b=e.target.closest('[data-pc-back]'); if(b) PC.restore(b.dataset.pcBack); });
+  gone.addEventListener('click',e=>{
+    const x=e.target.closest('[data-pc-purge]');
+    if(x){ const it=PC.all().find(y=>y.id===x.dataset.pcPurge);
+      if(it&&confirm('"'+(it.l||it.k)+'" 경로를 뺀 경로 목록에서도 지울까요?
+이미 이 경로가 적힌 프로젝트는 그대로 남고, 같은 이름으로 다시 추가하면 되살아납니다.')) PC.purge(it.id);
+      return; }
+    const b=e.target.closest('[data-pc-back]'); if(b) PC.restore(b.dataset.pcBack); });
   addForm.addEventListener('submit',e=>{
     e.preventDefault();
     const inp=addForm.querySelector('input');
