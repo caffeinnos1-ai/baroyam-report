@@ -7130,6 +7130,8 @@ window.BAROYAM_FONT=(function(){
   .rg-pic .x{all:unset;position:absolute;top:5px;right:5px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;cursor:pointer;opacity:0;transition:opacity .12s}
   .rg-pic:hover .x{opacity:1}
   .rg-pic .tag{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px}
+  .rg-pic.new{outline:2px solid var(--btn);outline-offset:-2px}   /* 12-04 새로 넣은 추가 이미지 */
+  .rg-cat.new{background:var(--btn-soft);color:var(--btn-soft-ink)}
   .rg-drop{all:unset;box-sizing:border-box;width:110px;height:110px;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mute);cursor:pointer;text-align:center;line-height:1.4;transition:border-color .12s,background .12s}
   .rg-drop.main{width:150px;height:150px}
   .rg-drop:hover,.rg-drop.over{border-color:var(--btn);background:var(--btn-soft);color:var(--btn-soft-ink)}
@@ -38350,11 +38352,19 @@ window.baroyamAsk=function(title,body,okText,opts){
   const nvOf=x=>{ const n=linkNo(x,'naver'); return n&&NVP?NVP.find(p=>String(p.no)===String(n))||null:null; };
   const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
   /* "무엇을 수정하시겠습니까?" · 판매처에서 칸 하나로 바뀌어 잘 안 깨지는 것만(옵션·재고·판매상태는 상품·옵션 재고 탭) · 열쇠는 서버 fields 이름 */
-  const WHAT=[['name','상품명',''],['main','대표 이미지','목록·작은 이미지도 같이'],['price','판매가','정가도 함께 바꿀 수 있어요'],['detail','상세페이지','이미지 순서 바꾸기·빼기·넣기']];   /* 순서 = 화면에 열리는 순서(11-20 사용자 요청 · 12-01 상세페이지를 4번으로) */   /* 한 줄 설명은 11-20 사용자 요청으로 뺌(서버는 summary 를 받을 수 있게 둠) */
+  const WHAT=[['name','상품명·카테고리','카페24 카테고리도 여기서'],['main','대표·추가 이미지','목록 이미지 + 아래 세부(추가) 이미지'],['price','판매가','정가도 함께 바꿀 수 있어요'],['detail','상세페이지','이미지 순서 바꾸기·빼기·넣기']];   /* 순서 = 화면에 열리는 순서(11-20 사용자 요청 · 12-01 상세페이지를 4번으로) */   /* 한 줄 설명은 11-20 사용자 요청으로 뺌(서버는 summary 를 받을 수 있게 둠) */
   const hasDetail=x=>(linkNo(x,'cafe24')?(x.dlist||[]).length:(x.detail||[]).length)>0||!!String(x.top||'').trim();
   /* 연결된 상품의 상세 목록 · [{t:'old',u:카페24 주소}|{t:'new',p:Storage 경로}] · 처음엔 지금 카페24 상세 이미지 순서 그대로 */
   const DMAX=60;
   function initD(x,force){ const c=CUR[linkNo(x,'cafe24')]; if(!c||!c.imgs) return false; if(x.dlist&&!force) return false; x.dlist=c.imgs.map(u=>({t:'old',u})); return true; }
+  /* 12-04 카테고리(x.catsNew · 분류 번호)·추가 이미지(x.alist = [{t:'old',u}|{t:'new',p}]) · 처음엔 지금 카페24 값 그대로 */
+  const AMAX=20;
+  function initCA(x){ const c=CUR[linkNo(x,'cafe24')]; if(!c||c.busy||c.err) return false; let ch=false;
+    if(!x.catsNew&&Array.isArray(c.cats)){ x.catsNew=c.cats.slice(); ch=true; }
+    if(!x.alist&&Array.isArray(c.adds)){ x.alist=c.adds.map(u=>({t:'old',u})); ch=true; }
+    return ch; }
+  const catsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.catsNew||!Array.isArray(c.cats)) return false; const a=x.catsNew.map(String).sort().join(), b=c.cats.map(String).sort().join(); return a!==b; };
+  const addsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.alist||!Array.isArray(c.adds)) return false; return x.alist.some(e=>e.t==='new')||x.alist.map(e=>e.u).join('\n')!==c.adds.join('\n'); };
   function moveD(arr,from,to){ if(from===to||from<0||from>=arr.length) return; const [v]=arr.splice(from,1); arr.splice(Math.max(0,Math.min(arr.length,to)),0,v); }
   let ITEMS={}, cur='', q='', loaded=false, loading=false;
   const dirty=new Set(); let saveT=null, saving=false, saveErr='', savedAt=0;
@@ -38480,7 +38490,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(!list.length){ note('사진 파일만 넣을 수 있어요','bad'); return; }
     if(kind==='main') list=list.slice(0,1);
     else if(kind==='dlist'){ const room=DMAX-(x.dlist||[]).length; if(room<=0){ note('상세 이미지는 '+DMAX+'장까지예요','bad'); return; } list=list.slice(0,room); }
-    else if(kind!=='dlist'){ const room=MAX[kind]-(x[kind]||[]).length; if(room<=0){ note((kind==='adds'?'추가 사진':'상세 사진')+'은 '+MAX[kind]+'장까지예요','bad'); return; } list=list.slice(0,room); }
+    else if(kind==='alist'){ const room=AMAX-(x.alist||[]).length; if(room<=0){ note('추가 이미지는 '+AMAX+'장까지예요(카페24 한도)','bad'); return; } list=list.slice(0,room); }
+    else { const room=MAX[kind]-(x[kind]||[]).length; if(room<=0){ note((kind==='adds'?'추가 사진':'상세 사진')+'은 '+MAX[kind]+'장까지예요','bad'); return; } list=list.slice(0,room); }
     for(const [i,f] of list.entries()){
       note('사진 올리는 중 '+(i+1)+'/'+list.length,'run');
       try{
@@ -38490,6 +38501,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         const y=ITEMS[id]; if(!y) return;
         if(kind==='main') y.main=path;
         else if(kind==='dlist'){ y.dlist=y.dlist||[]; const at=pos==null?y.dlist.length:Math.min(y.dlist.length,pos+i); y.dlist.splice(at,0,{t:'new',p:path}); }
+        else if(kind==='alist') (y.alist=y.alist||[]).push({t:'new',p:path});
         else (y[kind]=y[kind]||[]).push(path);
         touch(id); if(cur===id){ paintMain(); paintSide(); paintList(); }
       }catch(e){ note('사진을 올리지 못했어요 · '+(e.message||e),'bad'); return; }
@@ -38565,11 +38577,22 @@ window.baroyamAsk=function(title,body,okText,opts){
         +'<section class="rg-sec"><h4>무엇을 수정하시겠습니까?<span>체크한 것만 아래에 열리고, 그것만 판매처에 보냅니다</span></h4><div class="rg-what">'
         +WHAT.map(([k,l,d],i)=>'<label class="rg-link'+(w[k]?' on':'')+'"><input type="checkbox" data-what="'+k+'"'+(w[k]?' checked':'')+'><i class="rg-no">'+(i+1)+'</i><span><b>'+l+'</b><em>'+d+'</em></span></label>').join('')+'</div>'
         +'<p class="rg-hint">옵션·재고·판매상태는 <b>상품·옵션 재고</b> 탭에서 고칩니다 · 카페24 상품번호 '+esc(reg)+'</p></section>';
-      if(w.name) h+=sec('name',now(c.name!=null?esc(c.name):'—')+nvNow('name')+'<div class="rg-grid">'+field('새 상품명','name',x,{w:'w3',req:true,em:'<span id="rgNameN">'+String(x.name||'').length+'</span>/250'})+'</div>');
+      if((w.name||w.main)&&initCA(x)) touch(x.id);
+      if(w.name) h+=sec('name',now(c.name!=null?esc(c.name):'—')+nvNow('name')+'<div class="rg-grid">'+field('새 상품명','name',x,{w:'w3',req:true,em:'<span id="rgNameN">'+String(x.name||'').length+'</span>/250'})+'</div>'
+        +'<div class="rg-sub" style="margin-top:14px"><b>카테고리</b><span>카페24 분류 · 바꾸면 그대로 맞춰요(스마트스토어는 그대로)</span>'+(catsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="ecatreset">처음 상태로</button>':'')+'</div>'
+        +(!x.catsNew?(c.busy?'<p class="rg-now">지금 카테고리를 받는 중…</p>':'<p class="rg-now">지금 카테고리를 받으면 여기서 고칠 수 있어요 <button type="button" class="ui-btn sm ghost" data-act="cur">불러오기</button></p>')
+          :'<div class="rg-cats">'+x.catsNew.map(n=>{ const was=(c.cats||[]).map(String).includes(String(n)); return '<span class="rg-cat'+(was?'':' new')+'" title="'+esc(catName(n))+'"><span>'+esc(catName(n))+(was?'':' · 새')+'</span><button type="button" data-rmecat="'+esc(n)+'" aria-label="빼기">✕</button></span>'; }).join('')
+            +(CATS?'<button type="button" class="ui-btn sm soft" data-act="ecat">+ 카테고리</button>':catsErr?'<button type="button" class="ui-btn sm ghost" data-act="catre">카테고리 다시 불러오기</button>':'<button type="button" class="ui-btn sm soft" disabled>카테고리 불러오는 중…</button>')+'</div>'
+            +((c.cats||[]).filter(n=>!x.catsNew.map(String).includes(String(n))).length?'<p class="rg-hint">뺄 카테고리 · '+(c.cats||[]).filter(n=>!x.catsNew.map(String).includes(String(n))).map(n=>esc(catName(n))).join(', ')+'</p>':'')));
       if(w.main) h+=sec('main','<div class="rg-pic-row">'
         +'<div><p>지금 카페24</p><div class="rg-pics"><div class="rg-pic main"'+((c.image||x.img)?' style="background-image:url(&quot;'+esc(c.image||x.img)+'&quot;)"':'')+'></div></div></div>'
         +(nvp&&nvp.img?'<div><p>지금 스마트스토어</p><div class="rg-pics"><div class="rg-pic main" style="background-image:url(&quot;'+esc(nvp.img)+'&quot;)"></div></div></div>':'')
-        +'<div><p>새 대표 이미지</p><div class="rg-pics">'+(x.main?'<div class="rg-pic main" data-img="'+esc(x.main)+'"><button type="button" class="x" data-rm="main|0" aria-label="빼기">✕</button></div>':drop('main','main','새 대표 이미지'))+'</div></div></div>','목록·작은 이미지는 카페24가 이 이미지로 다시 만듦');
+        +'<div><p>새 대표 이미지 <em>비우면 그대로</em></p><div class="rg-pics">'+(x.main?'<div class="rg-pic main" data-img="'+esc(x.main)+'"><button type="button" class="x" data-rm="main|0" aria-label="빼기">✕</button></div>':drop('main','main','새 대표 이미지'))+'</div></div></div>'
+        +'<div class="rg-sub" style="margin-top:16px"><b>추가(세부) 이미지</b><span>상품 사진 옆에 넘겨 보는 이미지 · '+AMAX+'장까지 · 카페24만</span>'+(addsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="areset">처음 상태로</button>':'')+'</div>'
+        +(!x.alist?(c.busy?'<p class="rg-now">지금 추가 이미지를 받는 중…</p>':'<p class="rg-now">지금 추가 이미지를 받으면 여기서 고칠 수 있어요 <button type="button" class="ui-btn sm ghost" data-act="cur">불러오기</button></p>')
+          :'<div class="rg-pics">'+x.alist.map((e,i)=>'<div class="rg-pic'+(e.t==='new'?' new':'')+'"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'><button type="button" class="x" data-arm="'+i+'" aria-label="빼기">✕</button>'+(e.t==='new'?'<span class="tag">새</span>':'')+'</div>').join('')
+            +(x.alist.length<AMAX?drop('alist','','추가 이미지 넣기'):'')+'</div>'
+            +'<p class="rg-hint">'+(x.alist.length?x.alist.length+'장 · ':'')+'✕로 빼고, 새 이미지는 맨 끝에 붙어요 · 보내면 이 목록으로 카페24 추가 이미지를 통째로 바꿉니다</p>'),'대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
       if(w.price) h+=sec('price',now(c.price!=null?'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):''):'—')+nvNow('price')+'<div class="rg-grid">'
         +field('새 판매가','price',x,{won:true,req:true,ph:'0',hint:linkNo(x,'naver')?'고객이 내는 값 · 스마트스토어는 즉시할인을 그대로 두고 이 값에 맞춰요':''})+field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'})+'</div>');
       if(w.detail) h+=sec('detail',dlistBody(x),'지금 카페24 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
@@ -38739,7 +38762,8 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(k==='detail'&&!hasDetail(x)) m.push('상세 이미지');
       if(k==='name'&&!String(x.name||'').trim()) m.push('새 상품명');
       if(k==='price'&&!(num(x.price)>0)) m.push('새 판매가');
-      if(k==='main'&&!x.main) m.push('새 대표 사진');
+      if(k==='main'&&!x.main&&!addsChg(x)) m.push('새 대표 이미지 또는 바꾼 추가 이미지');
+      if(k==='name'&&x.catsNew&&!x.catsNew.length) m.push('카테고리 1개 이상');
       if(k==='name'&&picked(x).some(l=>l.id==='naver')&&String(x.name||'').trim().length>100) m.push('상품명 100자 이하(스마트스토어)');
     });
     return m;
@@ -38772,9 +38796,12 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(keys.includes('name')) fields.name=String(x.name).trim();
     if(keys.includes('price')){ fields.price=num(x.price); if(num(x.retail)) fields.retail=num(x.retail); }
     if(keys.includes('summary')) fields.summary=x.summary||'';
-    if(keys.includes('main')) fields.main=x.main;
+    if(keys.includes('main')&&x.main) fields.main=x.main;
+    if(keys.includes('name')&&catsChg(x)) fields.cats=x.catsNew.map(Number);
+    if(keys.includes('main')&&addsChg(x)) fields.adds=x.alist.map(e=>e.t==='old'?{u:e.u}:e.p);
     if(keys.includes('detail')) fields.detail={top:x.top||'',detail:(x.dlist||[]).map(e=>e.t==='old'?{u:e.u}:e.p),bottom:x.bottom||''};
-    const chg=k=>k==='name'?esc(c.name||'')+' → <b>'+esc(fields.name)+'</b>'
+    const chg=k=>k==='name'?esc(c.name||'')+' → <b>'+esc(fields.name)+'</b>'+(fields.cats?'<br>카테고리 → <b>'+fields.cats.map(catName).map(esc).join(', ')+'</b>':'')
+      :k==='main'?[fields.main?'대표 이미지 → 새 이미지':'',fields.adds?'추가 이미지 → <b>'+fields.adds.length+'장</b>'+(x.alist.some(e=>e.t==='new')?' (새 '+x.alist.filter(e=>e.t==='new').length+'장)':''):''].filter(Boolean).join('<br>')
       :k==='price'?won(c.price||0)+' → <b>'+won(fields.price)+'</b>'+(fields.retail?' · 정가 <b>'+won(fields.retail)+'</b>':'')
       :k==='summary'?'<b>'+esc(fields.summary||'(지움)')+'</b>'
       :k==='main'?'새 이미지로':(()=>{ const L=x.dlist||[], n=L.filter(e=>e.t==='new').length, cut=c.imgs?c.imgs.filter(u=>!L.some(e=>e.u===u)).length:0; return '모두 <b>'+L.length+'장</b>'+(n?' · 새 '+n+'장':'')+(cut?' · 뺀 것 '+cut+'장':'')+' · 이 순서대로'; })();
@@ -38790,13 +38817,16 @@ window.baroyamAsk=function(title,body,okText,opts){
       /* 판매처마다 따로 보낸다(서버가 판매처마다 다른 길) · 하나가 실패해도 다음 곳은 보낸다 */
       const res=[];
       for(const l of chs){
-        const name=await upload('shop/req',{v:1,kind:'edit',chan:l.id,by:meName(),at:new Date().toISOString(),targets:[linkNo(x,l.id)],fields});
+        const f2=Object.assign({},fields); if(l.id!=='cafe24'){ delete f2.cats; delete f2.adds; }   /* 카테고리·추가 이미지는 카페24만 */
+        if(!Object.keys(f2).length){ res.push({l,r:{state:'done',message:l.name+' · 바꿀 칸이 없어 건너뜀'}}); continue; }
+        const name=await upload('shop/req',{v:1,kind:'edit',chan:l.id,by:meName(),at:new Date().toISOString(),targets:[linkNo(x,l.id)],fields:f2});
         const r=await waitRes(name,m=>note(l.name+' · '+m,'run'),6*60e3);
         res.push({l,r});
         if(r.state==='done'){ const y=ITEMS[id]; y.hist=(y.hist||[]).concat((r.ok||[]).map(o=>({at:new Date().toISOString(),by:meName(),chan:l.id,no:o.no,backup:o.backup,keys}))).slice(-10); touch(id); }
       }
       await flush();
       const no=linkNo(ITEMS[id],'cafe24'); if(no) delete CUR[no];
+      if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
       if(res.some(z=>z.l.id==='naver'&&z.r.state==='done')) loadNv(true);
       if(K.reload&&(keys.includes('name')||keys.includes('price'))) K.reload();
       const bad=res.some(z=>z.r.state!=='done'||(z.r.fail||[]).length);
@@ -38817,6 +38847,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const r=await waitRes(name,m=>note(m,'run'),3*60e3);
       if(r.state==='done'){
         const y=ITEMS[id]; y.hist=(y.hist||[]).concat([{at:new Date().toISOString(),by:meName(),chan:ch0,no:r0.no,backup:r.backup,keys:r.keys||r0.keys,undo:true}]).slice(-10);
+        if(ch0!=='naver'){ delete y.catsNew; delete y.alist; }
         touch(id); await flush(); if(ch0==='naver') loadNv(true); else delete CUR[r0.no];
         if(K.reload) K.reload();
         note(r.message,'ok');
@@ -38980,6 +39011,13 @@ window.baroyamAsk=function(title,body,okText,opts){
         if(initD(x,true)){ touch(x.id); paintMain(); paintSide(); } else loadCur(); return;
       }
       if(b.dataset.drm!=null){ x.dlist.splice(+b.dataset.drm,1); touch(x.id); paintMain(); paintSide(); return; }
+      if(b.dataset.arm!=null){ x.alist.splice(+b.dataset.arm,1); touch(x.id); paintMain(); paintSide(); return; }
+      if(b.dataset.rmecat){ x.catsNew=x.catsNew.filter(n=>String(n)!==b.dataset.rmecat); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='ecat'){ e.stopPropagation(); const have=new Set((x.catsNew||[]).map(String));
+        window.UI.menu(b,(CATS||[]).filter(c=>!have.has(String(c.no))).map(c=>({value:c.no,label:c.full,sub:c.show===false?'숨김':''})),'',v=>{ x.catsNew=(x.catsNew||[]).concat([Number(v)]); touch(x.id); paintMain(); paintSide(); },{search:true,placeholder:'카테고리 찾기',limit:80}); return; }
+      if(a==='catre'){ loadCats(true); return; }
+      if(a==='ecatreset'){ delete x.catsNew; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.up){ upKind=b.dataset.up; upPos=null;
         if(upKind==='dlist'&&b.dataset.pos){ const v=parseInt(($('rgPos')||{}).value,10); if(v>0) upPos=v-1; }
         const f=$('rgFile'); f.multiple=upKind!=='main'; f.click(); return; }
