@@ -30847,7 +30847,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
 
   /* 프로젝트 지우기 · 묻고 나서 지운다 · 지웠으면 true 로 풀린다 ·
      삭제 단추로 지웠다는 기록(state.deleted)을 꼭 남긴다 · 이것이 없으면 서버가 "사고로 빠진 것"으로 보고 되살린다 */
+  /* 12-04 사용자 요청 · 경로가 연차인 프로젝트는 팀장(팀장 비밀번호 통과)만 지운다 · 고치기는 그대로 */
+  function canDeleteProject(t){ return !!t&&canManageProject(t)&&((t.channel||'')!=='연차'||isProjectLead()); }
   function pjDeleteProject(t){
+    if(t&&canManageProject(t)&&!canDeleteProject(t)){
+      return window.baroyamAsk('연차 프로젝트는 팀장만 지울 수 있어요','지워야 하면 팀장에게 부탁해 주세요.','확인').then(()=>false);
+    }
     if(!t||!canManageProject(t)) return Promise.resolve(false);
     /* 11-30 사용자 요청 · 모든 회원이 남의 프로젝트도 지울 수 있어서, 내 프로젝트가 아니면 경고 띠 + 확인 체크를 받는다 */
     const me=myName(), other=!!me&&(t.owner||'')!==me;
@@ -31195,7 +31200,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       const t=state.projects.find(x=>String(x.id)===String(id));
       if(!t) return Promise.resolve(false);
       if(o&&o.ask===false){
-        if(!canManageProject(t)) return Promise.resolve(false);
+        if(!canDeleteProject(t)) return Promise.resolve(false);
         state.projects=state.projects.filter(x=>x.id!==t.id);
         state.deleted=(state.deleted||[]).filter(x=>x.id!==t.id).concat({id:t.id,name:t.name||'',by:myName(),at:new Date().toISOString()});
         save(); return Promise.resolve(true);
@@ -31213,7 +31218,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       <div class="pj-card-tools">
         <button type="button" class="pj-card-tool" data-act="copy" aria-label="${esc(p.name)} 복제" title="복제">${ICON_COPY}</button>
         <button type="button" class="pj-card-tool" data-act="edit" aria-label="${esc(p.name)} 수정" title="수정">${ICON_EDIT}</button>
-        <button type="button" class="pj-card-tool is-del" data-act="del" aria-label="${esc(p.name)} 삭제" title="삭제">${ICON_DEL}</button>
+        ${canDeleteProject(p)?`<button type="button" class="pj-card-tool is-del" data-act="del" aria-label="${esc(p.name)} 삭제" title="삭제">${ICON_DEL}</button>`:''}
       </div>
       <div class="pj-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><span>${esc(p.name)}</span></div>
       ${p.due?`<div class="pj-card-due${late?' is-late':''}">마감 ${fmtKDate(p.due)}${late?' · 지연':''}</div>`:''}
