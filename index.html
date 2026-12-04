@@ -31124,6 +31124,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if(del){ t.team=pjTeam(t).filter(n=>n!==del.dataset.teamDel); pjTeamPaint(); save(); return; }
     const add=e.target.closest('[data-team-add]');
     if(add){
+      e.stopPropagation();   /* 같은 클릭이 문서까지 올라가 방금 연 목록을 닫지 않게 */
       const owner=(form.querySelector('input[name=owner]')||{}).value||t.owner||'';
       const opts=readMembers().map(m=>m.name).filter(n=>n&&n!==owner&&!pjTeam(t).includes(n)&&!isMeetingOwner(n)).map(n=>({value:n,label:n}));
       if(!opts.length){ window.baroyamAsk('더할 회원이 없어요','모든 회원이 이미 담당자예요.','확인'); return; }
