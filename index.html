@@ -5154,6 +5154,9 @@ window.BAROYAM_FONT=(function(){
   .pj-chip:hover{background:var(--bg)}
   .pj-chip:focus-visible{outline:2px solid var(--mh-accent);outline-offset:1px}
   .pj-chip-dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .pj-chip-ico{width:15px;height:15px;flex:none}
+  .pj-chip-ico.is-meta{stroke:#0866ff}
+  .pj-chip.is-on .pj-chip-ico{stroke:#fff}
   .pj-chip-n{min-width:19px;padding:0 6px;border-radius:99px;background:var(--bg);color:var(--mute);
     font-size:11.5px;font-weight:600;line-height:19px;text-align:center}
   .pj-chip.is-on{background:var(--mh-accent);color:#fff}
@@ -31043,6 +31046,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   const FACETS=[{k:'owner',cap:'회원'},{k:'status',cap:'상태'},{k:'channel',cap:'경로'}];   /* 경로 줄 · 10-29 사용자 요청으로 다시 켬 */
   /* keep:true = 맡은 프로젝트가 아직 없어도 칩을 남겨 둔다(정해 둔 프로젝트·상태 목록과 설정에 등록된 회원) */
   const PJ_NO_CHIP='인스타';
+  /* 경로 칩 아이콘(12-04 사용자 요청 · 메타·공지·제품만 · 나머지는 색 점) · 키는 경로의 처음 이름 k */
+  const PJ_CH_ICON={
+    '메타':()=>'<svg class="pj-chip-ico is-meta" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.3C10.4 7 9 6 7.4 6 4.9 6 3 9.2 3 12.6 3 15.2 4.2 17 6.1 17c1.8 0 3-1.4 5.9-6.3S16.1 6 17.9 6C20 6 21 9 21 12.3c0 2.9-1.2 4.7-3 4.7-1.7 0-2.9-1.5-5.6-6.4"/></svg>',
+    '공지':c=>'<svg class="pj-chip-ico" viewBox="0 0 24 24" fill="none" stroke="'+esc(c||'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a3.5 3.5 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/></svg>',
+    '제품':c=>'<svg class="pj-chip-ico" viewBox="0 0 24 24" fill="none" stroke="'+esc(c||'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5"/><path d="M12 12v9"/></svg>'
+  };
   function facetValues(k){
     const out=[],seen=new Set();
     const push=(v,c,keep)=>{ if(seen.has(v)) return; seen.add(v); out.push({v:v,c:c,keep:!!keep}); };
@@ -31090,7 +31099,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         const n=base.filter(p=>(p[f.k]||'')===o.v).length, on=(f.k==='owner'&&pjRegular())?o.v===pjRegOwner():sel.has(o.v);
         /* 상태와 등록된 회원은 늘 다 보여 주고(0건이면 흐리게), 나머지는 해당 프로젝트가 있거나 고른 것만 보여 준다 */
         if(!n&&!on&&!o.keep) return '';
-        const mark=f.k==='owner'?memberFace(o.v,o.c):`<i class="pj-chip-dot" style="background:${esc(o.c)}"></i>`;
+        const mark=f.k==='owner'?memberFace(o.v,o.c):(f.k==='channel'&&PJ_CH_ICON[o.v])?PJ_CH_ICON[o.v](o.c):`<i class="pj-chip-dot" style="background:${esc(o.c)}"></i>`;
         return `<button type="button" class="pj-chip${on?' is-on':''}${n?'':' is-zero'}" data-facet="${f.k}" data-val="${esc(o.v)}" aria-pressed="${on}">
           ${mark}${esc(f.k==='channel'?chLabel(o.v):(o.v||'미지정'))}<span class="pj-chip-n num">${n}</span></button>`;
       }).join('');
