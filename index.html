@@ -4795,6 +4795,11 @@ window.BAROYAM_FONT=(function(){
   .pf-list td.pf-move [data-mv]{font-size:10px}
   .pf-list td.pf-move [data-mv]:disabled{opacity:.25}
   .pf-list .pf-none td{padding:18px 6px;text-align:center;color:var(--mute);font-size:13px}
+  #pfItemTable .c-rate{width:90px;text-align:center}
+  .pf-rate{display:inline-block;min-width:48px;padding:3px 8px;border-radius:999px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;
+    color:var(--btn-soft-ink);background:var(--btn-soft)}
+  .pf-rate.is-up{color:var(--mute);background:var(--chip-flat,var(--line))}
+  .pf-rate-none{color:var(--mute)}
   #pfItemTable .c-brand{width:150px}#pfItemTable .c-num{width:130px}
   #pfShipTable .c-num,#pfChanTable .c-num{width:120px}
   .pf-add{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px;border-top:1px dashed var(--line)}
@@ -27267,14 +27272,15 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const q=itemQ.trim().toLowerCase();
     const list=all.filter(i=>(!brandF||brandOf(i)===brandF)&&(!q||(i.name+' '+i.brand).toLowerCase().indexOf(q)>=0))
       .sort((a,b)=>(brandOf(a).localeCompare(brandOf(b),'ko'))||((a.ord||0)-(b.ord||0)));
-    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th class="c-num r">1팩 대표가격</th><th></th></tr></thead><tbody>'
+    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th class="c-num r">1팩 대표가격</th><th class="c-rate">할인률</th><th></th></tr></thead><tbody>'
       +(list.map(i=>'<tr data-id="'+esc(i.id)+'"><td class="c-brand"><input class="ui-field sm" data-k="brand" list="pfBrandList" maxlength="30" value="'+esc(i.brand||'')+'"></td>'
         +'<td><input class="ui-field sm" data-k="name" maxlength="60" value="'+esc(i.name||'')+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="cost" data-n inputmode="numeric" value="'+esc(comma(i.cost))+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="price" data-n inputmode="numeric" value="'+esc(comma(i.price))+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="rep" data-n inputmode="numeric" value="'+esc(comma(i.rep))+'"></td>'
+        +'<td class="c-rate" data-rate>'+repRate(i)+'</td>'
         +'<td class="act"><button type="button" class="ui-btn sm ghost icon" data-del aria-label="삭제">✕</button></td></tr>').join('')
-        ||'<tr class="pf-none"><td colspan="6">'+(all.length?'찾는 상품이 없습니다':'위 + 상품 추가로 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
+        ||'<tr class="pf-none"><td colspan="7">'+(all.length?'찾는 상품이 없습니다':'위 + 상품 추가로 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
     /* move · 판매처는 ▲▼ 로 순서를 바꾼다(마진 계산기 아래 판매처 탭 순서가 된다) */
     const small=(id,arr,k,lbl,unit,move)=>{
       $(id).innerHTML='<thead><tr><th>'+lbl+'</th>'+(k?'<th class="c-num r">'+unit+'</th>':'')+'<th></th></tr></thead><tbody>'
@@ -27291,6 +27297,13 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     small('pfChanTable',live(c.chans),null,'판매처','',true);
     applyRO();
   }
+  /* 할인률(12-04) · 개당 소비자가 대비 1팩 대표가격이 몇 % 싼지(정률) · 둘 중 하나라도 비면 – */
+  function repRate(i){
+    const pr=num(i.price), rp=num(i.rep);
+    if(!pr||rp==null) return '<span class="pf-rate-none">–</span>';
+    const r=Math.round((pr-rp)/pr*1000)/10;
+    return '<span class="pf-rate'+(r<0?' is-up':'')+'">'+(r<0?'+'+Math.abs(r):r)+'%</span>';
+  }
   function wireList(tableId,field){
     const t=$(tableId);
     t.addEventListener('input',e=>{
@@ -27299,6 +27312,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       const o=COST.data[field][tr.dataset.id]; if(!o) return;
       o[k]=e.target.hasAttribute('data-n')?num(e.target.value):e.target.value;
       COST.mark();
+      if(field==='items'&&(k==='price'||k==='rep')){ const c=tr.querySelector('[data-rate]'); if(c) c.innerHTML=repRate(o); }
     });
     t.addEventListener('focusout',e=>{
       const tr=e.target.closest('tr[data-id]'); if(!tr||!e.target.dataset.k) return;
