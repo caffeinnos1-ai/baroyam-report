@@ -5805,6 +5805,7 @@ window.BAROYAM_FONT=(function(){
   /* 마감기한 · 브라우저 달력 대신 회의안건에서 쓰던 달력(.ag-calendar)을 그대로 띄운다 */
   .pjf-date{position:relative;display:block;flex:1;min-width:0}
   .pjf-datebtn{padding-right:12px}
+  .pjf-datebtn:disabled{cursor:not-allowed;opacity:.6}
   .pjf-datebtn svg{width:14px;height:14px;flex:none;color:var(--mute)}
   .pjf-datebtn[aria-expanded="true"] svg{color:var(--mh-accent)}
   .pjf-cal{top:calc(100% + 8px);width:258px}
@@ -29394,6 +29395,25 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if(pjFull()) return String(requested||'');
     return isMeetingOwner(requested)?PJ_MEETING:myName();
   }
+  /* 12-04 사용자 요청 · 경로가 연차인 프로젝트는 삭제·날짜 옮기기·추가(복제·경로를 연차로 바꾸기 포함)를 팀장(비밀번호 통과)만 한다 */
+  const PJ_LEAVE='연차';
+  const pjLeave=p=>!!p&&(p.channel||'')===PJ_LEAVE;
+  const pjLeaveLock=p=>pjLeave(p)&&!isProjectLead();
+  /* 저장 직전 막기 · 팀장이 아니면 연차 프로젝트의 날짜·경로를 직전 저장본으로 되돌리고, 새로 생긴 연차·연차로 바꾼 것은 경로를 되돌리며, 지운 연차는 되살린다 */
+  function guardLeaveWrites(){
+    if(isProjectLead()) return;
+    let previous=[];
+    try{ const parsed=JSON.parse(lastShared); previous=Array.isArray(parsed&&parsed[1])?parsed[1]:[]; }catch(e){}
+    const before=new Map(previous.map(p=>[p.id,p]));
+    state.projects.forEach(p=>{
+      const old=before.get(p.id);
+      if(old&&pjLeave(old)){ p.start=old.start; p.due=old.due; p.channel=old.channel; }
+      else if(pjLeave(p)) p.channel=old?(old.channel||''):'';
+    });
+    const present=new Set(state.projects.map(p=>p.id));
+    previous.forEach((p,i)=>{ if(pjLeave(p)&&!present.has(p.id)){ state.projects.splice(Math.min(i,state.projects.length),0,p); present.add(p.id); } });
+    state.deleted=(state.deleted||[]).filter(d=>!(before.has(d.id)&&pjLeave(before.get(d.id))));
+  }
   function canManageProject(p){
     const mine=myName();
     return pjFull()||!!(mine&&(!p||p.owner===mine));
@@ -29576,6 +29596,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* 실제로 바뀐 몫에만 새 시각을 달고 올린다 ·
      링크를 고쳤다고 프로젝트를 다시 올리면 남의 최신 프로젝트를 되돌릴 수 있다 */
   function save(){
+    guardLeaveWrites();
     guardProjectWrites();
     stampDoneAt();
     const now=Date.now();
@@ -30506,10 +30527,10 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const [y,m,d]=iso.split('-').map(Number);
     return `${y}년 ${m}월 ${d}일`;
   }
-  function pjDateField(name,cur){
+  function pjDateField(name,cur,locked){
     return `<span class="pjf-date" data-date="${name}">
       <input type="hidden" name="${name}" value="${esc(cur||'')}">
-      <button type="button" class="pjf-sel pjf-datebtn" aria-haspopup="dialog" aria-expanded="false">
+      <button type="button" class="pjf-sel pjf-datebtn" aria-haspopup="dialog" aria-expanded="false"${locked?' disabled title="연차 날짜는 팀장만 바꿀 수 있어요"':''}>
         ${ICON_CAL}<span class="pjf-sel-t">${esc(pjFmtDate(cur,name))}</span>
       </button>
       <div class="ag-calendar pjf-cal" hidden>
@@ -30583,8 +30604,9 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   }
   /* 경로 칸 · 팀장·회의용 프로젝트는 고르고(회의용 처음 값 공지), 일반 회원의 내 프로젝트는 지금 값으로 고정(새 프로젝트는 업무) */
   function pjChannelField(owner,cur){
-    if(canPickChannel(owner)) return pickList('channel',pjChannels().map(c=>c.k),cur);
-    const v=isMeetingOwner(owner)?pjNoticeKey():(cur||'');
+    const lockLeave=!isProjectLead()&&cur===PJ_LEAVE;   /* 팀장이 아니면 연차 프로젝트 경로는 고정 · 목록에도 연차가 없다 */
+    if(!lockLeave&&canPickChannel(owner)) return pickList('channel',pjChannels().map(c=>c.k).filter(k=>isProjectLead()||k!==PJ_LEAVE),cur);
+    const v=lockLeave?cur:isMeetingOwner(owner)?pjNoticeKey():(cur||'');
     return `<span class="pjf-owner-fixed" aria-label="경로 ${esc(chLabel(v))} · 고정">
         <input type="hidden" name="channel" value="${esc(v)}">
         <i class="pjf-dot" data-dot="channel" style="background:${pjPickColor('channel',v)}"></i>
@@ -30959,12 +30981,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
            </div>
            <div class="pjf-row"><span class="pjf-rl">시작날짜</span>
              <div class="pjf-rc">
-               ${pjDateField('start',cur.start)}
+               ${pjDateField('start',cur.start,pjLeaveLock(cur))}
              </div>
            </div>
            <div class="pjf-row"><span class="pjf-rl">마감기한</span>
              <div class="pjf-rc">
-               ${pjDateField('due',cur.due)}
+               ${pjDateField('due',cur.due,pjLeaveLock(cur))}
                <span data-dday>${pjDdayHtml(cur.due,cur.status)}</span>
              </div>
            </div>
@@ -31188,6 +31210,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
      캘린더에서 복제하면 상태는 예정·진행도 0 으로 시작한다(완료 날짜도 지움) */
   function pjDuplicate(t,o){
     if(!t||!canManageProject(t)) return null;
+    if(pjLeaveLock(t)){ window.baroyamAsk('연차 프로젝트는 팀장만 추가할 수 있어요','복제가 필요하면 팀장에게 부탁해 주세요.','확인'); return null; }
     const at=state.projects.indexOf(t);
     const copy=Object.assign({},t,{id:uid(),name:pjCopyName(t.name),created:kstToday(),owner:projectOwner(t.owner)});
     if(o&&o.planned){ copy.status='예정'; copy.progress=0; delete copy.doneAt; }
@@ -31250,7 +31273,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const oc=p.owner?memberColor(p.owner):'';
     return `<div class="pj-card${canManageProject(p)?'':' is-ro'}" data-id="${esc(p.id)}">
       <div class="pj-card-tools">
-        <button type="button" class="pj-card-tool" data-act="copy" aria-label="${esc(p.name)} 복제" title="복제">${ICON_COPY}</button>
+        ${pjLeaveLock(p)?'':`<button type="button" class="pj-card-tool" data-act="copy" aria-label="${esc(p.name)} 복제" title="복제">${ICON_COPY}</button>`}
         <button type="button" class="pj-card-tool" data-act="edit" aria-label="${esc(p.name)} 수정" title="수정">${ICON_EDIT}</button>
         ${canDeleteProject(p)?`<button type="button" class="pj-card-tool is-del" data-act="del" aria-label="${esc(p.name)} 삭제" title="삭제">${ICON_DEL}</button>`:''}
       </div>
@@ -31360,7 +31383,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         let lane=lanes.findIndex(end=>end<c0);
         if(lane<0){ lane=lanes.length; lanes.push(c1); } else lanes[lane]=c1;
         const range=sp.s===sp.e?fmtKDate(sp.s):fmtKDate(sp.s)+' ~ '+fmtKDate(sp.e);
-        const drag=canManageProject(p);
+        const drag=canManageProject(p)&&!pjLeaveLock(p);
         /* 늘이는 손잡이는 막대의 진짜 끝에만 · 다른 주로 이어지는 쪽에는 달지 않는다 */
         const grips=drag?(sp.s>=ws?'<i class="pj-mcal-grip is-l" data-grip="l"></i>':'')+(sp.e<=we?'<i class="pj-mcal-grip is-r" data-grip="r"></i>':''):'';
         bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}" data-id="${esc(p.id)}"
@@ -31592,7 +31615,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         const bar=e.target.closest('.pj-mcal-bar.can-drag');
         if(!bar||e.target.closest('[data-cal-copy]')) return;
         const t=state.projects.find(x=>x.id===bar.dataset.id);
-        if(!t||!canManageProject(t)) return;
+        if(!t||!canManageProject(t)||pjLeaveLock(t)) return;
         const anchor=calDateAt(e.clientX,e.clientY,host);
         if(!anchor) return;
         const sp=pjSpan(t);
