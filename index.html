@@ -31426,6 +31426,15 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     return true;
   }
   function pjRegOwner(){ return pf.owner.has(PJ_MEETING)?PJ_MEETING:myName(); }
+  /* 12-06 사용자 요청 · 보드·캘린더에서 새 프로젝트를 만들 때 지금 고른 회원 칩(하나만 골랐을 때 · 예: 회의용)을 담당자로,
+     경로 칩을 하나만 골랐으면 그 경로로 시작한다 · 창에서 바꿀 수 있다 */
+  function pjAddPreset(o){
+    o=Object.assign({},o||{});
+    const own=pjRegular()?pjRegOwner():(pf.owner.size===1?[...pf.owner][0]:'');
+    if(own) o.owner=own;
+    if(pf.channel.size===1){ const c=[...pf.channel][0]; if(c!==PJ_LEAVE||isProjectLead()) o.channel=c; }
+    return o;
+  }
   /* 상태는 보드의 열로 이미 거르므로 카드 판정에서는 뺀다 */
   function pjVisible(p){ return pjMatch(p,'status'); }
   /* ---------- 상세 필터(회원/상태 칩 줄) ---------- */
@@ -31758,7 +31767,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       /* 메모에 걸린 링크는 카드 고르기보다 앞선다 · 그냥 두면 브라우저가 새 탭에서 연다 */
       if(e.target.closest('a.pj-link')) return;
       const add=e.target.closest('[data-add]');
-      if(add){ pickCard(null); openProjectDialog(null,{status:add.dataset.add,progress:add.dataset.add==='완료'?100:0}); return; }
+      if(add){ pickCard(null); openProjectDialog(null,pjAddPreset({status:add.dataset.add,progress:add.dataset.add==='완료'?100:0})); return; }
       /* 카드에 마우스를 대면 나오는 작은 단추 · 수정은 바로 열고, 삭제는 여기서만 한다 */
       const tool=e.target.closest('.pj-card-tool');
       if(tool){
@@ -31901,7 +31910,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       const addDay=e.target.closest('[data-add-date]');
       if(addDay){
         const d=addDay.dataset.addDate;
-        openProjectDialog(null,{status:d>kstToday()?'예정':'진행중',progress:0,due:d});
+        openProjectDialog(null,pjAddPreset({status:d>kstToday()?'예정':'진행중',progress:0,due:d}));
         return;
       }
       const cp=e.target.closest('[data-cal-copy]');
