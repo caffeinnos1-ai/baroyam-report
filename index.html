@@ -16040,14 +16040,20 @@ window.CsGuide=(function(){
   const overlay=document.getElementById('settingsOverlay');
   const panel=overlay.querySelector('.settings-panel');
 
-  /* 권한설정은 팀장만 · 관리자 설정 비밀번호로 들어온 다른 회원에게는 탭을 숨기고, 열려 있었으면 회원설정으로 돌린다 */
+  /* 회원설정·권한설정·워크플로우·ERP 노드는 팀장만(12-06 사용자 요청) · 관리자 설정 비밀번호로 들어온 다른 회원에게는
+     탭을 숨기고, 숨긴 탭이 열려 있었으면 보이는 첫 탭으로 돌린다 */
+  const LEAD_ONLY=['members','access','kimbiseo','erpmap'];
   function leadOnlyTabs(){
-    const tab=document.getElementById('accSettingsTab');
-    if(!tab) return;
-    const lead=window.BAROYAM_LEAD.isOn();
-    tab.hidden=!lead;
-    if(!lead && tab.classList.contains('active')){
-      const first=document.querySelector('.mini-sb-item[data-settings-view="members"]');
+    let lead=false; try{ lead=!!window.BAROYAM_LEAD.isOn(); }catch(e){}
+    let moved=false;
+    LEAD_ONLY.forEach(v=>{
+      const tab=document.querySelector('.mini-sb-item[data-settings-view="'+v+'"]');
+      if(!tab) return;
+      tab.hidden=!lead;
+      if(!lead && tab.classList.contains('active')) moved=true;
+    });
+    if(moved){
+      const first=document.querySelector('.mini-sidebar .mini-sb-item:not([hidden])');
       if(first) first.click();
     }
   }
@@ -38601,7 +38607,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const applyPerm=()=>{
       const ok=canLink(); if(linkTab.hidden===!ok) return;
       linkTab.hidden=!ok;
-      if(!ok&&linkTab.classList.contains('active')){ const t=document.querySelector('.mini-sb-item[data-settings-view="members"]'); if(t) t.click(); }
+      if(!ok&&linkTab.classList.contains('active')){ const t=document.querySelector('.mini-sidebar .mini-sb-item:not([hidden])'); if(t) t.click(); }
     };
     applyPerm();
     ['baroyam:editaccess','baroyam:profiles'].forEach(ev=>document.addEventListener(ev,applyPerm));
