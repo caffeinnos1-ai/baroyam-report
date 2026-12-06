@@ -39685,73 +39685,99 @@ window.baroyamAsk=function(title,body,okText,opts){
   #bs .card .pic { position:relative; }
   #bs .card .pic img { width:100%; aspect-ratio:4/5; object-fit:cover; }
 
-  /* 3-2. 찜팩 증기 배출 원리(12-06 사용자 요청 · PATENT 카드 바로 아래) · 흰 판(그림)이 위에 멈춰 있고 단계 글이 지나가면 그림이 밀봉 → 부풂 → 배출로 바뀜 */
-  #bs .pack { padding:30px 0 70px; }
-  #bs .pack .eb { font-size:13px; letter-spacing:.12em; font-weight:800; margin:0 0 12px; opacity:.92; }
-  #bs .pack h2 { font-size:38px; line-height:1.28; font-weight:800; margin:0 0 14px; color:#fff; }
-  #bs .pack .lead { font-size:17px; line-height:1.7; opacity:.88; margin:0 0 34px; }
-  #bs .pk-stage { position:sticky; top:100px; z-index:2; background:#fff; color:var(--ink); border-radius:28px; padding:20px 20px 12px; box-shadow:0 20px 50px rgba(0,0,0,.18); }
-  #bs .pk-stage .st { display:flex; align-items:center; gap:10px; min-height:40px; font-size:17px; font-weight:800; color:var(--ink); margin:0; }
-  #bs .pk-stage .st i { font-style:normal; background:var(--o); color:#fff; border-radius:999px; padding:4px 11px; font-size:12px; letter-spacing:.06em; flex:none; }
-  #bs .pk-stage .st span { transition:opacity .3s; }
-  #bs .pk-photo { margin-left:auto; flex:none; width:64px; height:64px; border-radius:50%; overflow:hidden; outline:2px dashed var(--o); outline-offset:3px; }
+  /* 3-1·3-2. 단계 무대 칸(12-06 · 12-06 다시 디자인) · 위 카드와 같은 흰 카드에 그림이 꽉 차게 멈춰 있고, 아래 단계 글이 지나가면 그림이 바뀜
+     · 카드 왼쪽 위 큰 번호 + 진행 막대 · 손그림(굵은 검정 테두리) 대신 그라데이션·그림자로 제품 사진처럼 */
+  #bs .scn { padding:30px 0 60px; }
+  #bs .scn .eb { font-size:13px; letter-spacing:.14em; font-weight:800; margin:0 0 14px; opacity:.9; }
+  #bs .scn h2 { font-size:38px; line-height:1.28; font-weight:800; margin:0 0 14px; color:#fff; }
+  #bs .scn .lead { font-size:17px; line-height:1.7; opacity:.88; margin:0 0 34px; }
+  #bs .pk-stage { position:sticky; top:96px; z-index:2; border-radius:28px; overflow:hidden; background:#fff; box-shadow:0 24px 60px rgba(80,20,0,.28); }
+  #bs .pk-art { position:relative; aspect-ratio:1/.94; }
+  #bs .pk-hud { position:absolute; left:22px; right:22px; top:20px; z-index:5; display:flex; align-items:center; gap:14px; pointer-events:none; }
+  #bs .pk-no { font-size:15px; font-weight:800; color:var(--o); letter-spacing:.04em; font-variant-numeric:tabular-nums; }
+  #bs .pk-no em { font-style:normal; color:rgba(43,43,43,.3); }
+  #bs .pk-bar { flex:1; display:flex; gap:5px; }
+  #bs .pk-bar i { flex:1; height:3px; border-radius:3px; background:rgba(43,43,43,.1); overflow:hidden; position:relative; }
+  #bs .pk-bar i::after { content:''; position:absolute; inset:0; background:var(--o); transform:scaleX(0); transform-origin:0 50%; transition:transform .6s cubic-bezier(.3,1,.4,1); }
+  #bs .pk-bar i.on::after { transform:none; }
+  #bs .pk-photo { position:absolute; right:18px; bottom:18px; z-index:5; width:70px; height:70px; border-radius:50%; overflow:hidden; border:3px solid #fff; box-shadow:0 8px 20px rgba(0,0,0,.18); }
   #bs .pk-photo img { width:100%; height:100%; object-fit:cover; }
-  #bs .pk-stage svg { display:block; width:100%; height:auto; margin-top:6px; overflow:visible; }
-  #bs .pk-film { transform-box:fill-box; transform-origin:50% 100%; transform:scaleY(.04); transition:transform 1.3s cubic-bezier(.3,1.25,.5,1); }
-  #bs .pk-stage:not([data-s="1"]) .pk-film { transform:none; }
-  #bs .pk-v { transition:transform .5s cubic-bezier(.3,1.6,.5,1); }
-  #bs .pk-stage[data-s="3"] .pk-v { transform:translateY(-7px); }
-  #bs .pk-seal { opacity:0; transition:opacity .4s; }
-  #bs .pk-stage[data-s="1"] .pk-seal { opacity:.55; animation:pkGlow 1.6s ease-in-out infinite; }
-  #bs .pk-ar { opacity:0; transition:opacity .4s; }
-  #bs .pk-stage:not([data-s="1"]) .pk-ar { opacity:1; }
-  #bs .pk-stage:not([data-s="1"]) .pk-ar path { animation:pkBob 1.1s ease-in-out infinite; }
-  #bs .pk-ar path:nth-child(2) { animation-delay:.2s !important; } #bs .pk-ar path:nth-child(3) { animation-delay:.4s !important; }
-  #bs .pk-steam { opacity:0; transition:opacity .4s; }
-  #bs .pk-stage[data-s="3"] .pk-steam { opacity:1; }
-  #bs .pk-steam path { transform-box:fill-box; opacity:0; }
-  #bs .pk-stage[data-s="3"] .pk-steam path { animation:pkSteam 1.8s ease-out infinite; }
-  #bs .pk-steam path:nth-child(2) { animation-delay:.5s !important; } #bs .pk-steam path:nth-child(3) { animation-delay:1s !important; }
-  @keyframes pkGlow { 50% { opacity:.15; } }
-  @keyframes pkBob { 50% { transform:translateY(-5px); } }
-  @keyframes pkSteam { 0% { transform:translateY(8px); opacity:0; } 30% { opacity:.9; } 100% { transform:translateY(-20px); opacity:0; } }
-  #bs .pk-steps { position:relative; z-index:1; padding-top:20px; }
-  #bs .pk-step { min-height:46vh; padding:40px 4px 0; opacity:.32; transition:opacity .5s; }
+  #bs .pk-art > svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* 단계 글 · 큰 번호 + 제목 + 설명 */
+  #bs .pk-steps { position:relative; z-index:1; padding-top:16px; }
+  #bs .pk-step { min-height:44vh; padding:44px 2px 0; opacity:.3; transition:opacity .5s; }
   #bs .pk-step.cur { opacity:1; }
   #bs .pk-step:last-child { min-height:30vh; }
-  #bs .pk-step b { display:inline-block; font-size:14px; font-weight:800; border:1.5px solid #fff; border-radius:999px; padding:3px 12px; margin:0 0 14px; }
-  #bs .pk-step h3 { font-size:28px; line-height:1.3; font-weight:800; margin:0 0 10px; color:#fff; }
-  #bs .pk-step p { font-size:17px; line-height:1.7; margin:0; opacity:.92; }
+  #bs .pk-step b { display:block; font-size:15px; font-weight:800; letter-spacing:.08em; margin:0 0 10px; color:#fff; opacity:.75; }
+  #bs .pk-step b::before { content:''; display:inline-block; width:22px; height:2px; background:currentColor; vertical-align:middle; margin:-3px 10px 0 0; }
+  #bs .pk-step h3 { font-size:28px; line-height:1.32; font-weight:800; margin:0 0 10px; color:#fff; }
+  #bs .pk-step p { font-size:17px; line-height:1.7; margin:0; opacity:.9; }
 
-  /* 3-1. 젖병 소재 PP 용기(12-06 사용자 요청 · SAFE 카드 바로 아래) · 봉지 목업 → 손으로 뜯는 클로즈업 → 안의 PP 용기 · 무대·단계 글은 찜팩 칸과 같은 틀 */
-  #bs .safe { padding:30px 0 40px; }
-  #bs .sf-box { position:relative; aspect-ratio:5/4; margin-top:8px; border-radius:18px; overflow:hidden; background:radial-gradient(120% 90% at 50% 40%, #fbf6ef 0%, #f1e7da 100%); }
-  #bs .sf-pouch { position:absolute; left:50%; top:50%; width:44%; aspect-ratio:615/781; transform:translate(-50%,-50%) rotate(-7deg); filter:drop-shadow(0 18px 22px rgba(60,30,10,.28));
-                  transition:transform 1.1s cubic-bezier(.3,1.05,.4,1); }
+  /* ③-1 젖병 소재 PP 용기 · 스튜디오 바닥에 놓인 봉지 → 윗부분 클로즈업에서 손끝이 띠를 쭉 뜯음 → 봉지는 뒤로, 반투명 PP 용기가 앞으로 */
+  #bs .sf-box { position:absolute; inset:0; overflow:hidden; background:radial-gradient(90% 70% at 50% 42%, #fffaf4 0%, #f7ede1 55%, #eddcc8 100%); }
+  #bs .sf-floor { position:absolute; left:50%; bottom:14%; width:56%; height:6%; border-radius:50%; transform:translateX(-50%); background:radial-gradient(closest-side, rgba(90,45,10,.28), rgba(90,45,10,0)); filter:blur(2px); transition:transform 1.1s cubic-bezier(.3,1.05,.4,1), opacity .6s; }
+  #bs .sf-pouch { position:absolute; left:50%; top:52%; width:46%; aspect-ratio:615/781; transform:translate(-50%,-50%) rotate(-5deg); transition:transform 1.1s cubic-bezier(.3,1.05,.4,1), filter .8s;
+                  filter:drop-shadow(0 22px 24px rgba(90,45,10,.25)) drop-shadow(0 4px 6px rgba(90,45,10,.18)); }
+  #bs .safe .pk-stage[data-s="1"] .sf-pouch { animation:sfFloat 4s ease-in-out infinite; }
+  @keyframes sfFloat { 50% { translate:0 -8px; } }
   #bs .sf-part { position:absolute; inset:0; }
   #bs .sf-part img { width:100%; height:100%; object-fit:fill; }
-  #bs .sf-part .gl { position:absolute; inset:0; pointer-events:none;   /* 비닐 광택 · 가운데 빛 줄 + 양옆 그늘(봉지가 부푼 느낌) */
-                     background:linear-gradient(104deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.5) 40%, rgba(255,255,255,.08) 47%, rgba(255,255,255,0) 54%, rgba(255,255,255,.28) 70%, rgba(255,255,255,0) 76%),
-                                linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 10%, rgba(0,0,0,0) 90%, rgba(0,0,0,.2)),
-                                linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 14%, rgba(0,0,0,0) 86%, rgba(0,0,0,.14)); mix-blend-mode:soft-light; }
-  #bs .sf-tw { position:absolute; inset:0; transform-origin:40% 10%; transition:transform 1s cubic-bezier(.3,1.3,.5,1) .45s; }
-  #bs .sf-cut { position:absolute; left:4%; right:4%; top:10%; border-top:2px dashed rgba(43,43,43,.55); transition:opacity .4s; }
-  #bs .sf-cut::after { content:'✂'; position:absolute; right:-6px; top:-14px; font-size:15px; color:#2b2b2b; }
-  #bs .pk-stage .sf-hand { position:absolute; right:-13%; top:-9%; width:26%; margin:0; opacity:0; transform:translate(30%,-20%); transition:opacity .35s .25s, transform .6s cubic-bezier(.3,1.3,.5,1) .25s; }
-  #bs .sf-tray { position:absolute; right:5%; top:20%; width:50%; opacity:0; transform:translateY(24px) scale(.94); transition:opacity .6s .35s, transform .9s cubic-bezier(.3,1.3,.5,1) .35s; }
-  #bs .sf-tray svg { width:100%; height:auto; display:block; }
-  #bs .sf-chips { position:absolute; right:5%; bottom:7%; width:50%; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; opacity:0; transition:opacity .5s .7s; }
-  #bs .sf-chips span { background:#fff; color:var(--o); border:1.5px solid var(--o); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:800; white-space:nowrap; }
-  /* 2단계 · 봉지 윗부분을 크게(클로즈업) → 뜯긴 띠가 손을 따라 들림 */
-  #bs .safe .pk-stage[data-s="2"] .sf-pouch { transform:translate(-62%,14%) scale(1.5) rotate(-3deg); }
-  #bs .safe .pk-stage[data-s="2"] .sf-tw { transform:translate(1%,-2%) rotate(-15deg); }
-  #bs .safe .pk-stage:not([data-s="1"]) .sf-cut { opacity:0; }
-  #bs .safe .pk-stage[data-s="2"] .sf-hand { opacity:1; transform:rotate(15deg); }
-  /* 3단계 · 뜯은 봉지는 왼쪽으로 비키고 안의 PP 용기가 나타남 */
-  #bs .safe .pk-stage[data-s="3"] .sf-pouch { transform:translate(-104%,-50%) rotate(-10deg) scale(.74); }
-  #bs .safe .pk-stage[data-s="3"] .sf-tw { transform:translate(10%,-50%) rotate(-30deg); opacity:0; transition:transform .8s, opacity .4s; }
-  #bs .safe .pk-stage[data-s="3"] .sf-tray { opacity:1; transform:none; }
-  #bs .safe .pk-stage[data-s="3"] .sf-chips { opacity:1; }
+  #bs .sf-part .gl { position:absolute; inset:0; pointer-events:none;   /* 비닐 광택 · 비스듬한 빛 줄 두 개 + 양옆 그늘(봉지가 부푼 느낌) */
+                     background:linear-gradient(112deg, rgba(255,255,255,0) 22%, rgba(255,255,255,.55) 33%, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 46%, rgba(255,255,255,.3) 66%, rgba(255,255,255,0) 72%),
+                                linear-gradient(90deg, rgba(0,0,0,.22), rgba(0,0,0,0) 9%, rgba(0,0,0,0) 91%, rgba(0,0,0,.22)),
+                                linear-gradient(180deg, rgba(255,255,255,.25), rgba(255,255,255,0) 12%, rgba(0,0,0,0) 88%, rgba(0,0,0,.16)); mix-blend-mode:soft-light; }
+  #bs .sf-tw { position:absolute; inset:0; transform-origin:38% 10%; transition:transform 1.1s cubic-bezier(.3,1.25,.5,1) .35s; }
+  #bs .sf-tw .sf-part { filter:drop-shadow(0 -2px 0 rgba(255,255,255,.9)); }
+  #bs .safe .pk-stage:not([data-s="1"]) .sf-tw .sf-part { filter:drop-shadow(0 -2px 0 rgba(255,255,255,.9)) drop-shadow(0 10px 8px rgba(60,25,5,.28)); }
+  /* 뜯는 자리 안내 · 오른쪽 끝 작은 홈 + 점선 */
+  #bs .sf-cut { position:absolute; left:40%; right:0; top:10%; border-top:1.5px dashed rgba(255,255,255,.95); filter:drop-shadow(0 0 1px rgba(0,0,0,.45)); transition:opacity .4s; }
+  #bs .sf-cut::after { content:''; position:absolute; right:-1px; top:-7px; border:6px solid transparent; border-right-color:#fff; filter:drop-shadow(-1px 0 0 rgba(0,0,0,.25)); }
+  #bs .sf-hint { position:absolute; right:-2%; top:2%; transform:translate(30%,-50%); background:#2b2b2b; color:#fff; font-size:10px; font-weight:800; letter-spacing:.06em; padding:4px 8px; border-radius:999px; white-space:nowrap; transition:opacity .4s; }
+  #bs .pk-stage .sf-hand { position:absolute; right:-36%; top:-7%; width:40%; height:auto; overflow:visible; opacity:0; transform:translate(30%,-30%) rotate(10deg);
+                           filter:drop-shadow(0 12px 14px rgba(60,25,5,.25)); transition:opacity .4s .3s, transform .9s cubic-bezier(.3,1.25,.5,1) .3s; }
+  #bs .sf-tray { position:absolute; left:50%; top:52%; width:66%; opacity:0; transform:translate(-30%,-40%) scale(.9); transition:opacity .6s .3s, transform 1s cubic-bezier(.3,1.2,.5,1) .3s; }
+  #bs .sf-tray svg { width:100%; height:auto; display:block; overflow:visible; }
+  #bs .sf-tray .stm path { opacity:0; }
+  #bs .safe .pk-stage[data-s="3"] .sf-tray .stm path { animation:pkSteam 2.4s ease-out infinite; }
+  #bs .sf-tray .stm path:nth-child(2) { animation-delay:.8s !important; } #bs .sf-tray .stm path:nth-child(3) { animation-delay:1.6s !important; }
+  #bs .sf-chips { position:absolute; left:0; right:0; bottom:8%; display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:0 18px; opacity:0; transform:translateY(10px); transition:opacity .5s .75s, transform .6s .75s; }
+  #bs .sf-chips span { display:inline-flex; align-items:center; gap:6px; background:#fff; color:var(--ink); border-radius:999px; padding:7px 13px; font-size:13px; font-weight:800; white-space:nowrap; box-shadow:0 6px 16px rgba(90,45,10,.12); }
+  #bs .sf-chips span::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--o); }
+  /* 2단계 · 봉지 윗부분을 크게(클로즈업) → 뜯긴 띠가 손끝을 따라 들림 */
+  #bs .safe .pk-stage[data-s="2"] .sf-pouch { transform:translate(-68%,30%) scale(1.5) rotate(-2deg); }
+  #bs .safe .pk-stage[data-s="2"] .sf-floor { opacity:0; }
+  #bs .safe .pk-stage[data-s="2"] .sf-tw { transform:translate(2%,-3%) rotate(-17deg); }
+  #bs .safe .pk-stage:not([data-s="1"]) .sf-cut, #bs .safe .pk-stage:not([data-s="1"]) .sf-hint { opacity:0; }
+  #bs .safe .pk-stage[data-s="2"] .sf-hand { opacity:1; transform:rotate(17deg); }
+  /* 3단계 · 뜯은 봉지는 왼쪽 뒤로 물러나고(흐림) 반투명 PP 용기가 앞으로 */
+  #bs .safe .pk-stage[data-s="3"] .sf-pouch { transform:translate(-108%,-66%) rotate(-12deg) scale(.62); filter:drop-shadow(0 14px 16px rgba(90,45,10,.2)) blur(1.2px); }
+  #bs .safe .pk-stage[data-s="3"] .sf-tw { transform:translate(30%,-60%) rotate(-40deg); opacity:0; transition:transform .8s, opacity .4s; }
+  #bs .safe .pk-stage[data-s="3"] .sf-floor { opacity:0; }
+  #bs .safe .pk-stage[data-s="3"] .sf-tray { opacity:1; transform:translate(-44%,-50%); }
+  #bs .safe .pk-stage[data-s="3"] .sf-chips { opacity:1; transform:none; }
+
+  /* ③-2 찜팩 · 단면 그림 · 1 밀봉(양쪽 빛남) → 2 필름이 부풂(압력 화살표) → 3 V 자리가 들리며 김이 빠짐(확대 원) */
+  #bs .pack .pk-art { background:radial-gradient(90% 70% at 50% 40%, #fffaf4 0%, #f7ede1 60%, #efe0cf 100%); }
+  #bs .pk-film { transform-box:fill-box; transform-origin:50% 100%; transform:scaleY(.05); transition:transform 1.4s cubic-bezier(.3,1.25,.5,1); }
+  #bs .pack .pk-stage:not([data-s="1"]) .pk-film { transform:none; }
+  #bs .pk-v { transform-box:fill-box; transform-origin:50% 100%; transition:transform .6s cubic-bezier(.3,1.6,.5,1); }
+  #bs .pack .pk-stage[data-s="3"] .pk-v { transform:translateY(-5px) scaleY(1.5); }
+  #bs .pk-seal, #bs .pk-ar, #bs .pk-steam, #bs .pk-zoom, #bs .pk-lb { opacity:0; transition:opacity .5s; }
+  #bs .pack .pk-stage[data-s="1"] .pk-seal { opacity:1; animation:pkGlow 1.6s ease-in-out infinite; }
+  #bs .pack .pk-stage[data-s="1"] .lb1, #bs .pack .pk-stage[data-s="2"] .lb2, #bs .pack .pk-stage[data-s="3"] .lb3 { opacity:1; }
+  #bs .pack .pk-stage:not([data-s="1"]) .pk-ar { opacity:1; }
+  #bs .pack .pk-stage:not([data-s="1"]) .pk-ar path { animation:pkBob 1.2s ease-in-out infinite; }
+  #bs .pk-ar path:nth-child(2) { animation-delay:.2s !important; } #bs .pk-ar path:nth-child(3) { animation-delay:.4s !important; }
+  #bs .pack .pk-stage[data-s="3"] .pk-steam, #bs .pack .pk-stage[data-s="3"] .pk-zoom { opacity:1; }
+  #bs .pk-zoom { transform-box:fill-box; transform-origin:0% 100%; transform:scale(.6); transition:opacity .5s .2s, transform .7s cubic-bezier(.3,1.4,.5,1) .2s; }
+  #bs .pack .pk-stage[data-s="3"] .pk-zoom { transform:none; }
+  #bs .pk-steam path { transform-box:fill-box; opacity:0; }
+  #bs .pack .pk-stage[data-s="3"] .pk-steam path { animation:pkSteam 1.9s ease-out infinite; }
+  #bs .pk-steam path:nth-child(2) { animation-delay:.6s !important; } #bs .pk-steam path:nth-child(3) { animation-delay:1.2s !important; }
+  @keyframes pkGlow { 50% { opacity:.35; } }
+  @keyframes pkBob { 50% { transform:translateY(-5px); } }
+  @keyframes pkSteam { 0% { transform:translateY(8px); opacity:0; } 30% { opacity:.85; } 100% { transform:translateY(-22px); opacity:0; } }
 
   /* 4. 숫자 */
   #bs .nums { padding:120px 0 100px; }
@@ -39803,7 +39829,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     #bs .fill p { font-size:22px; }
     #bs .card { top:calc(90px + var(--i,0)*16px); }
     #bs .card h3 { font-size:26px; }
-    #bs .pack h2 { font-size:29px; } #bs .pk-stage { top:80px; padding:16px 14px 8px; } #bs .pk-stage .st { font-size:15px; } #bs .pk-photo { width:52px; height:52px; }
+    #bs .scn h2 { font-size:29px; } #bs .pk-stage { top:76px; border-radius:22px; } #bs .pk-photo { width:54px; height:54px; } #bs .sf-chips span { font-size:12px; padding:6px 11px; }
     #bs .pk-step h3 { font-size:23px; }
     #bs .nums h2 { font-size:32px; }
     #bs .nums .big { font-size:42px; }
@@ -39816,8 +39842,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     #bs .up { opacity:1; transform:none; transition:none; }
     #bs .cta .tr, #bs .rib .run { animation:none; }
     #bs .hero .logo { opacity:1; animation:none; }
-    #bs .pk-film, #bs .pk-v, #bs .pk-step, #bs .sf-pouch, #bs .sf-tw, #bs .sf-hand, #bs .sf-tray, #bs .sf-chips { transition:none !important; }
-    #bs .pk-stage .pk-seal, #bs .pk-stage .pk-ar path, #bs .pk-stage .pk-steam path { animation:none !important; }
+    #bs .pk-film, #bs .pk-v, #bs .pk-step, #bs .pk-zoom, #bs .pk-bar i::after, #bs .sf-pouch, #bs .sf-floor, #bs .sf-tw, #bs .sf-hand, #bs .sf-tray, #bs .sf-chips { transition:none !important; }
+    #bs .pk-stage .pk-seal, #bs .pk-stage .pk-ar path, #bs .pk-stage .pk-steam path, #bs .sf-pouch, #bs .sf-tray .stm path { animation:none !important; }
     #bs .pk-stage[data-s="3"] .pk-steam path { opacity:.8; }
   }
 </style>
@@ -39850,57 +39876,97 @@ window.baroyamAsk=function(title,body,okText,opts){
     return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
       '<div class="pic">' + img(k.img) + '</div></div>';   /* 사진 위 글 없이 비주얼만(11-29 사용자 요청) */
   }).join('') + '</div></section>';
-  /* 단계 무대 칸(③-1 PP 용기 · ③-2 찜팩) · 무대(그림)가 위에 멈춰 있고 단계 글이 지나가면 무대의 data-s 가 1→2→3 으로 바뀜 */
+  /* 단계 무대 칸(③-1 PP 용기 · ③-2 찜팩) · 흰 카드(그림)가 위에 멈춰 있고 단계 글이 지나가면 카드의 data-s 가 1→2→3 으로 바뀜(12-06 다시 디자인) */
   var pad = function (i) { return (i < 10 ? '0' : '') + i; };
   function steps(x) { return (x.steps || []).filter(function (t) { return t && (t.t || t.d); }); }
   function scene(cls, x, art, photo) {
     var ps = steps(x); if (!x.title && !ps.length) return '';
     return '<section class="' + cls + ' scn"><div class="col">' + (x.eyebrow ? '<p class="eb up">' + e(x.eyebrow) + '</p>' : '') +
       (x.title ? '<h2 class="up">' + br(x.title) + '</h2>' : '') + (x.lead ? '<p class="lead up">' + br(x.lead) + '</p>' : '') +
-      '<div class="pk-stage" data-s="1"><p class="st"><i>STEP 01</i><span>' + e(ps[0] ? String(ps[0].t || '').replace(/\n/g, ' ') : '') + '</span>' +
-      (photo ? '<span class="pk-photo">' + img(photo) + '</span>' : '') + '</p>' + art + '</div>' +
-      '<div class="pk-steps">' + ps.map(function (t, i) { return '<div class="pk-step' + (i ? '' : ' cur') + '" data-t="' + e(String(t.t || '').replace(/\n/g, ' ')) + '"><b>STEP ' + pad(i + 1) + '</b>' + (t.t ? '<h3>' + br(t.t) + '</h3>' : '') + (t.d ? '<p>' + br(t.d) + '</p>' : '') + '</div>'; }).join('') +
+      '<div class="pk-stage" data-s="1"><div class="pk-art">' + art + '</div>' +
+      (ps.length ? '<div class="pk-hud"><span class="pk-no"><b>01</b><em> / ' + pad(ps.length) + '</em></span><span class="pk-bar">' + ps.map(function (t, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</span></div>' : '') +
+      (photo ? '<span class="pk-photo">' + img(photo) + '</span>' : '') + '</div>' +
+      '<div class="pk-steps">' + ps.map(function (t, i) { return '<div class="pk-step' + (i ? '' : ' cur') + '"><b>' + pad(i + 1) + '</b>' + (t.t ? '<h3>' + br(t.t) + '</h3>' : '') + (t.d ? '<p>' + br(t.d) + '</p>' : '') + '</div>'; }).join('') +
       '</div></div></section>';
   }
-  /* ③-1 젖병 소재 PP 용기 · 봉지 사진(배경 투명)을 목업처럼(광택·그림자·기울임) → 클로즈업해 손으로 뜯음 → 안의 PP 용기 */
+  /* ③-1 젖병 소재 PP 용기 · 봉지 사진(배경 투명)을 목업처럼(광택·그림자·기울임) → 클로즈업해 손끝으로 뜯음 → 반투명 PP 용기 */
   var sf = D.safe || {};
   function zig(y, x0, up) {   /* 뜯긴 자리 톱니 · x0% 부터 오른쪽 끝까지 y% 높이로 찢김(왼쪽은 아직 붙어 있음) */
-    var pts = [], k = 16;
-    for (var z = 0; z <= k; z++) pts.push((x0 + z * (100 - x0) / k).toFixed(2) + '% ' + (y + (z % 2 ? 1.1 : -0.6)).toFixed(2) + '%');
+    var pts = [], k = 22;
+    for (var z = 0; z <= k; z++) pts.push((x0 + z * (100 - x0) / k).toFixed(2) + '% ' + (y + (z % 2 ? 0.8 : -0.5) + (z % 3 ? 0.2 : 0)).toFixed(2) + '%');
     return up ? 'polygon(' + x0 + '% 0,100% 0,' + pts.reverse().join(',') + ')' : 'polygon(0 0,' + x0 + '% 0,' + pts.join(',') + ',100% 100%,0 100%)';
   }
-  var HAND = '<svg class="sf-hand" viewBox="0 0 100 120" aria-hidden="true" stroke="#2b2b2b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' +
-    '<path d="M68 70 96 108 118 94 86 58z" fill="#f6c39e"/><path d="M92 104 120 88 128 100 100 118z" fill="#ea5205"/>' +
-    '<path d="M30 34C30 18 44 10 60 12c20 2 32 16 30 36-2 18-16 28-32 28-18 0-28-14-28-28z" fill="#f8cba8"/>' +
-    '<path d="M60 30c10 0 18 6 20 14M56 46c10 0 18 6 20 12" fill="none"/>' +
-    '<path d="M36 38c-12 0-20 8-18 18 2 8 12 10 20 4" fill="#f8cba8"/></svg>';
-  var TRAY = '<svg viewBox="0 0 200 150" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">' +
-    '<ellipse cx="100" cy="134" rx="80" ry="9" fill="rgba(60,30,10,.12)"/>' +
-    '<path d="M18 50q0-12 12-12h140q12 0 12 12l-10 68q-2 10-14 10H42q-12 0-14-10z" fill="#fff" stroke="#d8cfc3" stroke-width="2.4"/>' +
-    '<path d="M32 52h136l-8 56q-1 7-9 7H49q-8 0-9-7z" fill="#f4eee7" stroke="#e4dbcf" stroke-width="1.6"/>' +
-    '<path d="M44 60q30-6 52 0" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>' +
-    '<g transform="translate(100 84)" fill="none" stroke="#ea5205" stroke-width="2.6"><path d="M0-17 15 9H-15z"/>' +
-    '<text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#ea5205" stroke="none">5</text>' +
-    '<text y="27" text-anchor="middle" font-size="12" font-weight="800" fill="#ea5205" stroke="none">PP</text></g></svg>';
-  var SFART = '<div class="sf-box">' + (sf.img ? '<div class="sf-pouch">' +
-      '<div class="sf-part" style="clip-path:' + zig(10, 40, false) + '">' + img(sf.img) + '<i class="gl"></i></div>' +
-      '<div class="sf-tw"><div class="sf-part" style="clip-path:' + zig(10, 40, true) + '">' + img(sf.img) + '<i class="gl"></i></div>' + HAND + '</div>' +
-      '<i class="sf-cut"></i></div>' : '') +
+  /* 손끝(엄지·검지로 집음) · 굵은 테두리 없이 살색 그라데이션 · 손목은 카드 밖으로 */
+  var HAND = '<svg class="sf-hand" viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke-linecap="round">' +
+    '<defs><linearGradient id="sfSk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde1cb"/><stop offset=".6" stop-color="#f4bf9b"/><stop offset="1" stop-color="#e3a07a"/></linearGradient>' +
+    '<linearGradient id="sfSv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#1f1f1f"/></linearGradient></defs>' +
+    '<line x1="86" y1="44" x2="150" y2="-14" stroke="url(#sfSk)" stroke-width="40"/>' +
+    '<path d="M60 30c14-14 36-14 48 0 12 16 6 34-8 42-16 8-36 4-44-10-4-8-2-24 4-32z" fill="url(#sfSk)"/>' +
+    '<line x1="70" y1="70" x2="30" y2="66" stroke="url(#sfSk)" stroke-width="15"/>' +
+    '<line x1="64" y1="40" x2="24" y2="54" stroke="url(#sfSk)" stroke-width="14"/>' +
+    '<path d="M20 52q4-4 9-2" stroke="#fff" stroke-width="3" opacity=".7"/>' +
+    '<path d="M60 44q8-2 14 2M62 58q8 0 14 4" stroke="#d48e66" stroke-width="1.6" opacity=".55"/></svg>';
+  /* 반투명 PP 용기 · 위에서 비스듬히 본 모양 + 앞면에 PP 5 표시 · 김 */
+  var TRAY = '<svg viewBox="0 0 240 190" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<defs><linearGradient id="sfBd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#efe6da" stop-opacity=".92"/></linearGradient>' +
+    '<linearGradient id="sfIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6dacb"/><stop offset="1" stop-color="#f8f2ea"/></linearGradient>' +
+    '<linearGradient id="sfRc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ea"/><stop offset="1" stop-color="#f3dfc2"/></linearGradient>' +
+    '<radialGradient id="sfSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5a2d0a" stop-opacity=".3"/><stop offset="1" stop-color="#5a2d0a" stop-opacity="0"/></radialGradient></defs>' +
+    '<g class="stm" stroke="#fff" stroke-width="7" opacity=".9"><path d="M96 46q-10-12 0-24q10-12 0-24"/><path d="M124 40q-10-12 0-24q10-12 0-24"/><path d="M152 46q-10-12 0-24q10-12 0-24"/></g>' +
+    '<ellipse cx="120" cy="170" rx="104" ry="14" fill="url(#sfSh)"/>' +
+    '<path d="M18 72 34 150q3 14 18 14h136q15 0 18-14l16-78z" fill="url(#sfBd)"/>' +
+    '<path d="M30 84 44 146q2 8 10 8" stroke="#fff" stroke-width="5" opacity=".9"/>' +
+    '<path d="M202 84 192 140" stroke="#d9cbb8" stroke-width="2" opacity=".7"/>' +
+    '<ellipse cx="120" cy="72" rx="102" ry="24" fill="#fff" stroke="#e3d6c5" stroke-width="2"/>' +
+    '<ellipse cx="120" cy="74" rx="90" ry="17" fill="url(#sfIn)"/>' +
+    '<path d="M42 78q30 10 78 10t78-10q-8 12-78 12t-78-12z" fill="url(#sfRc)"/>' +
+    '<g fill="#ffb27a"><ellipse cx="88" cy="82" rx="7" ry="3"/><ellipse cx="140" cy="84" rx="6" ry="2.6"/></g><g fill="#7fae5b"><circle cx="112" cy="84" r="2.4"/><circle cx="162" cy="81" r="2"/></g>' +
+    '<g transform="translate(120 122)"><path d="M0-17 15 9H-15z" stroke="#ea5205" stroke-width="2.6" opacity=".85"/>' +
+    '<text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#ea5205">5</text>' +
+    '<text y="28" text-anchor="middle" font-size="12" font-weight="800" fill="#ea5205" letter-spacing="1">PP</text></g></svg>';
+  var SFART = '<div class="sf-box"><i class="sf-floor"></i>' + (sf.img ? '<div class="sf-pouch">' +
+      '<div class="sf-part" style="clip-path:' + zig(10, 38, false) + '">' + img(sf.img) + '<i class="gl"></i></div>' +
+      '<div class="sf-tw"><div class="sf-part" style="clip-path:' + zig(10, 38, true) + '">' + img(sf.img) + '<i class="gl"></i></div>' + HAND + '</div>' +
+      '<i class="sf-cut"></i><span class="sf-hint">TEAR</span></div>' : '') +
     '<div class="sf-tray">' + TRAY + '</div>' +
     ((sf.chips || []).length ? '<div class="sf-chips">' + sf.chips.filter(Boolean).map(function (c) { return '<span>' + e(c) + '</span>'; }).join('') + '</div>' : '') + '</div>';
   out += scene('safe', sf, SFART, '');
-  /* ③-2 찜팩 증기 배출 원리 · 그림은 SVG(사진 없이도 보임) · 단계 1 밀봉 → 2 부풂 → 3 V 자리로 배출 */
+  /* ③-2 찜팩 증기 배출 원리 · 그림은 SVG(사진 없이도 보임) · 단계 1 밀봉 → 2 부풂 → 3 V 자리로 배출(확대 원) */
   var pk = D.pack || {};
-  var PKSVG = '<svg viewBox="0 0 320 210" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-    '<g class="pk-steam" stroke="#b5b5b5" stroke-width="4"><path d="M223 70q-7-9 0-18q7-9 0-18"/><path d="M209 76q-6-8 0-15q6-8 0-15"/><path d="M237 76q-6-8 0-15q6-8 0-15"/></g>' +
-    '<path d="M44 118 62 186q3 10 14 10h168q11 0 14-10l18-68z" fill="#fff3ea"/><path d="M44 118 62 186q3 10 14 10h168q11 0 14-10l18-68" stroke="#2b2b2b" stroke-width="3"/>' +
-    '<path d="M70 186q4-36 42-32q28-18 58-4q36-14 62 6q20 4 18 30z" fill="#ffb27a"/>' +
-    '<g fill="#ea5205" opacity=".45"><circle cx="104" cy="172" r="4"/><circle cx="150" cy="164" r="3.5"/><circle cx="196" cy="174" r="4"/><circle cx="226" cy="168" r="3"/></g>' +
-    '<g class="pk-ar" stroke="#ea5205" stroke-width="3"><path d="M120 140V114M113 121l7-8 7 8"/><path d="M160 134V108M153 115l7-8 7 8"/><path d="M200 140V114M193 121l7-8 7 8"/></g>' +
-    '<g class="pk-film"><path d="M34 118Q160 30 286 118z" fill="rgba(234,82,5,.07)"/><path d="M34 118Q160 30 286 118" stroke="#ea5205" stroke-width="3.5"/>' +
-      '<path class="pk-v" d="M215 82l8 10 8-10" stroke="#2b2b2b" stroke-width="3"/></g>' +
-    '<path class="pk-seal" d="M26 118h32M262 118h32" stroke="#ea5205" stroke-width="12"/>' +
-    '<path d="M26 118h32M262 118h32" stroke="#2b2b2b" stroke-width="5"/></svg>';
+  var PKSVG = '<svg viewBox="0 0 320 300" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<defs><linearGradient id="pkBw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe4d6"/></linearGradient>' +
+    '<linearGradient id="pkFd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf9e"/><stop offset="1" stop-color="#f5a066"/></linearGradient>' +
+    '<linearGradient id="pkFm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ea5205" stop-opacity=".16"/><stop offset="1" stop-color="#ea5205" stop-opacity=".02"/></linearGradient>' +
+    '<radialGradient id="pkSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5a2d0a" stop-opacity=".28"/><stop offset="1" stop-color="#5a2d0a" stop-opacity="0"/></radialGradient></defs>' +
+    '<ellipse cx="160" cy="262" rx="128" ry="14" fill="url(#pkSh)"/>' +
+    /* 용기 · 단면 */
+    '<path d="M40 160 60 238q4 16 20 16h160q16 0 20-16l20-78z" fill="url(#pkBw)"/>' +
+    '<path d="M56 176 70 230" stroke="#fff" stroke-width="4" opacity=".8"/>' +
+    '<path d="M40 160 60 238q4 16 20 16h160q16 0 20-16l20-78" stroke="#d8c8b4" stroke-width="2"/>' +
+    /* 음식 */
+    '<path d="M70 236q2-40 44-38q26-20 54-6q34-16 62 4q26 2 22 40z" fill="url(#pkFd)"/>' +
+    '<g fill="#fff" opacity=".55"><ellipse cx="108" cy="214" rx="9" ry="3"/><ellipse cx="176" cy="206" rx="10" ry="3"/></g>' +
+    '<g fill="#7fae5b"><circle cx="138" cy="222" r="3.5"/><circle cx="214" cy="218" r="3"/></g><g fill="#ea5205" opacity=".55"><circle cx="96" cy="228" r="3.5"/><circle cx="196" cy="230" r="3.5"/></g>' +
+    /* 압력 화살표 */
+    '<g class="pk-ar" stroke="#ea5205" stroke-width="3"><path d="M118 188V158M110 166l8-9 8 9"/><path d="M160 180V150M152 158l8-9 8 9"/><path d="M202 188V158M194 166l8-9 8 9"/></g>' +
+    /* 필름 · 평평하게(1단계) → 부풂 · V 자리 */
+    '<g class="pk-film"><path d="M30 160Q160 50 290 160z" fill="url(#pkFm)"/><path d="M30 160Q160 50 290 160" stroke="#ea5205" stroke-width="3.5"/>' +
+      '<path class="pk-v" d="M213 113l9 11 9-11" stroke="#2b2b2b" stroke-width="2.6"/></g>' +
+    /* 김 */
+    '<g class="pk-steam" stroke="#fff" stroke-width="6" opacity=".95"><path d="M222 104q-8-10 0-20q8-10 0-20"/><path d="M206 110q-7-9 0-17q7-9 0-17"/><path d="M238 110q-7-9 0-17q7-9 0-17"/></g>' +
+    /* 밀봉 자리 · 1단계에 빛남 */
+    '<path class="pk-seal" d="M22 160h34M264 160h34" stroke="#ff8a3d" stroke-width="14" opacity=".6"/>' +
+    '<path d="M22 160h34M264 160h34" stroke="#2b2b2b" stroke-width="5"/>' +
+    /* 3단계 확대 원 · V 자리가 열리며 김이 빠짐 */
+    '<g class="pk-zoom"><path d="M230 110 250 98" stroke="#2b2b2b" stroke-width="1.5" stroke-dasharray="3 4"/>' +
+      '<circle cx="276" cy="84" r="30" fill="#fff" stroke="#ea5205" stroke-width="2.5"/>' +
+      '<path d="M251 96q25-16 50 0" stroke="#ea5205" stroke-width="3"/><path d="M265 90l11 13 11-13" stroke="#2b2b2b" stroke-width="3" fill="#fff"/>' +
+      '<path d="M276 82q-5-6 0-12q5-6 0-12" stroke="#c9b8a4" stroke-width="3"/></g>' +
+    /* 단계별 이름표 */
+    '<g font-size="12" font-weight="800" fill="#2b2b2b" text-anchor="middle">' +
+      '<g class="pk-lb lb1"><text x="39" y="186">밀봉</text><text x="281" y="186">밀봉</text></g>' +
+      '<g class="pk-lb lb2"><text x="160" y="134" fill="#ea5205">압력이 올라가요</text></g>' +
+      '<g class="pk-lb lb3"><text x="266" y="132">V 자리로 배출</text></g></g></svg>';
   out += scene('pack', pk, PKSVG, pk.img);
   if ((n.items || []).length) out += '<section class="nums"><div class="col">' + logo(LE, 'mk wh up') + '<h2 class="up">' + br(n.title) + '</h2>' + (n.lead ? '<p class="lead up">' + br(n.lead) + '</p>' : '') +
     '<ul>' + n.items.map(function (x) {
@@ -39964,8 +40030,8 @@ window.baroyamAsk=function(title,body,okText,opts){
       for (var m2 = 0; m2 < sts.length; m2++) sts[m2].classList.toggle('cur', m2 === cur);
       if (stg._i !== cur) {
         stg._i = cur; stg.setAttribute('data-s', String(Math.min(cur + 1, 3)));
-        stg.querySelector('.st i').textContent = 'STEP ' + pad(cur + 1);
-        stg.querySelector('.st span').textContent = sts[cur].getAttribute('data-t') || '';
+        var nb = stg.querySelector('.pk-no b'); if (nb) nb.textContent = pad(cur + 1);
+        var bars = stg.querySelectorAll('.pk-bar i'); for (var bb = 0; bb < bars.length; bb++) bars[bb].classList.toggle('on', bb <= cur);
       }
     }
   }
