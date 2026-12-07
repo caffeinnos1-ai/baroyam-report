@@ -5726,6 +5726,9 @@ window.BAROYAM_FONT=(function(){
     border-radius:6px;border-left:3px solid var(--bar);background:color-mix(in srgb,var(--bar) 14%,var(--paper));
     font-size:var(--mcal-bar,12px);font-weight:600;color:var(--bar-ink,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .pj-mcal-bar:hover{background:color-mix(in srgb,var(--bar) 24%,var(--paper))}
+  /* 회원 막대 색을 고른 막대는 연하게 섞지 않고 고른 색 그대로(12-07 사용자 지적) */
+  .pj-mcal-bar.is-solid,.pm-prev.is-solid{background:var(--bar);color:var(--bar-ink,#fff)}
+  .pj-mcal-bar.is-solid:hover{background:color-mix(in srgb,var(--bar) 86%,#000)}
   .pj-mcal-bar:focus-visible{box-shadow:var(--ui-ring)}
   /* 끌어서 옮기거나 양 끝을 끌어 늘일 수 있는 막대 · 손대지 못하는 막대(남의 프로젝트)는 그냥 누르기만 된다 */
   .pj-mcal-bar.can-drag{position:relative;cursor:grab;touch-action:none}
@@ -10384,7 +10387,7 @@ window.BAROYAM_FONT=(function(){
                 </div>
                 <div class="pjs-sec" data-pjs-sec="member">
                 <!-- 12-04 사용자 요청 · 프로젝트 보드 회원 칩 순서 -->
-                <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.<br><b>캘린더 색</b> · 회원마다 <b>막대</b>·<b>글자</b> 색을 고르면 그 회원이 담당자인 프로젝트 막대가 그 색으로 보여요(막대 색을 고르지 않은 회원은 상태 색 그대로).</p>
+                <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.<br><b>캘린더 색</b> · 회원마다 <b>막대</b>·<b>글자</b> 색을 고르면 그 회원이 담당자인 프로젝트 막대가 고른 색 그대로 진하게 칠해져요(막대 색을 고르지 않은 회원은 상태 색 그대로).</p>
                 <div class="mg-list so-list" id="pmList"></div>
                 <div><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
                 </div>
@@ -17865,7 +17868,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   function look(n){
     if(!L) return '';
     const bar=L.memberBar(n), txt=L.memberText(n), b=bar||L.statusColor('진행중');
-    return '<span class="pm-look"><span class="pm-prev" style="--bar:'+esc(b)+(txt?';--bar-ink:'+esc(txt):'')+'" title="캘린더 막대 미리보기">'+esc(n)+' 프로젝트</span>'
+    return '<span class="pm-look"><span class="pm-prev'+(bar?' is-solid':'')+'" style="--bar:'+esc(b)+(txt?';--bar-ink:'+esc(txt):'')+'" title="캘린더 막대 미리보기">'+esc(n)+' 프로젝트</span>'
       +'<button type="button" class="ui-btn ghost sm pm-pick" data-pm-bar="'+esc(n)+'" title="막대 색 고르기"><i style="background:'+esc(b)+'"></i>막대</button>'
       +'<button type="button" class="ui-btn ghost sm pm-pick" data-pm-text="'+esc(n)+'" title="글자 색 고르기"><i class="is-t" style="color:'+esc(txt||'var(--ink)')+'">가</i>글자</button>'
       +(bar||txt?'<button type="button" class="ui-btn ghost sm" data-pm-clear="'+esc(n)+'" title="상태 색으로 되돌리기">↺</button>':'')
@@ -31770,7 +31773,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         /* 늘이는 손잡이는 막대의 진짜 끝에만 · 다른 주로 이어지는 쪽에는 달지 않는다 */
         const realL=sp.s>=ws&&!(noWk&&sp.s===ws), realR=sp.e<=we&&!(noWk&&sp.e===we);
         const grips=drag?(realL?'<i class="pj-mcal-grip is-l" data-grip="l"></i>':'')+(realR?'<i class="pj-mcal-grip is-r" data-grip="r"></i>':''):'';
-        bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}" data-id="${esc(p.id)}"
+        bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}${window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberBar(p.owner)?' is-solid':''}" data-id="${esc(p.id)}"
           style="grid-column:${c0+1}/${c1+2};grid-row:${lane+2};--bar:${esc((window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberBar(p.owner))||colorOf(p.status))}${window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberText(p.owner)?';--bar-ink:'+esc(window.BAROYAM_PJ_LOOK.memberText(p.owner)):''}"
           title="${esc(p.name)} · ${esc(p.status||'')} · 진행 ${range}${drag?' · 끌어서 옮기기, 끝을 끌어 늘이기':''}">${grips}<span class="pj-mcal-nm">${esc(p.name||'이름 없음')}</span>${drag?`<span class="pj-mcal-copy" role="button" data-cal-copy aria-label="${esc(p.name)} 복제" title="복제 · 예정 상태로">${ICON_COPY}</span>`:''}</button>`;
       });
