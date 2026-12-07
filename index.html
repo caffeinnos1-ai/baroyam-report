@@ -31747,7 +31747,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const monthStart=calMonth+'-01', monthEnd=dayAdd(monthStart,days-1);
     const items=state.projects.filter(o?o.filter:(p=>pjMatch(p))).map(p=>({p:p,sp:pjSpan(p)}))
       .filter(x=>x.sp&&x.sp.s<=gridEnd&&x.sp.e>=gridStart)
-      .sort((a,b)=>a.sp.s.localeCompare(b.sp.s)||b.sp.e.localeCompare(a.sp.e)||String(a.p.name||'').localeCompare(String(b.p.name||'')));
+      .sort((a,b)=>(isMeetingOwner(b.p.owner)-isMeetingOwner(a.p.owner))||a.sp.s.localeCompare(b.sp.s)||b.sp.e.localeCompare(a.sp.e)||String(a.p.name||'').localeCompare(String(b.p.name||'')));
     const inMonth=items.filter(x=>x.sp.s<=monthEnd&&x.sp.e>=monthStart).length;
     const colorOf=st=>(STATUSES.find(x=>x.k===st)||STATUSES[1]).c;
     const canAdd=canManageProject(null);                   /* 날짜 칸 + 는 프로젝트를 더할 수 있는 사람에게만 */
