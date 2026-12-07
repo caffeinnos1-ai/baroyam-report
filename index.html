@@ -5724,7 +5724,7 @@ window.BAROYAM_FONT=(function(){
   .pj-mcal-day.is-today .pj-mcal-num{background:var(--btn);color:#fff}
   .pj-mcal-bar{all:unset;box-sizing:border-box;z-index:1;min-width:0;height:var(--mcal-barh,22px);margin:0 4px;padding:0 8px;display:flex;align-items:center;
     border-radius:6px;border-left:3px solid var(--bar);background:color-mix(in srgb,var(--bar) 14%,var(--paper));
-    font-size:var(--mcal-bar,12px);font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+    font-size:var(--mcal-bar,12px);font-weight:600;color:var(--bar-ink,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .pj-mcal-bar:hover{background:color-mix(in srgb,var(--bar) 24%,var(--paper))}
   .pj-mcal-bar:focus-visible{box-shadow:var(--ui-ring)}
   /* 끌어서 옮기거나 양 끝을 끌어 늘일 수 있는 막대 · 손대지 못하는 막대(남의 프로젝트)는 그냥 누르기만 된다 */
@@ -8032,6 +8032,13 @@ window.BAROYAM_FONT=(function(){
   .pc-dot{all:unset;box-sizing:border-box;flex:none;width:14px;height:14px;margin:0 4px 0 6px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--line)}
   .pc-dot:focus-visible{outline:2px solid var(--btn);outline-offset:3px}
   .pc-was{flex:none;font-size:11.5px;color:var(--mute)}
+  /* 회원 탭 · 캘린더 막대 색·글자 색(12-07) */
+  .pm-look{flex:none;display:flex;align-items:center;gap:6px;margin-left:auto}
+  .pm-prev{flex:none;width:96px;height:24px;display:flex;align-items:center;padding:0 8px;box-sizing:border-box;border-radius:6px;border-left:3px solid var(--bar);
+    background:color-mix(in srgb,var(--bar) 14%,var(--paper));color:var(--bar-ink,var(--ink));font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-pick{display:inline-flex;align-items:center;gap:5px}
+  .pm-pick i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+  .pm-pick i.is-t{width:auto;height:auto;box-shadow:none;font-style:normal;font-weight:600}
   .pc-gone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}
   .pc-gone[hidden]{display:none}
   .pc-gone-item{display:inline-flex;align-items:center;gap:2px}
@@ -10377,7 +10384,7 @@ window.BAROYAM_FONT=(function(){
                 </div>
                 <div class="pjs-sec" data-pjs-sec="member">
                 <!-- 12-04 사용자 요청 · 프로젝트 보드 회원 칩 순서 -->
-                <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.</p>
+                <p class="mg-hint"><b>회원 순서</b> · 프로젝트 보드 회원 필터에 보이는 칩 순서예요. ▲▼ 로 옮기면 바로 저장돼 모든 회원에게 같이 보입니다.<br><b>캘린더 색</b> · 회원마다 <b>막대</b>·<b>글자</b> 색을 고르면 그 회원이 담당자인 프로젝트 막대가 그 색으로 보여요(막대 색을 고르지 않은 회원은 상태 색 그대로).</p>
                 <div class="mg-list so-list" id="pmList"></div>
                 <div><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
                 </div>
@@ -17590,17 +17597,18 @@ window.BAROYAM_PJ_LOOK=(function(){
   const STATUS=[['예정','#6b5fe0'],['진행중','#3b82f6'],['보류','#f08a24'],['완료','#22a05a'],['종료','#4b5563']];
   const ICON=[['메타','#0866ff'],['공지',''],['제품','']];   /* '' = 그 경로 색을 따라감 */
   const SZ={dow:14,num:14,bar:12}, SZ_MIN=10, SZ_MAX=28;   /* 캘린더 요일·날짜 글자 기본 크기(px) */
-  let v={hideWeekend:false,status:{},icon:{},size:{}};
-  const dirty=new Set();   /* 'w' · 's:상태' · 'i:경로' */
+  let v={hideWeekend:false,status:{},icon:{},size:{},mbar:{},mtext:{}};
+  const dirty=new Set();   /* 'w' · 's:상태' · 'i:경로' · 'z:크기' · 'b:회원 막대색' · 't:회원 글자색' */
+  const G={s:'status',i:'icon',z:'size',b:'mbar',t:'mtext'}, GS=Object.keys(G);
   function norm(x){
     if(typeof x==='string'){ try{ x=JSON.parse(x); }catch(e){ return null; } }
     if(!x||typeof x!=='object') return null;
-    return {hideWeekend:!!x.hideWeekend,status:Object.assign({},x.status||{}),icon:Object.assign({},x.icon||{}),size:Object.assign({},x.size||{})};
+    const o={hideWeekend:!!x.hideWeekend}; GS.forEach(p=>{ o[G[p]]=Object.assign({},x[G[p]]||{}); }); return o;
   }
   function take(x){
     x=norm(x); if(!x) return false;
     if(!dirty.has('w')) v.hideWeekend=x.hideWeekend;
-    ['status','icon','size'].forEach(g=>{ const p=g==='status'?'s:':g==='icon'?'i:':'z:';
+    GS.forEach(q=>{ const g=G[q], p=q+':';
       Object.keys(v[g]).forEach(k=>{ if(!dirty.has(p+k)&&!(k in x[g])) delete v[g][k]; });
       Object.keys(x[g]).forEach(k=>{ if(!dirty.has(p+k)) v[g][k]=x[g][k]; }); });
     return true;
@@ -17624,10 +17632,10 @@ window.BAROYAM_PJ_LOOK=(function(){
     DB.saveNotice&&DB.saveNotice(KEY,'pending');
     try{
       r=await DB.saveMerged(KEY,function(cur){
-        const out=norm(cur)||{hideWeekend:false,status:{},icon:{},size:{}};
+        const out=norm(cur)||norm({});
         keys.forEach(id=>{
           if(id==='w'){ out.hideWeekend=mine.hideWeekend; return; }
-          const g=id[0]==='s'?'status':id[0]==='z'?'size':'icon', k=id.slice(2);
+          const g=G[id[0]], k=id.slice(2);
           if(mine[g][k]) out[g][k]=mine[g][k]; else delete out[g][k];
         });
         out.updatedAt=Date.now(); return out;
@@ -17636,7 +17644,7 @@ window.BAROYAM_PJ_LOOK=(function(){
     busy=false;
     if(r){
       keys.forEach(id=>{
-        const g=id[0]==='s'?'status':id[0]==='z'?'size':'icon';
+        const g=G[id[0]];
         const same=id==='w'?mine.hideWeekend===v.hideWeekend:mine[g][id.slice(2)]===v[g][id.slice(2)];
         if(same) dirty.delete(id);
       });
@@ -17650,8 +17658,13 @@ window.BAROYAM_PJ_LOOK=(function(){
   function setIcon(k,c){ if(c&&!ok(c)) return; if((v.icon[k]||'')===(c||'')) return; if(c) v.icon[k]=c; else delete v.icon[k]; changed('i:'+k); }
   function calSize(){ const o={}; Object.keys(SZ).forEach(k=>{ const n=+v.size[k]; o[k]=n>=SZ_MIN&&n<=SZ_MAX?n:SZ[k]; }); return o; }
   function setSize(k,n){ if(!(k in SZ)) return; n=Math.round(+n); if(!(n>=SZ_MIN&&n<=SZ_MAX)) return; if(n===SZ[k]){ if(!(k in v.size)) return; delete v.size[k]; } else { if(v.size[k]===n) return; v.size[k]=n; } changed('z:'+k); }
+  /* 회원(담당자)마다 캘린더 막대 색·글자 색(12-07) · 막대 색을 정한 회원은 상태 색 대신 그 색 */
+  function memberBar(n){ return ok(v.mbar[n])?v.mbar[n]:''; }
+  function memberText(n){ return ok(v.mtext[n])?v.mtext[n]:''; }
+  function setMember(n,part,c){ if(!n||(part!=='bar'&&part!=='text')) return; if(c&&!ok(c)) return; const g=part==='bar'?'mbar':'mtext';
+    if((v[g][n]||'')===(c||'')) return; if(c) v[g][n]=c; else delete v[g][n]; changed((part==='bar'?'b:':'t:')+n); }
   function applyRemote(settings){ const x=settings&&settings[KEY]; if(x&&take(x)){ keepLocal(); fire(); } }
-  return {STATUS,ICON,SZ,SZ_MIN,SZ_MAX,calSize,setSize,hideWeekend:()=>v.hideWeekend,statusColor,statusCustom,iconColor,iconCustom,setWeekend,setStatus,setIcon,applyRemote};
+  return {memberBar,memberText,setMember,STATUS,ICON,SZ,SZ_MIN,SZ_MAX,calSize,setSize,hideWeekend:()=>v.hideWeekend,statusColor,statusCustom,iconColor,iconCustom,setWeekend,setStatus,setIcon,applyRemote};
 })();
 
 /* 프로젝트설정 화면 · 경로 줄마다 색 점(누르면 다음 색) · 이름 칸(고치고 나가면 저장) · ▲▼ · ✕(빼기) · 아래 추가 칸 · 뺀 경로는 되살리기 */
@@ -17848,15 +17861,39 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   const PO=window.BAROYAM_PJ_MEMBER_ORDER, box=document.getElementById('pmList'), resetBtn=document.getElementById('pmReset');
   if(!PO||!box) return;
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const L=window.BAROYAM_PJ_LOOK;
+  function look(n){
+    if(!L) return '';
+    const bar=L.memberBar(n), txt=L.memberText(n), b=bar||L.statusColor('진행중');
+    return '<span class="pm-look"><span class="pm-prev" style="--bar:'+esc(b)+(txt?';--bar-ink:'+esc(txt):'')+'" title="캘린더 막대 미리보기">'+esc(n)+' 프로젝트</span>'
+      +'<button type="button" class="ui-btn ghost sm pm-pick" data-pm-bar="'+esc(n)+'" title="막대 색 고르기"><i style="background:'+esc(b)+'"></i>막대</button>'
+      +'<button type="button" class="ui-btn ghost sm pm-pick" data-pm-text="'+esc(n)+'" title="글자 색 고르기"><i class="is-t" style="color:'+esc(txt||'var(--ink)')+'">가</i>글자</button>'
+      +(bar||txt?'<button type="button" class="ui-btn ghost sm" data-pm-clear="'+esc(n)+'" title="상태 색으로 되돌리기">↺</button>':'')
+      +'</span>';
+  }
+  function pick(btn,cur,fn){
+    const CP=window.baroyamColorPick;
+    if(!CP){ alert('색 고르기 창을 불러오지 못했어요. 새로고침 뒤 다시 눌러 주세요.'); return; }
+    CP.open(btn,String(cur||'#9ca3af').toUpperCase(),hex=>fn(hex.toLowerCase()));
+  }
   function render(){
+    if(document.querySelector('.bs-cpick:not([hidden])')) return later();   /* 색 창을 끄는 동안은 다시 그리지 않음 */
     const list=PO.names();
     box.innerHTML=list.map((n,i)=>'<div class="mg-group"><div class="mg-row">'
       +'<span class="mg-no">'+(i+1)+'</span><span class="mg-name so-name">'+esc(n)+'</span>'
+      +look(n)
       +'<span class="mg-move"><button type="button" data-pm-move="'+esc(n)+'" data-dir="-1"'+(i===0?' disabled':'')+' title="위로">▲</button>'
       +'<button type="button" data-pm-move="'+esc(n)+'" data-dir="1"'+(i===list.length-1?' disabled':'')+' title="아래로">▼</button></span>'
       +'</div></div>').join('')||'<p class="mg-hint">회원이 없습니다.</p>';
   }
-  box.addEventListener('click',e=>{ const m=e.target.closest('[data-pm-move]'); if(m&&!m.disabled) PO.move(m.dataset.pmMove,+m.dataset.dir); });
+  let t=null;
+  function later(){ clearTimeout(t); t=setTimeout(render,300); }
+  box.addEventListener('click',e=>{
+    const a=e.target.closest('[data-pm-bar]'); if(a&&L){ const n=a.dataset.pmBar; pick(a,L.memberBar(n)||L.statusColor('진행중'),c=>L.setMember(n,'bar',c)); return; }
+    const x=e.target.closest('[data-pm-text]'); if(x&&L){ const n=x.dataset.pmText; pick(x,L.memberText(n)||'#3d3d42',c=>L.setMember(n,'text',c)); return; }
+    const r=e.target.closest('[data-pm-clear]'); if(r&&L){ L.setMember(r.dataset.pmClear,'bar',''); L.setMember(r.dataset.pmClear,'text',''); return; }
+    const m=e.target.closest('[data-pm-move]'); if(m&&!m.disabled) PO.move(m.dataset.pmMove,+m.dataset.dir); });
+  document.addEventListener('baroyam:pj-look',later);
   if(resetBtn) resetBtn.addEventListener('click',()=>PO.reset());
   document.addEventListener('baroyam:pj-member-order',render);
   document.addEventListener('baroyam:members',render);
@@ -31734,7 +31771,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         const realL=sp.s>=ws&&!(noWk&&sp.s===ws), realR=sp.e<=we&&!(noWk&&sp.e===we);
         const grips=drag?(realL?'<i class="pj-mcal-grip is-l" data-grip="l"></i>':'')+(realR?'<i class="pj-mcal-grip is-r" data-grip="r"></i>':''):'';
         bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}" data-id="${esc(p.id)}"
-          style="grid-column:${c0+1}/${c1+2};grid-row:${lane+2};--bar:${esc(colorOf(p.status))}"
+          style="grid-column:${c0+1}/${c1+2};grid-row:${lane+2};--bar:${esc((window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberBar(p.owner))||colorOf(p.status))}${window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberText(p.owner)?';--bar-ink:'+esc(window.BAROYAM_PJ_LOOK.memberText(p.owner)):''}"
           title="${esc(p.name)} · ${esc(p.status||'')} · 진행 ${range}${drag?' · 끌어서 옮기기, 끝을 끌어 늘이기':''}">${grips}<span class="pj-mcal-nm">${esc(p.name||'이름 없음')}</span>${drag?`<span class="pj-mcal-copy" role="button" data-cal-copy aria-label="${esc(p.name)} 복제" title="복제 · 예정 상태로">${ICON_COPY}</span>`:''}</button>`;
       });
       let cells='';
