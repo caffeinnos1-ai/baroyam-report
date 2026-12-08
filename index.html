@@ -5701,6 +5701,7 @@ window.BAROYAM_FONT=(function(){
   .pj-mcal-box{padding:12px 12px 6px;border-radius:14px;background:var(--bg)}
   .pj-mcal-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .pj-mcal-move{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .pj-mcal-wk{display:inline-flex;align-items:center;gap:8px;margin-right:10px;font-size:12.5px;font-weight:500;color:var(--body)}
   .pj-mcal-month{font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.3px;margin:0 4px;min-width:108px;text-align:center}
   .pj-mcal-count{font-size:12px;font-weight:600;color:var(--mute)}
   .pj-mcal-hint{font-size:12px;color:var(--mute)}
@@ -17775,7 +17776,7 @@ window.BAROYAM_PJ_LOOK=(function(){
       return row('ic',s[0],L.iconColor(s[0],pathColor(s[0])),custom,(PC?PC.label(s[0]):s[0])+' 아이콘',custom?'직접 고른 색':(s[1]?'기본 색':'경로 색을 따라감'));
     }).join('');
   }
-  wk.addEventListener('click',()=>L.setWeekend(!L.hideWeekend()));
+  wk.addEventListener('click',()=>{ try{ localStorage.removeItem('baroyam_pj_wk_v1'); }catch(e){} L.setWeekend(!L.hideWeekend()); });
   const szBox=document.getElementById('plSize');
   const SZ_NAME={dow:['요일','일 월 화 … 머리 글자'],num:['날짜 숫자','칸 왼쪽 위 1, 2, 3 …'],bar:['프로젝트 이름','막대 안 글자 · 막대 높이도 따라감']};
   const prevBox=document.getElementById('plPrev'), szReset=document.getElementById('plSzReset');
@@ -31475,6 +31476,18 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   const pjTeam=p=>Array.isArray(p&&p.team)?p.team.filter(Boolean):[];
   /* 프로젝트마다 캘린더 막대 색·글자 색(12-08 사용자 요청) · p.barC·p.barT (projects.data 칸) ·
      프로젝트 색 → 담당자 회원 색(프로젝트설정 › 회원) → 상태 색 순으로 정한다 · 고른 막대 색은 연하게 섞지 않고 그대로 칠함 */
+  /* 캘린더 토·일 보기(12-08 사용자 요청) · 캘린더 머리 스위치로 이 브라우저에서만 바꾼다(baroyam_pj_wk_v1 = show|hide) ·
+     한 번도 안 바꿨으면 관리자 설정 › 프로젝트설정 › 캘린더 값을 따른다 */
+  const PJ_WK_LS='baroyam_pj_wk_v1';
+  function pjWkHidden(){
+    let v=''; try{ v=localStorage.getItem(PJ_WK_LS)||''; }catch(e){}
+    if(v==='show') return false; if(v==='hide') return true;
+    return !!(window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.hideWeekend());
+  }
+  function pjWkToggle(){
+    try{ localStorage.setItem(PJ_WK_LS,pjWkHidden()?'show':'hide'); }catch(e){}
+    renderCal(); if(typeof renderChTab==='function') renderChTab();
+  }
   const pjHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
   function pjBarLook(p){
     const L=window.BAROYAM_PJ_LOOK, own=(p&&p.owner)||'';
@@ -31835,7 +31848,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const colorOf=st=>(STATUSES.find(x=>x.k===st)||STATUSES[1]).c;
     const canAdd=canManageProject(null);                   /* 날짜 칸 + 는 프로젝트를 더할 수 있는 사람에게만 */
     /* 토·일 숨기기(관리자 설정 › 프로젝트설정 · 12-04) · 월~금 다섯 칸만 그리고 막대는 평일 칸으로 잘라 얹는다 */
-    const noWk=!!(window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.hideWeekend());
+    const noWk=pjWkHidden();
     const DAYS=noWk?[1,2,3,4,5]:[0,1,2,3,4,5,6];
     const calSz=window.BAROYAM_PJ_LOOK?window.BAROYAM_PJ_LOOK.calSize():{dow:14,num:14,bar:12};
     const barH=Math.max(22,Math.round(calSz.bar*1.85));   /* 막대 높이는 막대 글자 크기를 따른다 */   /* 요일·날짜 글자 크기(프로젝트설정 › 캘린더) */
@@ -31870,6 +31883,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     }
     host.innerHTML=`<div class="pj-mcal-head">
         <div class="pj-mcal-move">
+          <span class="pj-mcal-wk">토·일 보기<button type="button" class="ui-switch" role="switch" data-cal="wk" aria-checked="${!noWk}" aria-label="토요일·일요일 보기"></button></span>
           <button type="button" class="ui-btn ghost sm icon" data-cal="prev" aria-label="이전 달">‹</button>
           <b class="pj-mcal-month">${y}년 ${m}월</b>
           <button type="button" class="ui-btn ghost sm icon" data-cal="next" aria-label="다음 달">›</button>
@@ -32023,6 +32037,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       const nav=e.target.closest('[data-cal]');
       if(nav){
         const k=nav.dataset.cal;
+        if(k==='wk'){ pjWkToggle(); return; }
         if(k==='today') calMonthPj=kstToday().slice(0,7);
         else{ const [y,m]=calMonthPj.split('-').map(Number); calMonthPj=new Date(Date.UTC(y,m-1+(k==='next'?1:-1),1)).toISOString().slice(0,7); }
         renderCal();
@@ -32789,6 +32804,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const nav=e.target.closest('[data-cal]');
     if(nav){
       const k=nav.dataset.cal;
+      if(k==='wk'){ pjWkToggle(); return; }
       if(k==='today') chCalMonth=kstToday().slice(0,7);
       else{ const [y,m]=chCalMonth.split('-').map(Number); chCalMonth=new Date(Date.UTC(y,m-1+(k==='next'?1:-1),1)).toISOString().slice(0,7); }
       renderChTab(); return;
