@@ -23626,11 +23626,15 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     $('maBrand').querySelector('.t').textContent=brand||'전체 브랜드';
     $('maSortPick').querySelector('.t').textContent=(SORTS.find(o=>o.value===sortKey)||{label:'정렬'}).label+(sortDir>0?' (거꾸로)':'');
     paintTops(a,rows);
-    const nOn=rows.filter(r=>r.st==='ACTIVE').length;
+    /* '게재 중' = 고른 기간에 광고비가 나간 줄(12-08 사용자 요청 · 9월을 골라도 지금 켜진 캠페인만 보이던 것)
+       · 기간에 오늘이 들어 있으면 지금 켜져 있는 줄도 넣는다(오늘 아직 지출 0 인 새 광고) */
+    const spR=spanOf(range), withToday=!spR||spR.end>=kst();
+    const isOn=r=>(r.x&&r.x.spend>0)||(withToday&&r.st==='ACTIVE');
+    const nOn=rows.filter(isOn).length;
     if(show!=='on') show='all';
-    $('maShow').innerHTML=[['on','게재 중',nOn],['all','전체',rows.length]]
+    $('maShow').innerHTML=[['on',withToday?'게재 중':'이 기간 집행',nOn],['all','전체',rows.length]]
       .map(c=>'<button type="button" class="ui-chip" data-v="'+c[0]+'" aria-pressed="'+(show===c[0])+'">'+c[1]+' <b>'+c[2]+'</b></button>').join('');
-    if(show==='on') rows=rows.filter(r=>r.st==='ACTIVE');
+    if(show==='on') rows=rows.filter(isOn);
     /* 일예산 · 세트 예산(없으면 캠페인 예산 = 캠페인 예산 최적화) · 메타는 최소 단위(센트)로 주므로 원화가 아니면 ÷100 · 화면이 원화면 오늘 환율로 바꿈 */
     const budOf=Object.fromEntries((a.campaigns||[]).concat(a.adsets||[]).map(x=>[x.id,x.budget]));
     const fxNow=cur&&cur!=='KRW'&&inKrw()&&data.fx&&data.fx[cur]?(()=>{ const f=data.fx[cur], k=Object.keys(f).sort(); return k.length?f[k[k.length-1]]:null; })():null;
