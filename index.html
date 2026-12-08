@@ -23235,7 +23235,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
         ARCH[k]={t:Date.now(),days:d||(c&&c.days)||{},wait:false};
         ARCH_V++;
         try{ paint(); }catch(e){}
-        try{ gdPaintChart(); }catch(e){}
+        try{ gdPaint(); }catch(e){}
       })();
     }
     return waiting;
@@ -24689,7 +24689,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       if(e.target.closest('[data-gd-ai]')) gdAsk();
       const kb=e.target.closest('[data-gd-k]');
       const rb=e.target.closest('[data-gd-rng]');
-      if(rb){ if(rb.dataset.gdRng!==gdRng){ gdRng=rb.dataset.gdRng; gdRange=null; gdPaintChart(); } return; }
+      if(rb){ if(rb.dataset.gdRng!==gdRng){ gdRng=rb.dataset.gdRng; gdRange=null; gdPaint(); } return; }
       if(kb){ gdKey=kb.dataset.gdK; cardBox.querySelectorAll('[data-gd-k]').forEach(b=>{ const on=b===kb; b.classList.toggle('is-sel',on); b.setAttribute('aria-pressed',on); }); const sb=cardBox.querySelector('[data-gd-chart="sub"]'); if(sb) gdPaintOne(sb,gdKey,false); }   /* 위 ROAS 는 그대로(움직임 없음) */
     });
     document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&cardBox&&!cardBox.hidden) shut(); });
@@ -24699,7 +24699,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     cardBox.querySelectorAll('[data-big]').forEach(b=>{ const on=b.dataset.big===m; b.classList.toggle('is-on',on); b.setAttribute('aria-selected',on); });
     cardBox.querySelectorAll('[data-big-pane]').forEach(p=>{ p.hidden=p.dataset.bigPane!==m; });
     { const per=cardBox.querySelector('.gd-per-t');
-      per.innerHTML=curCard||m==='guide'?CAL_ICO+'<b>'+RANGE_TXT[range]+'</b><span>목록 기간 탭 기준'+(m==='guide'?(bigPerG?' · 통과·위험 판정 '+bigPerG:''):' · 영상·체류 칸은 최근 60일')+'</span>':''; }
+      per.innerHTML=m==='guide'?gdPerHtml():curCard?CAL_ICO+'<b>'+RANGE_TXT[range]+'</b><span>목록 기간 탭 기준 · 영상·체류 칸은 최근 60일</span>':''; }
     const body=cardBox.querySelector('[data-big-pane="card"]');
     if(m==='card'&&curCard){
       if(!body.innerHTML){ body.innerHTML=cardHtml(curCard); body.scrollTop=0; playVideo(); }
@@ -25497,8 +25497,10 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     /* 데이터 기준 기간은 창 머리 한 줄(.gd-per-t · bigHead)로 옮김(11-26) */
     /* 11-26 사용자 요청 · 위 여섯 칸은 소재 상세처럼 창 폭 전체로 크게(영상 위) · 나머지는 영상 오른쪽 */
     /* 11-26 사용자 요청 · 위 여섯 칸과 노출→구매는 소재 상세와 같이 정밀성과 목록에서 고른 기간 값 · 판정(통과·위험)·그래프만 판정 기간 */
-    const SX=shownX[gdCur], X=SX&&SX.x, RB=SX&&SX.R&&SX.R.roas!=null?SX.R.roas:null;
-    const V=X?{sp:X.spend||0,rev:X.rev||0,buy:X.buy||0,clk:X.clicks||0,imp:X.imp||0,cart:X.cart||0,roas:X.roas,ctr:X.ctr}:g;
+    /* 12-08 사용자 요청 · 위 여섯 칸·노출→구매도 아래 그래프 기간(최근 3·7·30일 · 범위 선택)을 따른다(예전엔 목록 기간 탭) */
+    const SX=shownX[gdCur], RB=SX&&SX.R&&SX.R.roas!=null?SX.R.roas:null;
+    const V=gdSum(g);
+    { const per=gdBox.querySelector('.gd-per-t'); if(per) per.innerHTML=gdPerHtml(); }
     const hasV=V.sp>0&&V.imp>0, gap=RB!=null&&V.roas!=null?Math.round(V.roas-RB):null;
     gdBox.querySelector('.gd-top').innerHTML=
       (note?'<p class="gd-note is-'+g.k+'">'+note+'</p>':'')
@@ -25525,12 +25527,36 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     if(gdRangeBtn) return gdRangeBtn;
     gdRangeBtn=document.createElement('button'); gdRangeBtn.className='gd-rng-pick';
     if(window.UI&&window.UI.datePicker) gdRangePick=window.UI.datePicker(gdRangeBtn,{mode:'range',max:kst(),min:yearFirst(),placeholder:'범위 선택',presets:[],   /* 11-30 사용자 요청 · 빠른 선택 칩은 뺌(옆 탭에 이미 있음) */
-      onChange:v=>{ if(v&&v.start){ gdRange={start:v.start,end:v.end||v.start}; gdRng='range'; } else { gdRange=null; gdRng='7'; } gdPaintChart(); }});
+      onChange:v=>{ if(v&&v.start){ gdRange={start:v.start,end:v.end||v.start}; gdRng='range'; } else { gdRange=null; gdRng='7'; } gdPaint(); }});
     gdRangeBtn.title='올해 1월 1일부터 기간 고르기';
     return gdRangeBtn;
   }
   /* 기간 단추 메모 ·   /* 11-26 사용자 요청 · 기간 단추: 최근 3일 · 7일 · 30일(오늘 포함) · 지난주 · 지지난주(월~일) */   /* 11-11 사용자 요청 · 기간 고르기: base = 판정 기간(평일 7일 / 게재 1일째부터) · 30 = 최근 30일(주말 포함) */
   /* 11-26 사용자 요청 · 그래프 두 칸: 위는 늘 ROAS(기간 단추가 두 그래프를 같이 바꿈), 아래는 위 여섯 칸에서 누른 값(처음엔 광고비) */
+  /* 그래프 기간의 날짜들(위 여섯 칸·노출→구매·그래프가 같이 씀) · 60일보다 앞이면 보관 파일을 받음 */
+  function gdDays(){
+    const T=kst(), back=(e,n)=>Array.from({length:n},(_,i)=>dayAdd(e,i-n+1));
+    if(gdRng==='range'&&gdRange){ const o=[]; for(let d=gdRange.start;d<=gdRange.end&&o.length<400;d=dayAdd(d,1)) o.push(d); return o; }
+    return gdRng==='3'?back(T,3):gdRng==='30'?back(T,30):back(T,7);
+  }
+  function gdDayMap(a,days){
+    let D=a.adDaily||{}, wait=false;
+    if(days.length&&days[0]<dayAdd(kst(),-(AD_DAYS-1))){ wait=archNeed(a,days[0]); D=adDays(a); }
+    return {D,wait};
+  }
+  function gdSum(g){
+    const a=acc(), days=gdDays(), {D}=gdDayMap(a,days), m=[0,0,0,0,0,0];
+    const tI=((a.insights||{}).today||{}).ad||{};
+    days.forEach(d=>{ const day=D[d]; g.ids.forEach(id=>{ let v=day&&day[id];
+      if(!v&&d===kst()&&tI[id]){ const x=tI[id]; v=[x.spend||0,x.rev||0,x.buy||0,x.clicks||0,x.imp||0,x.cart||0]; }
+      if(v) for(let i=0;i<6;i++) m[i]+=v[i]||0; }); });
+    return {sp:m[0],rev:m[1],buy:m[2],clk:m[3],imp:m[4],cart:m[5],roas:m[0]?m[1]/m[0]*100:null,ctr:m[4]?m[3]/m[4]*100:null};
+  }
+  function gdPerHtml(){
+    const days=gdDays(), md=d=>(+d.slice(5,7))+'.'+(+d.slice(8,10));
+    const t=gdRng==='range'&&gdRange?(days.length===1?md(days[0]):md(days[0])+'~'+md(days[days.length-1])):'최근 '+gdRng+'일';
+    return CAL_ICO+'<b>'+t+'</b><span>그래프 기간 기준'+(bigPerG?' · 통과·위험 판정 '+bigPerG:'')+'</span>';
+  }
   function gdPaintChart(){
     if(!gdBox) return;
     gdBox.querySelectorAll('.gd-chart[data-gd-chart]').forEach(b=>gdPaintOne(b,b.dataset.gdChart==='top'?'roas':gdKey,b.dataset.gdChart==='top'));
@@ -25538,12 +25564,10 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   function gdPaintOne(box,key,withTabs){
     const g=shownGuide[gdCur]; if(!g) return;
     const a=acc(), cur=a.currency, WD='일월화수목금토';
-    let D=a.adDaily||{}, archWait=false;
-    const T=kst(), back=(e,n)=>Array.from({length:n},(_,i)=>dayAdd(e,i-n+1)), mon=dayAdd(T,-((dowOf(T)+6)%7));
-    const span=(a,b)=>{ const o=[]; for(let d=a;d<=b&&o.length<400;d=dayAdd(d,1)) o.push(d); return o; };
-    const days=gdRng==='range'&&gdRange?span(gdRange.start,gdRange.end):gdRng==='3'?back(T,3):gdRng==='30'?back(T,30):back(T,7);
+    const T=kst(), mon=dayAdd(T,-((dowOf(T)+6)%7));
+    const days=gdDays();
     const r30=days.length>14, band=gdRng==='30', lng=days.length>62;
-    if(days.length&&days[0]<dayAdd(kst(),-(AD_DAYS-1))){ archWait=archNeed(a,days[0]); D=adDays(a); }   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
+    const {D,wait:archWait}=gdDayMap(a,days);   /* 막대가 많으면 30일과 같이 좁게 · 지난주 띠는 최근 30일에서만 */
     const wkOf=d=>d>=dayAdd(mon,-7)&&d<mon?'lw':d>=dayAdd(mon,-14)&&d<dayAdd(mon,-7)?'llw':'';
     const rows=days.map(d=>{ const m=[0,0,0,0,0], day=D[d]; if(day) g.ids.forEach(id=>{ const v=day[id]; if(v) for(let i=0;i<5;i++) m[i]+=v[i]||0; });
       const val={roas:m[0]?m[1]/m[0]*100:null,sp:m[0],rev:m[1],ctr:m[4]?m[3]/m[4]*100:null,imp:m[4],cpc:m[3]?m[0]/m[3]:null}[key];
