@@ -8060,6 +8060,8 @@ window.BAROYAM_FONT=(function(){
     background:color-mix(in srgb,var(--bar) 14%,var(--paper));color:var(--bar-ink,var(--ink));font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pm-pick{display:inline-flex;align-items:center;gap:5px}
   .pjf-barc{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+  .pc-bar{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+  .pc-bar+.mg-move{margin-left:6px}
   .pjf-barc-note{font-size:11.5px;color:var(--mute)}
   .pm-pick i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
   .pm-pick i.is-t{width:auto;height:auto;box-shadow:none;font-style:normal;font-weight:600}
@@ -10413,7 +10415,7 @@ window.BAROYAM_FONT=(function(){
                 <div><button type="button" class="ui-btn sm ghost" id="pmReset">회원설정 순서로</button></div>
                 </div>
                 <div class="pjs-sec" data-pjs-sec="path" hidden>
-                <p class="mg-hint"><b>경로</b> · 프로젝트 보드의 경로 필터와 프로젝트 창의 경로 목록이에요. 고친 것은 바로 저장돼 모든 회원에게 같이 보입니다.<br>색 점을 누르면 색을 고르는 창이 뜨고, ✕ 로 뺀 경로는 아래에서 되살릴 수 있어요. 이름을 바꿔도 이미 적힌 프로젝트는 그대로 따라옵니다.<br><b>업무</b>는 경로를 고르지 않은 프로젝트(새 프로젝트의 기본값)라 늘 맨 앞에 있고 고치거나 뺄 수 없어요.</p>
+                <p class="mg-hint"><b>경로</b> · 프로젝트 보드의 경로 필터와 프로젝트 창의 경로 목록이에요. 고친 것은 바로 저장돼 모든 회원에게 같이 보입니다.<br>색 점을 누르면 색을 고르는 창이 뜨고, ✕ 로 뺀 경로는 아래에서 되살릴 수 있어요. 이름을 바꿔도 이미 적힌 프로젝트는 그대로 따라옵니다.<br><b>막대·글자</b>는 캘린더에서 그 경로 프로젝트 막대 색이에요. 고르면 담당자(회의용 등) 색보다 먼저, 고른 색 그대로 진하게 칠해져요. 프로젝트 창에서 따로 고른 색이 가장 먼저입니다.<br><b>업무</b>는 경로를 고르지 않은 프로젝트(새 프로젝트의 기본값)라 늘 맨 앞에 있고 고치거나 뺄 수 없어요.</p>
                 <div class="mg-list so-list" id="pcList"></div>
                 <form class="mg-add-item" id="pcAdd"><input type="text" maxlength="20" placeholder="새 경로 이름" autocomplete="off"><button type="submit">추가</button></form>
                 <div class="pc-gone" id="pcGone" hidden></div>
@@ -17621,9 +17623,9 @@ window.BAROYAM_PJ_LOOK=(function(){
   const STATUS=[['예정','#6b5fe0'],['진행중','#3b82f6'],['보류','#f08a24'],['완료','#22a05a'],['종료','#4b5563']];
   const ICON=[['메타','#0866ff'],['공지',''],['제품','']];   /* '' = 그 경로 색을 따라감 */
   const SZ={dow:14,num:14,bar:12}, SZ_MIN=10, SZ_MAX=28;   /* 캘린더 요일·날짜 글자 기본 크기(px) */
-  let v={hideWeekend:false,status:{},icon:{},size:{},mbar:{},mtext:{}};
+  let v={hideWeekend:false,status:{},icon:{},size:{},mbar:{},mtext:{},cbar:{},ctext:{}};
   const dirty=new Set();   /* 'w' · 's:상태' · 'i:경로' · 'z:크기' · 'b:회원 막대색' · 't:회원 글자색' */
-  const G={s:'status',i:'icon',z:'size',b:'mbar',t:'mtext'}, GS=Object.keys(G);
+  const G={s:'status',i:'icon',z:'size',b:'mbar',t:'mtext',c:'cbar',x:'ctext'}, GS=Object.keys(G);   /* c·x = 경로(p.channel 값)마다 캘린더 막대·글자 색(12-08) */
   function norm(x){
     if(typeof x==='string'){ try{ x=JSON.parse(x); }catch(e){ return null; } }
     if(!x||typeof x!=='object') return null;
@@ -17687,8 +17689,12 @@ window.BAROYAM_PJ_LOOK=(function(){
   function memberText(n){ return ok(v.mtext[n])?v.mtext[n]:''; }
   function setMember(n,part,c){ if(!n||(part!=='bar'&&part!=='text')) return; if(c&&!ok(c)) return; const g=part==='bar'?'mbar':'mtext';
     if((v[g][n]||'')===(c||'')) return; if(c) v[g][n]=c; else delete v[g][n]; changed((part==='bar'?'b:':'t:')+n); }
+  function chanBar(k){ return k&&ok(v.cbar[k])?v.cbar[k]:''; }
+  function chanText(k){ return k&&ok(v.ctext[k])?v.ctext[k]:''; }
+  function setChan(k,part,c){ if(!k||(part!=='bar'&&part!=='text')) return; if(c&&!ok(c)) return; const g=part==='bar'?'cbar':'ctext';
+    if((v[g][k]||'')===(c||'')) return; if(c) v[g][k]=c; else delete v[g][k]; changed((part==='bar'?'c:':'x:')+k); }
   function applyRemote(settings){ const x=settings&&settings[KEY]; if(x&&take(x)){ keepLocal(); fire(); } }
-  return {memberBar,memberText,setMember,STATUS,ICON,SZ,SZ_MIN,SZ_MAX,calSize,setSize,hideWeekend:()=>v.hideWeekend,statusColor,statusCustom,iconColor,iconCustom,setWeekend,setStatus,setIcon,applyRemote};
+  return {memberBar,memberText,setMember,chanBar,chanText,setChan,STATUS,ICON,SZ,SZ_MIN,SZ_MAX,calSize,setSize,hideWeekend:()=>v.hideWeekend,statusColor,statusCustom,iconColor,iconCustom,setWeekend,setStatus,setIcon,applyRemote};
 })();
 
 /* 프로젝트설정 화면 · 경로 줄마다 색 점(누르면 다음 색) · 이름 칸(고치고 나가면 저장) · ▲▼ · ✕(빼기) · 아래 추가 칸 · 뺀 경로는 되살리기 */
@@ -17697,6 +17703,19 @@ window.BAROYAM_PJ_LOOK=(function(){
   const box=document.getElementById('pcList'), addForm=document.getElementById('pcAdd'), gone=document.getElementById('pcGone');
   if(!PC||!box||!addForm||!gone) return;
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* 경로마다 캘린더 막대·글자 색(12-08) · 고르면 그 경로 프로젝트 막대를 그 색으로 꽉 칠함(담당자 색보다 먼저) */
+  const LK=()=>window.BAROYAM_PJ_LOOK;
+  function barBtns(x){
+    const L=LK(); if(!L||!L.chanBar) return '';
+    const b=L.chanBar(x.k), t=L.chanText(x.k);
+    return '<span class="pc-bar">'
+      +'<button type="button" class="ui-btn ghost sm pm-pick" data-pc-bar="'+esc(x.k)+'" title="캘린더 막대 색"><i style="background:'+esc(b||'transparent')+(b?'':';border:1px dashed var(--mute)')+'"></i>막대</button>'
+      +'<button type="button" class="ui-btn ghost sm pm-pick" data-pc-text="'+esc(x.k)+'" title="캘린더 막대 글자 색"><i class="is-t" style="color:'+esc(t||'var(--mute)')+'">가</i>글자</button>'
+      +(b||t?'<button type="button" class="ui-btn ghost sm" data-pc-barclear="'+esc(x.k)+'" title="막대 색 되돌리기">↺</button>':'')
+      +'</span>';
+  }
+  function later(){ clearTimeout(later.t); later.t=setTimeout(function w(){ if(document.querySelector('.bs-cpick:not([hidden])')) later.t=setTimeout(w,300); else render(); },120); }
+  document.addEventListener('baroyam:pj-look',later);
   function render(){
     if(box.contains(document.activeElement)&&document.activeElement.matches('[data-pc-name]')) return;   /* 이름을 적는 중에는 다시 그리지 않는다 */
     const live=PC.all().filter(x=>!x.del), dead=PC.all().filter(x=>x.del&&!x.gone);
@@ -17704,6 +17723,7 @@ window.BAROYAM_PJ_LOOK=(function(){
       +'<button type="button" class="pc-dot" data-pc-color="'+esc(x.id)+'" style="background:'+esc(x.c)+'" title="색 바꾸기" aria-label="'+esc(x.l||x.k)+' 색 바꾸기"></button>'
       +'<input class="mg-name" data-pc-name="'+esc(x.id)+'" value="'+esc(x.l||x.k)+'" maxlength="20" aria-label="경로 이름">'
       +(x.l&&x.l!==x.k?'<span class="pc-was" title="프로젝트에 저장된 값">처음 이름 '+esc(x.k)+'</span>':'')
+      +barBtns(x)
       +'<span class="mg-move"><button type="button" data-pc-move="'+esc(x.id)+'" data-dir="-1"'+(i===0?' disabled':'')+' title="위로">▲</button>'
       +'<button type="button" data-pc-move="'+esc(x.id)+'" data-dir="1"'+(i===live.length-1?' disabled':'')+' title="아래로">▼</button></span>'
       +'<button type="button" class="mg-del" data-pc-del="'+esc(x.id)+'" title="빼기" aria-label="'+esc(x.l||x.k)+' 빼기">✕</button>'
@@ -17712,6 +17732,15 @@ window.BAROYAM_PJ_LOOK=(function(){
     gone.innerHTML=dead.length?'<span>뺀 경로</span>'+dead.map(x=>'<span class="pc-gone-item"><button type="button" class="ui-chip" data-pc-back="'+esc(x.id)+'" title="되살리기">'+esc(x.l||x.k)+' ↺</button><button type="button" class="pc-gone-x" data-pc-purge="'+esc(x.id)+'" title="목록에서 삭제" aria-label="'+esc(x.l||x.k)+' 목록에서 삭제">✕</button></span>').join(''):'';
   }
   box.addEventListener('click',e=>{
+    const bb=e.target.closest('[data-pc-bar],[data-pc-text]');
+    if(bb){ const L=LK(), CP=window.baroyamColorPick, isBar='pcBar' in bb.dataset, k=isBar?bb.dataset.pcBar:bb.dataset.pcText;
+      if(!L||!CP) return;
+      e.stopPropagation();
+      const cur=isBar?L.chanBar(k):L.chanText(k), def=isBar?((PC.all().find(y=>y.k===k)||{}).c||'#3d3d42'):'#ffffff';
+      CP.open(bb,String(cur||def).toUpperCase(),hex=>{ L.setChan(k,isBar?'bar':'text',hex.toLowerCase()); });
+      return; }
+    const bc=e.target.closest('[data-pc-barclear]');
+    if(bc){ const L=LK(); if(L){ L.setChan(bc.dataset.pcBarclear,'bar',''); L.setChan(bc.dataset.pcBarclear,'text',''); } return; }
     const c=e.target.closest('[data-pc-color]');
     if(c){ const id=c.dataset.pcColor, x=PC.all().find(y=>y.id===id), CP=window.baroyamColorPick;
       if(CP&&x) CP.open(c,(x.c||'#9ca3af').toUpperCase(),hex=>{ c.style.background=hex; PC.setColor(id,hex.toLowerCase()); });
@@ -31517,16 +31546,19 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   const pjHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
   function pjBarLook(p){
     const L=window.BAROYAM_PJ_LOOK, own=(p&&p.owner)||'';
-    const bar=pjHex(p&&p.barC)?p.barC:(L?L.memberBar(own):'');
-    const txt=pjHex(p&&p.barT)?p.barT:(L?L.memberText(own):'');
-    return {bar,txt,c:bar||((STATUSES.find(x=>x.k===(p&&p.status))||STATUSES[1]).c),solid:!!bar};
+    const ch=(p&&p.channel)||'', cb=L&&L.chanBar?L.chanBar(ch):'', mb=L?L.memberBar(own):'';
+    /* 12-08 사용자 요청 · 경로 색(디자인인팀·메타·공지 등)이 담당자(회의용) 색보다 먼저 */
+    const bar=pjHex(p&&p.barC)?p.barC:(cb||mb);
+    const txt=pjHex(p&&p.barT)?p.barT:((L&&L.chanText?L.chanText(ch):'')||(cb?'':(L?L.memberText(own):'')));
+    const src=pjHex(p&&p.barC)?'own':cb?'chan':mb?'member':'status';
+    return {bar,txt,src,c:bar||((STATUSES.find(x=>x.k===(p&&p.status))||STATUSES[1]).c),solid:!!bar};
   }
   function pjBarHtml(p){
     const k=pjBarLook(p), ed=canManageProject(p), mine=pjHex(p.barC)||pjHex(p.barT);
     return (ed?`<button type="button" class="ui-btn ghost sm pm-pick" data-barc-pick="bar"><i style="background:${esc(k.c)}"></i>막대</button>`
         +`<button type="button" class="ui-btn ghost sm pm-pick" data-barc-pick="text"><i class="is-t" style="color:${esc(k.txt||'var(--ink)')}">가</i>글자</button>`
         +(mine?`<button type="button" class="ui-btn ghost sm" data-barc-clear title="기본 색으로">↺</button>`:''):'')
-      +`<span class="pjf-barc-note">${mine?'이 프로젝트만 따로 고른 색':(k.solid?'담당자 색':'상태 색')}</span>`;
+      +`<span class="pjf-barc-note">${mine?'이 프로젝트만 따로 고른 색':({chan:'경로 색',member:'담당자 색'}[k.src]||'상태 색')}</span>`;
   }
   function pjBarPaint(){ const box=form.querySelector('[data-barc]'); if(box&&editingProject){ const nm=form.querySelector('.pjf-name'); if(nm) editingProject.name=nm.value; box.innerHTML=pjBarHtml(editingProject); } }
   form.addEventListener('click',e=>{
