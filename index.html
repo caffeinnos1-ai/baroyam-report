@@ -24718,6 +24718,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const pill=cardBox.querySelector('.gd-pill'), sub=cardBox.querySelector('.gd-sub-t');
     pill.hidden=!g; sub.textContent='';
     bigPerG='';
+    gdFromList();
     if(g){ pill.className='ma-guide gd-pill is-'+g.k; pill.textContent=GUIDE_TXT[g.k]; sub.textContent=(g.run?'운영 단계':'소재 테스트')+(g.n!=null?' · 게재 '+g.n+'일째':'');
       /* 판정 기간 · 예전엔 행동지침 왼쪽 맨 위 띠였는데 머리 한 줄로 올림(11-26 사용자 요청 · 공간) */
       if(g.from){ const WD='일월화수목금토', dw=d=>(+d.slice(5,7))+'.'+(+d.slice(8,10))+'('+WD[new Date(d+'T00:00:00').getDay()]+')';
@@ -25552,10 +25553,22 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       if(v) for(let i=0;i<6;i++) m[i]+=v[i]||0; }); });
     return {sp:m[0],rev:m[1],buy:m[2],clk:m[3],imp:m[4],cart:m[5],roas:m[0]?m[1]/m[0]*100:null,ctr:m[4]?m[3]/m[4]*100:null};
   }
+  /* 12-08 사용자 요청 · 큰 창을 열 때 그래프 기간을 정밀성과 목록에서 고른 기간으로 맞춘다(오늘·어제·3일·7일·이번달·범위) · 창 안에서 바꾸면 그 기간 */
+  let gdListKey='';
+  function gdFromList(){
+    const sp=spanOf(range);
+    if(range==='d3'){ gdRng='3'; gdRange=null; }
+    else if(range==='d7'){ gdRng='7'; gdRange=null; }
+    else if(sp){ gdRng='range'; gdRange={start:sp.start,end:sp.end}; }
+    else { const t=kst(); gdRng='range'; gdRange={start:t,end:t}; }   /* 오늘 */
+    gdListKey=gdRng+'|'+(gdRange?gdRange.start+'~'+gdRange.end:'');
+    if(gdRangePick) try{ gdRangePick.set(gdRng==='range'?gdRange:null); }catch(e){}
+  }
   function gdPerHtml(){
     const days=gdDays(), md=d=>(+d.slice(5,7))+'.'+(+d.slice(8,10));
-    const t=gdRng==='range'&&gdRange?(days.length===1?md(days[0]):md(days[0])+'~'+md(days[days.length-1])):'최근 '+gdRng+'일';
-    return CAL_ICO+'<b>'+t+'</b><span>그래프 기간 기준'+(bigPerG?' · 통과·위험 판정 '+bigPerG:'')+'</span>';
+    const same=gdListKey===gdRng+'|'+(gdRange?gdRange.start+'~'+gdRange.end:'');
+    const t=same?RANGE_TXT[range]:gdRng==='range'&&gdRange?(days.length===1?md(days[0]):md(days[0])+'~'+md(days[days.length-1])):'최근 '+gdRng+'일';
+    return CAL_ICO+'<b>'+t+'</b><span>'+(same?'정밀성과 기간 기준':'그래프 기간 기준')+(bigPerG?' · 통과·위험 판정 '+bigPerG:'')+'</span>';
   }
   function gdPaintChart(){
     if(!gdBox) return;
@@ -25597,7 +25610,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
           +'<i style="height:'+(r.val?Math.max(1.5,r.val/max*100).toFixed(1):0)+'%;animation-delay:'+(i*(r30?14:60))+'ms"></i>'
           +'<span>'+(+r.d.slice(5,7))+'.'+(+r.d.slice(8,10))+'<small>'+WD[dt.getDay()]+'</small></span></div>'; }).join('')+'</div>';
     const slot=box.querySelector('[data-gd-rng-slot]');
-    if(slot){ const rb=gdRangeEl(); slot.replaceWith(rb); rb.classList.toggle('is-on',gdRng==='range'); if(gdRangePick&&gdRng!=='range') gdRangePick.set(null); }
+    if(slot){ const rb=gdRangeEl(); slot.replaceWith(rb); rb.classList.toggle('is-on',gdRng==='range'); if(gdRangePick) gdRangePick.set(gdRng==='range'&&gdRange?gdRange:null); }
   }
   function gdPaintAi(){
     if(!gdBox||gdBox.hidden||bigMode!=='guide'||GD_AI_OFF) return;
