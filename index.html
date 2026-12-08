@@ -8045,6 +8045,9 @@ window.BAROYAM_FONT=(function(){
   .pm-prev{flex:none;width:96px;height:24px;display:flex;align-items:center;padding:0 8px;box-sizing:border-box;border-radius:6px;border-left:3px solid var(--bar);
     background:color-mix(in srgb,var(--bar) 14%,var(--paper));color:var(--bar-ink,var(--ink));font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pm-pick{display:inline-flex;align-items:center;gap:5px}
+  .pjf-barc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pjf-barc .pm-prev{width:auto;max-width:150px;height:30px}
+  .pjf-barc-note{font-size:11.5px;color:var(--mute)}
   .pm-pick i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
   .pm-pick i.is-t{width:auto;height:auto;box-shadow:none;font-style:normal;font-weight:600}
   .pc-gone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}
@@ -31383,6 +31386,9 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
            <div class="pjf-row"><span class="pjf-rl">우선순위</span>
              <div class="pjf-rc">${chipRow('urgent',PRIORITIES,cur.urgent?'긴급':'보통')}</div>
            </div>
+           <div class="pjf-row"><span class="pjf-rl">캘린더 색</span>
+             <div class="pjf-rc pjf-barc" data-barc>${pjBarHtml(cur)}</div>
+           </div>
          </div>
        </div>
        <div class="pjf-prog">
@@ -31467,6 +31473,40 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* 함께하는 담당자(12-04 사용자 요청) · p.team = [회원 이름…] (projects.data 칸) · 주 담당자는 owner 그대로 ·
      회원 필터·내 프로젝트에서도 함께하는 사람의 프로젝트로 셈 */
   const pjTeam=p=>Array.isArray(p&&p.team)?p.team.filter(Boolean):[];
+  /* 프로젝트마다 캘린더 막대 색·글자 색(12-08 사용자 요청) · p.barC·p.barT (projects.data 칸) ·
+     프로젝트 색 → 담당자 회원 색(프로젝트설정 › 회원) → 상태 색 순으로 정한다 · 고른 막대 색은 연하게 섞지 않고 그대로 칠함 */
+  const pjHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+  function pjBarLook(p){
+    const L=window.BAROYAM_PJ_LOOK, own=(p&&p.owner)||'';
+    const bar=pjHex(p&&p.barC)?p.barC:(L?L.memberBar(own):'');
+    const txt=pjHex(p&&p.barT)?p.barT:(L?L.memberText(own):'');
+    return {bar,txt,c:bar||((STATUSES.find(x=>x.k===(p&&p.status))||STATUSES[1]).c),solid:!!bar};
+  }
+  function pjBarHtml(p){
+    const k=pjBarLook(p), ed=canManageProject(p), mine=pjHex(p.barC)||pjHex(p.barT);
+    return `<span class="pm-prev${k.solid?' is-solid':''}" style="--bar:${esc(k.c)}${k.txt?';--bar-ink:'+esc(k.txt):''}">${esc(p.name||'프로젝트')}</span>`
+      +(ed?`<button type="button" class="ui-btn ghost sm pm-pick" data-barc-pick="bar"><i style="background:${esc(k.c)}"></i>막대</button>`
+        +`<button type="button" class="ui-btn ghost sm pm-pick" data-barc-pick="text"><i class="is-t" style="color:${esc(k.txt||'var(--ink)')}">가</i>글자</button>`
+        +(mine?`<button type="button" class="ui-btn ghost sm" data-barc-clear title="기본 색으로">↺</button>`:''):'')
+      +`<span class="pjf-barc-note">${mine?'이 프로젝트만 따로 고른 색':(k.solid?'담당자 색':'상태 색')}</span>`;
+  }
+  function pjBarPaint(){ const box=form.querySelector('[data-barc]'); if(box&&editingProject){ const nm=form.querySelector('.pjf-name'); if(nm) editingProject.name=nm.value; box.innerHTML=pjBarHtml(editingProject); } }
+  form.addEventListener('click',e=>{
+    const t=editingProject; if(!t||!form.querySelector('[data-barc]')||!canManageProject(t)) return;
+    const pk=e.target.closest('[data-barc-pick]');
+    if(pk){
+      e.stopPropagation();
+      const CP=window.baroyamColorPick;
+      if(!CP){ alert('색 고르기 창을 불러오지 못했어요. 새로고침 뒤 다시 눌러 주세요.'); return; }
+      const isBar=pk.dataset.barcPick==='bar', k=pjBarLook(t);
+      CP.open(pk,String(isBar?k.c:(k.txt||'#3d3d42')).toUpperCase(),hex=>{
+        hex=hex.toLowerCase(); if(isBar) t.barC=hex; else t.barT=hex;
+        save(); clearTimeout(pjBarPaint.t); pjBarPaint.t=setTimeout(()=>{ if(!document.querySelector('.bs-cpick:not([hidden])')) pjBarPaint(); else pjBarPaint.t=setTimeout(function w(){ if(document.querySelector('.bs-cpick:not([hidden])')) pjBarPaint.t=setTimeout(w,300); else pjBarPaint(); },300); },300);
+      });
+      return;
+    }
+    if(e.target.closest('[data-barc-clear]')){ delete t.barC; delete t.barT; pjBarPaint(); save(); }
+  });
   const pjHas=(p,name)=>(p.owner||'')===name||pjTeam(p).includes(name);
   function pjTeamHtml(p){
     const ed=canManageProject(p);
@@ -31816,8 +31856,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
         /* 늘이는 손잡이는 막대의 진짜 끝에만 · 다른 주로 이어지는 쪽에는 달지 않는다 */
         const realL=sp.s>=ws&&!(noWk&&sp.s===ws), realR=sp.e<=we&&!(noWk&&sp.e===we);
         const grips=drag?(realL?'<i class="pj-mcal-grip is-l" data-grip="l"></i>':'')+(realR?'<i class="pj-mcal-grip is-r" data-grip="r"></i>':''):'';
-        bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}${window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberBar(p.owner)?' is-solid':''}" data-id="${esc(p.id)}"
-          style="grid-column:${c0+1}/${c1+2};grid-row:${lane+2};--bar:${esc((window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberBar(p.owner))||colorOf(p.status))}${window.BAROYAM_PJ_LOOK&&window.BAROYAM_PJ_LOOK.memberText(p.owner)?';--bar-ink:'+esc(window.BAROYAM_PJ_LOOK.memberText(p.owner)):''}"
+        bars+=`<button type="button" class="pj-mcal-bar${sp.s<ws?' is-cont-l':''}${sp.e>we?' is-cont-r':''}${drag?' can-drag':''}${calDrag&&calDrag.moved&&calDrag.id===p.id?' is-dragging':''}${pjBarLook(p).solid?' is-solid':''}" data-id="${esc(p.id)}"
+          style="grid-column:${c0+1}/${c1+2};grid-row:${lane+2};--bar:${esc(pjBarLook(p).c)}${pjBarLook(p).txt?';--bar-ink:'+esc(pjBarLook(p).txt):''}"
           title="${esc(p.name)} · ${esc(p.status||'')} · 진행 ${range}${drag?' · 끌어서 옮기기, 끝을 끌어 늘이기':''}">${grips}<span class="pj-mcal-nm">${esc(p.name||'이름 없음')}</span>${drag?`<span class="pj-mcal-copy" role="button" data-cal-copy aria-label="${esc(p.name)} 복제" title="복제 · 예정 상태로">${ICON_COPY}</span>`:''}</button>`;
       });
       let cells='';
