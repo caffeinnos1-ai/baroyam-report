@@ -7173,6 +7173,19 @@ window.BAROYAM_FONT=(function(){
   .rg-pic .tag{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px}
   .rg-pic.new{outline:2px solid var(--btn);outline-offset:-2px}   /* 12-04 새로 넣은 추가 이미지 */
   .rg-cat.new{background:var(--btn-soft);color:var(--btn-soft-ink)}
+  /* 12-09 대표·추가 이미지 · 누르면 그 자리 바꾸기 */
+  .rg-mainpick{cursor:pointer}
+  .rg-mainpick.over{outline:2px dashed var(--btn);outline-offset:2px}
+  .rg-pic .tag.nw,.rg-dc .tag{background:var(--btn);color:var(--paper)}
+  .rg-pic .x.undo,.rg-dc .x.undo{opacity:1;background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25);font-size:13px}
+  .rg-rep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 11px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .12s;pointer-events:none}
+  .rg-mainpick:hover .rg-rep,.rg-al .rg-dc:not(.cut):hover .rg-rep{opacity:1}
+  .rg-al .rg-dc{height:128px;cursor:pointer}
+  .rg-al .rg-dc-add{height:128px!important}
+  .rg-dc.cut .th{opacity:.35;filter:grayscale(1)}
+  .rg-dc .tag.cutt{background:var(--mute)}
+  .rg-dnum{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:600;font-style:normal;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .rg-asum{margin:12px 0 0}
   .rg-drop{all:unset;box-sizing:border-box;width:110px;height:110px;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mute);cursor:pointer;text-align:center;line-height:1.4;transition:border-color .12s,background .12s}
   .rg-drop.main{width:150px;height:150px}
   .rg-drop:hover,.rg-drop.over{border-color:var(--btn);background:var(--btn-soft);color:var(--btn-soft-ink)}
@@ -38961,12 +38974,36 @@ window.baroyamAsk=function(title,body,okText,opts){
         const rm=from.filter(n=>!prev.includes(n)), add=prev.filter(n=>!from.includes(n));
         x.catsNew=c.cats.filter(n=>!rm.includes(String(n))).concat(add.filter(n=>!c.cats.map(String).includes(n)).map(Number)); x.cFrom=C; ch=true; } }
     if(Array.isArray(c.adds)){ const A=c.adds.join('\n');
-      if(!x.alist||x.aPend||x.aFrom!==A){ const prev=x.alist||[], from=String(x.aFrom||'').split('\n').filter(Boolean), kept=prev.filter(e=>e.t==='old').map(e=>e.u);
-        const rm=from.filter(u=>!kept.includes(u));   /* 이 창에서 ✕로 뺀 지금 이미지 */
-        x.alist=c.adds.filter(u=>!rm.includes(u)).map(u=>({t:'old',u})).concat(prev.filter(e=>e.t==='new')); x.aFrom=A; delete x.aPend; ch=true; } }   /* 받기 전에 넣어 둔 새 이미지는 지금 이미지 뒤에 */
+      if(!x.alist||x.aPend||x.aFrom!==A){ const prev=x.alist||[], from=String(x.aFrom||'').split('\n').filter(Boolean);
+        const seen=new Set(prev.map(e=>e.t==='old'?e.u:e.rep).filter(Boolean));
+        const rm=from.filter(u=>!seen.has(u)&&c.adds.includes(u));   /* 옛 판에서 ✕로 아예 지운 지금 이미지 → 뺀 것으로 */
+        const keep=prev.filter(e=>e.t==='new'||c.adds.includes(e.u));   /* 카페24에서 없어진 지금 이미지는 뺌 */
+        const fresh=c.adds.filter(u=>!seen.has(u)&&!rm.includes(u)).map(u=>({t:'old',u}));   /* 다른 곳에서 더한 것 */
+        x.alist=(prev.some(e=>e.t==='old')?keep.concat(fresh):fresh.concat(keep)).concat(rm.map(u=>({t:'old',u,cut:true})));
+        x.aFrom=A; delete x.aPend; ch=true; } }   /* 받기 전에 넣어 둔 새 이미지는 지금 이미지 뒤에 */
     return ch; }
   const catsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.catsNew||!Array.isArray(c.cats)) return false; const a=x.catsNew.map(String).sort().join(), b=c.cats.map(String).sort().join(); return a!==b; };
-  const addsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.alist||!Array.isArray(c.adds)) return false; return x.alist.some(e=>e.t==='new')||x.alist.map(e=>e.u).join('\n')!==c.adds.join('\n'); };
+  const aLive=x=>(x.alist||[]).filter(e=>!e.cut);   /* 12-09 뺀 것(cut)은 흐리게 남기고 보낼 때 뺌 · 바꾼 것은 {t:'new',p,rep:원래 주소} */
+  const addsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.alist||!Array.isArray(c.adds)) return false; const L=aLive(x); return L.some(e=>e.t==='new')||L.map(e=>e.u).join('\n')!==c.adds.join('\n'); };
+  function aHtml(x,c){   /* 12-09 추가 이미지 · 누르면 그 자리 바꾸기 · 끌어서 순서 · ✕는 흐리게 남기고 ↺ */
+    const L=x.alist||[], live=aLive(x), has=Array.isArray(c.adds);
+    const nNew=live.filter(e=>e.t==='new'&&!e.rep).length, nRep=live.filter(e=>e.rep).length, nCut=L.filter(e=>e.cut).length;
+    const moved=has&&!nNew&&!nRep&&!nCut&&live.map(e=>e.u).join('\n')!==c.adds.join('\n');
+    let k=0;
+    return (has?'':c.busy?'<p class="rg-now">지금 카페24 추가 이미지를 받는 중… · 새 이미지는 먼저 넣어 두면 받은 뒤 그 뒤에 붙어요</p>'
+        :'<p class="rg-now">'+(c.err?'<span style="color:var(--neg)">지금 추가 이미지를 못 받았어요 · '+esc(c.err)+'</span>':'지금 카페24 추가 이미지를 받아야 보낼 수 있어요')+' <button type="button" class="ui-btn sm ghost" data-act="cur">다시 받기</button></p>')
+      +'<div class="rg-dl rg-al" data-list="alist">'+L.map((e,i)=>{ const no=e.cut?0:++k;
+        return '<div class="rg-dc'+(e.t==='new'?' new':'')+(e.cut?' cut':'')+'" data-di="'+i+'" title="'+(e.cut?'뺀 이미지 · ↺로 되돌려요':no+'번째 · 누르면 이 자리 이미지를 바꿔요 · 끌어서 순서')+'">'
+          +'<span class="th"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'></span>'
+          +(e.cut?'<em class="tag cutt">뺌</em>':'<i class="rg-dnum">'+no+'</i>')
+          +(e.t==='new'?'<em class="tag">'+(e.rep?'바꿈':'새')+'</em>':'')
+          +(e.cut||e.rep?'<button type="button" class="x undo" data-aundo="'+i+'" title="되돌리기" aria-label="되돌리기">↺</button>':'<button type="button" class="x" data-arm="'+i+'" title="빼기" aria-label="'+no+'번째 빼기">✕</button>')
+          +(e.cut?'':'<span class="rg-rep">바꾸기</span>')+'</div>'; }).join('')
+        +(live.length<AMAX?'<button type="button" class="rg-drop rg-dc-add" data-up="alist">'+UP_ICON+'<span>추가 이미지<br>넣기</span></button>':'')+'</div>'
+      +(has?'<p class="rg-dsum rg-asum">지금 <b>'+c.adds.length+'장</b> → 보내면 <b>'+live.length+'장</b>'
+        +(nNew||nRep||nCut?' ('+[nNew?'<b class="nw">새 '+nNew+'</b>':'',nRep?'<b class="nw">바꿈 '+nRep+'</b>':'',nCut?'뺌 '+nCut:''].filter(Boolean).join(' · ')+')':moved?' (순서만 바뀜)':' · 바뀐 것 없음')+'</p>':'')
+      +'<p class="rg-hint">이미지를 누르면 그 자리에서 바꾸고, 끌어서 순서를 바꿔요 · ✕로 뺀 이미지는 흐리게 남아 ↺로 되돌립니다 · 파일을 이미지 위에 끌어 놓으면 그 앞에 들어가요</p>';
+  }
   function moveD(arr,from,to){ if(from===to||from<0||from>=arr.length) return; const [v]=arr.splice(from,1); arr.splice(Math.max(0,Math.min(arr.length,to)),0,v); }
   let ITEMS={}, cur='', q='', loaded=false, loading=false;
   const dirty=new Set(); let saveT=null, saving=false, saveErr='', savedAt=0;
@@ -39085,14 +39122,15 @@ window.baroyamAsk=function(title,body,okText,opts){
     }
     throw new Error('사진이 너무 커요 · '+file.name);
   }
-  async function addFiles(kind,files,pos){
+  async function addFiles(kind,files,pos,rep){
     const x=it(); if(!x) return;
     const id=x.id;
     let list=[...files].filter(f=>/^image\//.test(f.type));
     if(!list.length){ note('사진 파일만 넣을 수 있어요','bad'); return; }
     if(kind==='main') list=list.slice(0,1);
     else if(kind==='dlist'){ const room=DMAX-(x.dlist||[]).length; if(room<=0){ note('상세 이미지는 '+DMAX+'장까지예요','bad'); return; } list=list.slice(0,room); }
-    else if(kind==='alist'){ const room=AMAX-(x.alist||[]).length; if(room<=0){ note('추가 이미지는 '+AMAX+'장까지예요(카페24 한도)','bad'); return; } list=list.slice(0,room); }
+    else if(kind==='alist'&&rep!=null) list=list.slice(0,1);
+    else if(kind==='alist'){ const room=AMAX-aLive(x).length; if(room<=0){ note('추가 이미지는 '+AMAX+'장까지예요(카페24 한도)','bad'); return; } list=list.slice(0,room); }
     else { const room=MAX[kind]-(x[kind]||[]).length; if(room<=0){ note((kind==='adds'?'추가 사진':'상세 사진')+'은 '+MAX[kind]+'장까지예요','bad'); return; } list=list.slice(0,room); }
     for(const [i,f] of list.entries()){
       note('사진 올리는 중 '+(i+1)+'/'+list.length,'run');
@@ -39103,12 +39141,16 @@ window.baroyamAsk=function(title,body,okText,opts){
         const y=ITEMS[id]; if(!y) return;
         if(kind==='main') y.main=path;
         else if(kind==='dlist'){ y.dlist=y.dlist||[]; const at=pos==null?y.dlist.length:Math.min(y.dlist.length,pos+i); y.dlist.splice(at,0,{t:'new',p:path}); }
-        else if(kind==='alist'){ if(!y.alist){ y.alist=[]; y.aPend=true; } y.alist.push({t:'new',p:path}); initCA(y); }
+        else if(kind==='alist'){ if(!y.alist){ y.alist=[]; y.aPend=true; }
+          const o=rep!=null&&y.alist[rep];
+          if(o) y.alist[rep]={t:'new',p:path,rep:o.t==='old'?o.u:o.rep};   /* 그 자리에서 바꾸기 */
+          else y.alist.splice(pos==null?y.alist.length:Math.min(y.alist.length,pos+i),0,{t:'new',p:path});
+          initCA(y); }
         else (y[kind]=y[kind]||[]).push(path);
         touch(id); if(cur===id){ paintMain(); paintSide(); paintList(); }
       }catch(e){ note('사진을 올리지 못했어요 · '+(e.message||e),'bad'); return; }
     }
-    note(kind==='dlist'?'새 이미지를 '+(pos==null?'맨 끝':(pos+1)+'번 자리')+'에 넣었어요':'사진을 넣었어요','ok');
+    note(kind==='alist'&&rep!=null?'그 자리의 추가 이미지를 바꿨어요':kind==='main'&&linkNo(x,'cafe24')?'대표 이미지를 바꿨어요 · ↺로 되돌려요':kind==='dlist'?'새 이미지를 '+(pos==null?'맨 끝':(pos+1)+'번 자리')+'에 넣었어요':'사진을 넣었어요','ok');
   }
   /* 미리보기 · 비공개 보관함이라 서명 주소(1시간)를 받아 바탕 그림으로 */
   function fillThumbs(root){
@@ -39187,15 +39229,12 @@ window.baroyamAsk=function(title,body,okText,opts){
             +(CATS?'<button type="button" class="ui-btn sm soft" data-act="ecat">+ 카테고리</button>':catsErr?'<button type="button" class="ui-btn sm ghost" data-act="catre">카테고리 다시 불러오기</button>':'<button type="button" class="ui-btn sm soft" disabled>카테고리 불러오는 중…</button>')+'</div>'
             +((c.cats||[]).filter(n=>!x.catsNew.map(String).includes(String(n))).length?'<p class="rg-hint">뺄 카테고리 · '+(c.cats||[]).filter(n=>!x.catsNew.map(String).includes(String(n))).map(n=>esc(catName(n))).join(', ')+'</p>':'')));
       if(w.main) h+=sec('main','<div class="rg-pic-row">'
-        +'<div><p>지금 카페24</p><div class="rg-pics"><div class="rg-pic main"'+((c.image||x.img)?' style="background-image:url(&quot;'+esc(c.image||x.img)+'&quot;)"':'')+'></div></div></div>'
+        +'<div><p>대표 이미지 <em>누르면 바꿔요</em></p><div class="rg-pics"><div class="rg-pic main rg-mainpick'+(x.main?' new':'')+'" role="button" tabindex="0" title="누르면 대표 이미지를 바꿔요 · 파일을 끌어 놓아도 돼요" data-up="main"'+(x.main?' data-img="'+esc(x.main)+'"':(c.image||x.img)?' style="background-image:url(&quot;'+esc(c.image||x.img)+'&quot;)"':'')+'>'
+          +(x.main?'<span class="tag nw">새</span><button type="button" class="x undo" data-act="mainundo" title="원래 대표 이미지로 되돌리기" aria-label="되돌리기">↺</button>':'')+'<span class="rg-rep">바꾸기</span></div></div></div>'
         +(nvp&&nvp.img?'<div><p>지금 스마트스토어</p><div class="rg-pics"><div class="rg-pic main" style="background-image:url(&quot;'+esc(nvp.img)+'&quot;)"></div></div></div>':'')
-        +'<div><p>새 대표 이미지 <em>비우면 그대로</em></p><div class="rg-pics">'+(x.main?'<div class="rg-pic main" data-img="'+esc(x.main)+'"><button type="button" class="x" data-rm="main|0" aria-label="빼기">✕</button></div>':drop('main','main','새 대표 이미지'))+'</div></div></div>'
-        +'<div class="rg-sub" style="margin-top:16px"><b>추가(세부) 이미지</b><span>상품 사진 옆에 넘겨 보는 이미지 · '+AMAX+'장까지 · 카페24만</span>'+(addsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="areset">처음 상태로</button>':'')+'</div>'
-        +(Array.isArray(c.adds)?'':c.busy?'<p class="rg-now">지금 카페24 추가 이미지를 받는 중… · 새 이미지는 먼저 넣어 두면 받은 뒤 그 뒤에 붙어요</p>'
-          :'<p class="rg-now">'+(c.err?'<span style="color:var(--neg)">지금 추가 이미지를 못 받았어요 · '+esc(c.err)+'</span>':'지금 카페24 추가 이미지를 받아야 보낼 수 있어요')+' <button type="button" class="ui-btn sm ghost" data-act="cur">다시 받기</button></p>')
-          +'<div class="rg-pics">'+(x.alist||[]).map((e,i)=>'<div class="rg-pic'+(e.t==='new'?' new':'')+'"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'><button type="button" class="x" data-arm="'+i+'" aria-label="빼기">✕</button>'+(e.t==='new'?'<span class="tag">새</span>':'')+'</div>').join('')
-            +((x.alist||[]).length<AMAX?drop('alist','','추가 이미지 넣기'):'')+'</div>'
-            +'<p class="rg-hint">'+((x.alist||[]).length?x.alist.length+'장 · ':'')+'✕로 빼고, 새 이미지는 맨 끝에 붙어요 · 보내면 이 목록으로 카페24 추가 이미지를 통째로 바꿉니다</p>','대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
+        +'</div>'
+        +'<div class="rg-sub" style="margin-top:18px"><b>추가(세부) 이미지</b><span>상품 사진 옆에 넘겨 보는 이미지 · '+AMAX+'장까지 · 카페24만</span>'+(addsChg(x)||(x.alist||[]).some(e=>e.cut)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="areset">처음 상태로</button>':'')+'</div>'
+        +aHtml(x,c),'대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
       if(w.price) h+=sec('price',now(c.price!=null?'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):''):'—')+nvNow('price')+'<div class="rg-grid">'
         +field('새 판매가','price',x,{won:true,req:true,ph:'0',hint:linkNo(x,'naver')?'고객이 내는 값 · 스마트스토어는 즉시할인을 그대로 두고 이 값에 맞춰요':''})+field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'})+'</div>');
       if(w.detail) h+=sec('detail',dlistBody(x),'지금 카페24 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
@@ -39402,10 +39441,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(keys.includes('summary')) fields.summary=x.summary||'';
     if(keys.includes('main')&&x.main) fields.main=x.main;
     if(keys.includes('name')&&catsChg(x)) fields.cats=x.catsNew.map(Number);
-    if(keys.includes('main')&&addsChg(x)) fields.adds=x.alist.map(e=>e.t==='old'?{u:e.u}:e.p);
+    if(keys.includes('main')&&addsChg(x)) fields.adds=aLive(x).map(e=>e.t==='old'?{u:e.u}:e.p);
     if(keys.includes('detail')) fields.detail={top:x.top||'',detail:(x.dlist||[]).map(e=>e.t==='old'?{u:e.u}:e.p),bottom:x.bottom||''};
     const chg=k=>k==='name'?esc(c.name||'')+' → <b>'+esc(fields.name)+'</b>'+(fields.cats?'<br>카테고리 → <b>'+fields.cats.map(catName).map(esc).join(', ')+'</b>':'')
-      :k==='main'?[fields.main?'대표 이미지 → 새 이미지':'',fields.adds?'추가 이미지 → <b>'+fields.adds.length+'장</b>'+(x.alist.some(e=>e.t==='new')?' (새 '+x.alist.filter(e=>e.t==='new').length+'장)':''):''].filter(Boolean).join('<br>')
+      :k==='main'?[fields.main?'대표 이미지 → 새 이미지':'',fields.adds?'추가 이미지 → <b>'+fields.adds.length+'장</b>'+(aLive(x).some(e=>e.t==='new')?' (새·바꿈 '+aLive(x).filter(e=>e.t==='new').length+'장)':''):''].filter(Boolean).join('<br>')
       :k==='price'?won(c.price||0)+' → <b>'+won(fields.price)+'</b>'+(fields.retail?' · 정가 <b>'+won(fields.retail)+'</b>':'')
       :k==='summary'?'<b>'+esc(fields.summary||'(지움)')+'</b>'
       :k==='main'?'새 이미지로':(()=>{ const L=x.dlist||[], n=L.filter(e=>e.t==='new').length, cut=c.imgs?c.imgs.filter(u=>!L.some(e=>e.u===u)).length:0; return '모두 <b>'+L.length+'장</b>'+(n?' · 새 '+n+'장':'')+(cut?' · 뺀 것 '+cut+'장':'')+' · 이 순서대로'; })();
@@ -39548,13 +39587,13 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
 
   /* ---------- 누르기·적기 ---------- */
-  let upKind='', upPos=null, dragFrom=null;
+  let upKind='', upPos=null, upRep=null, dragFrom=null, lastDrag=0;
   function bind(){
     $('rgNew').addEventListener('click',()=>{ const x=blank(); ITEMS[x.id]=x; cur=x.id; touch(x.id); paint(); const n=document.querySelector('#rgMain [data-f="name"]'); if(n) n.focus(); });
     $('rgQ').addEventListener('input',e=>{ q=e.target.value; paintList(); });
     $('rgImport').addEventListener('click',e=>{ e.stopPropagation(); if(!loaded){ note('목록을 읽는 중이에요 · 잠시 뒤 다시 눌러 주세요','bad'); return; } importPick(e.currentTarget); });
     $('rgItems').addEventListener('click',e=>{ const r=e.target.closest('[data-id]'); if(!r) return; cur=r.dataset.id; paint(); });
-    $('rgFile').addEventListener('change',e=>{ const f=e.target.files; if(f&&f.length) addFiles(upKind,f,upKind==='dlist'?upPos:undefined); e.target.value=''; });
+    $('rgFile').addEventListener('change',e=>{ const f=e.target.files; if(f&&f.length) addFiles(upKind,f,upKind==='dlist'?upPos:undefined,upKind==='alist'?upRep:undefined); upRep=null; e.target.value=''; });
     const main=$('rgMain'), side=$('rgSide');
     main.addEventListener('input',e=>{
       const x=it(); if(!x) return; const t=e.target;
@@ -39599,6 +39638,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     });
     main.addEventListener('click',async e=>{
       const x=it(); if(!x) return;
+      if(!e.target.closest('button')&&Date.now()-lastDrag>300){   /* 12-09 대표·추가 이미지는 눌러서 그 자리 바꾸기 */
+        const mp=e.target.closest('.rg-mainpick'), ac=e.target.closest('.rg-al .rg-dc');
+        if(mp||(ac&&!ac.classList.contains('cut'))){ upKind=mp?'main':'alist'; upPos=null; upRep=mp?null:+ac.dataset.di; const f=$('rgFile'); f.multiple=false; f.click(); return; }
+      }
       const b=e.target.closest('button'); if(!b) return;
       const a=b.dataset.act;
       if(a==='cur'){ loadCur(); return; }
@@ -39621,14 +39664,19 @@ window.baroyamAsk=function(title,body,okText,opts){
         if(initD(x,true)){ touch(x.id); paintMain(); paintSide(); } else loadCur(); return;
       }
       if(b.dataset.drm!=null){ x.dlist.splice(+b.dataset.drm,1); touch(x.id); paintMain(); paintSide(); return; }
-      if(b.dataset.arm!=null){ x.alist.splice(+b.dataset.arm,1); touch(x.id); paintMain(); paintSide(); return; }
+      if(b.dataset.arm!=null){ const i=+b.dataset.arm, o=x.alist[i]; if(!o) return; if(o.t==='old') o.cut=true; else x.alist.splice(i,1); touch(x.id); paintMain(); paintSide(); return; }
+      if(b.dataset.aundo!=null){ const i=+b.dataset.aundo, o=x.alist[i]; if(!o) return;
+        if(o.cut){ if(aLive(x).length>=AMAX){ note('추가 이미지는 '+AMAX+'장까지예요 · 다른 것을 먼저 빼 주세요','bad'); return; } delete o.cut; }
+        else if(o.rep) x.alist[i]={t:'old',u:o.rep};
+        touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='mainundo'){ x.main=''; touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.rmecat){ x.catsNew=x.catsNew.filter(n=>String(n)!==b.dataset.rmecat); touch(x.id); paintMain(); paintSide(); return; }
       if(a==='ecat'){ e.stopPropagation(); const have=new Set((x.catsNew||[]).map(String));
         window.UI.menu(b,(CATS||[]).filter(c=>!have.has(String(c.no))).map(c=>({value:c.no,label:c.full,sub:c.show===false?'숨김':''})),'',v=>{ x.catsNew=(x.catsNew||[]).concat([Number(v)]); touch(x.id); paintMain(); paintSide(); },{search:true,placeholder:'카테고리 찾기',limit:80}); return; }
       if(a==='catre'){ loadCats(true); return; }
       if(a==='ecatreset'){ delete x.catsNew; delete x.cFrom; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
       if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; delete x.aPend; delete x.aFrom; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
-      if(b.dataset.up){ upKind=b.dataset.up; upPos=null;
+      if(b.dataset.up){ upKind=b.dataset.up; upPos=null; upRep=null;
         if(upKind==='dlist'&&b.dataset.pos){ const v=parseInt(($('rgPos')||{}).value,10); if(v>0) upPos=v-1; }
         const f=$('rgFile'); f.multiple=upKind!=='main'; f.click(); return; }
       if(b.dataset.rm){ const [k,i]=b.dataset.rm.split('|'); if(k==='main') x.main=''; else x[k].splice(+i,1); touch(x.id); paintMain(); paintSide(); paintList(); return; }
@@ -39641,7 +39689,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     main.addEventListener('dragend',()=>{ dragFrom=null; clearOver(); main.querySelectorAll('.dragging').forEach(z=>z.classList.remove('dragging')); });
     main.addEventListener('dragover',e=>{
       if(!it()) return;
-      const card=e.target.closest('.rg-dc,.rg-dc-add'), d=e.target.closest('.rg-drop');
+      const card=e.target.closest('.rg-dc,.rg-dc-add'), d=e.target.closest('.rg-drop,.rg-mainpick');
       if(dragFrom==null&&!isFiles(e)) return;
       if(dragFrom!=null&&!card) return;
       e.preventDefault(); clearOver(); const t=card||d; if(t) t.classList.add('over');
@@ -39652,7 +39700,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const card=e.target.closest('.rg-dc'), add=e.target.closest('.rg-dc-add');
       if(dragFrom!=null){ e.preventDefault(); clearOver(); const to=card?+card.dataset.di:x.dlist.length; const from=dragFrom; dragFrom=null; moveD(x.dlist,from,from<to?to-1:to); touch(x.id); paintMain(); return; }
       if(!e.dataTransfer||!e.dataTransfer.files.length) return; e.preventDefault(); clearOver();
-      if(card||add){ addFiles('dlist',e.dataTransfer.files,card?+card.dataset.di:null); return; }
+      if(card||add){ const k=(card||add).parentElement.dataset.list||'dlist'; addFiles(k,e.dataTransfer.files,card?+card.dataset.di:null); return; }
       const d=e.target.closest('[data-up]');
       addFiles(d?d.dataset.up:(!x.main&&!linkNo(x,'cafe24')?'main':linkNo(x,'cafe24')?'dlist':'detail'),e.dataTransfer.files);
     });
@@ -39665,8 +39713,10 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(p.raf) cancelAnimationFrame(p.raf);
       p.g.remove(); p.c.classList.remove('dragging');
       const x=it();
-      if(ok&&x&&x.dlist){ const old=x.dlist.slice(), ord=[...p.dl.querySelectorAll('.rg-dc')].map(z=>+z.dataset.di);
-        if(ord.length===old.length&&ord.some((v,i)=>v!==i)){ x.dlist=ord.map(i=>old[i]); touch(x.id); } }
+      lastDrag=Date.now();
+      const key=p.dl.dataset.list||'dlist';   /* 상세(dlist)·추가 이미지(alist) 둘 다 */
+      if(ok&&x&&x[key]){ const old=x[key].slice(), ord=[...p.dl.querySelectorAll('.rg-dc')].map(z=>+z.dataset.di);
+        if(ord.length===old.length&&ord.some((v,i)=>v!==i)){ x[key]=ord.map(i=>old[i]); touch(x.id); paintSide(); } }
       paintMain();
     };
     const scroller=el=>{ for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){ const o=getComputedStyle(n).overflowY; if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight) return n; } return document.scrollingElement; };
