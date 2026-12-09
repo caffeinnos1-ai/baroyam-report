@@ -38948,9 +38948,16 @@ window.baroyamAsk=function(title,body,okText,opts){
   function initD(x,force){ const c=CUR[linkNo(x,'cafe24')]; if(!c||!c.imgs) return false; if(x.dlist&&!force) return false; x.dlist=c.imgs.map(u=>({t:'old',u})); return true; }
   /* 12-04 카테고리(x.catsNew · 분류 번호)·추가 이미지(x.alist = [{t:'old',u}|{t:'new',p}]) · 처음엔 지금 카페24 값 그대로 */
   const AMAX=20;
+  /* 12-09 x.cFrom·x.aFrom = 칸을 맞춘 때의 카페24 값 · 카페24 값이 바뀌면(다른 곳에서 고침·예전에 빈 값으로 받음) 새 값 위에 이 창이 고친 것(뺀 것·넣은 것)만 다시 얹는다 */
   function initCA(x){ const c=CUR[linkNo(x,'cafe24')]; if(!c||c.busy||c.err) return false; let ch=false;
-    if(!x.catsNew&&Array.isArray(c.cats)){ x.catsNew=c.cats.slice(); ch=true; }
-    if(Array.isArray(c.adds)&&(!x.alist||x.aPend)){ x.alist=c.adds.map(u=>({t:'old',u})).concat((x.alist||[]).filter(e=>e.t==='new')); delete x.aPend; ch=true; }   /* 받기 전에 넣어 둔 새 이미지는 지금 이미지 뒤에 */
+    if(Array.isArray(c.cats)){ const C=c.cats.map(String).sort().join(',');
+      if(!x.catsNew||x.cFrom!==C){ const prev=(x.catsNew||[]).map(String), from=String(x.cFrom||'').split(',').filter(Boolean);
+        const rm=from.filter(n=>!prev.includes(n)), add=prev.filter(n=>!from.includes(n));
+        x.catsNew=c.cats.filter(n=>!rm.includes(String(n))).concat(add.filter(n=>!c.cats.map(String).includes(n)).map(Number)); x.cFrom=C; ch=true; } }
+    if(Array.isArray(c.adds)){ const A=c.adds.join('\n');
+      if(!x.alist||x.aPend||x.aFrom!==A){ const prev=x.alist||[], from=String(x.aFrom||'').split('\n').filter(Boolean), kept=prev.filter(e=>e.t==='old').map(e=>e.u);
+        const rm=from.filter(u=>!kept.includes(u));   /* 이 창에서 ✕로 뺀 지금 이미지 */
+        x.alist=c.adds.filter(u=>!rm.includes(u)).map(u=>({t:'old',u})).concat(prev.filter(e=>e.t==='new')); x.aFrom=A; delete x.aPend; ch=true; } }   /* 받기 전에 넣어 둔 새 이미지는 지금 이미지 뒤에 */
     return ch; }
   const catsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.catsNew||!Array.isArray(c.cats)) return false; const a=x.catsNew.map(String).sort().join(), b=c.cats.map(String).sort().join(); return a!==b; };
   const addsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.alist||!Array.isArray(c.adds)) return false; return x.alist.some(e=>e.t==='new')||x.alist.map(e=>e.u).join('\n')!==c.adds.join('\n'); };
@@ -39417,7 +39424,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       }
       await flush();
       const no=linkNo(ITEMS[id],'cafe24'); if(no) delete CUR[no];
-      if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; delete y.aPend; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
+      if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; delete y.aPend; delete y.cFrom; delete y.aFrom; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
       if(res.some(z=>z.l.id==='naver'&&z.r.state==='done')) loadNv(true);
       if(K.reload&&(keys.includes('name')||keys.includes('price'))) K.reload();
       const bad=res.some(z=>z.r.state!=='done'||(z.r.fail||[]).length);
@@ -39438,7 +39445,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const r=await waitRes(name,m=>note(m,'run'),3*60e3);
       if(r.state==='done'){
         const y=ITEMS[id]; y.hist=(y.hist||[]).concat([{at:new Date().toISOString(),by:meName(),chan:ch0,no:r0.no,backup:r.backup,keys:r.keys||r0.keys,undo:true}]).slice(-10);
-        if(ch0!=='naver'){ delete y.catsNew; delete y.alist; delete y.aPend; }
+        if(ch0!=='naver'){ delete y.catsNew; delete y.alist; delete y.aPend; delete y.cFrom; delete y.aFrom; }
         touch(id); await flush(); if(ch0==='naver') loadNv(true); else delete CUR[r0.no];
         if(K.reload) K.reload();
         note(r.message,'ok');
@@ -39613,8 +39620,8 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(a==='ecat'){ e.stopPropagation(); const have=new Set((x.catsNew||[]).map(String));
         window.UI.menu(b,(CATS||[]).filter(c=>!have.has(String(c.no))).map(c=>({value:c.no,label:c.full,sub:c.show===false?'숨김':''})),'',v=>{ x.catsNew=(x.catsNew||[]).concat([Number(v)]); touch(x.id); paintMain(); paintSide(); },{search:true,placeholder:'카테고리 찾기',limit:80}); return; }
       if(a==='catre'){ loadCats(true); return; }
-      if(a==='ecatreset'){ delete x.catsNew; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
-      if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; delete x.aPend; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='ecatreset'){ delete x.catsNew; delete x.cFrom; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; delete x.aPend; delete x.aFrom; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.up){ upKind=b.dataset.up; upPos=null;
         if(upKind==='dlist'&&b.dataset.pos){ const v=parseInt(($('rgPos')||{}).value,10); if(v>0) upPos=v-1; }
         const f=$('rgFile'); f.multiple=upKind!=='main'; f.click(); return; }
