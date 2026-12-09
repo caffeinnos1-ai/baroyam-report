@@ -38950,7 +38950,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const AMAX=20;
   function initCA(x){ const c=CUR[linkNo(x,'cafe24')]; if(!c||c.busy||c.err) return false; let ch=false;
     if(!x.catsNew&&Array.isArray(c.cats)){ x.catsNew=c.cats.slice(); ch=true; }
-    if(!x.alist&&Array.isArray(c.adds)){ x.alist=c.adds.map(u=>({t:'old',u})); ch=true; }
+    if(Array.isArray(c.adds)&&(!x.alist||x.aPend)){ x.alist=c.adds.map(u=>({t:'old',u})).concat((x.alist||[]).filter(e=>e.t==='new')); delete x.aPend; ch=true; }   /* 받기 전에 넣어 둔 새 이미지는 지금 이미지 뒤에 */
     return ch; }
   const catsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.catsNew||!Array.isArray(c.cats)) return false; const a=x.catsNew.map(String).sort().join(), b=c.cats.map(String).sort().join(); return a!==b; };
   const addsChg=x=>{ const c=CUR[linkNo(x,'cafe24')]||{}; if(!x.alist||!Array.isArray(c.adds)) return false; return x.alist.some(e=>e.t==='new')||x.alist.map(e=>e.u).join('\n')!==c.adds.join('\n'); };
@@ -39090,7 +39090,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         const y=ITEMS[id]; if(!y) return;
         if(kind==='main') y.main=path;
         else if(kind==='dlist'){ y.dlist=y.dlist||[]; const at=pos==null?y.dlist.length:Math.min(y.dlist.length,pos+i); y.dlist.splice(at,0,{t:'new',p:path}); }
-        else if(kind==='alist') (y.alist=y.alist||[]).push({t:'new',p:path});
+        else if(kind==='alist'){ if(!y.alist){ y.alist=[]; y.aPend=true; } y.alist.push({t:'new',p:path}); initCA(y); }
         else (y[kind]=y[kind]||[]).push(path);
         touch(id); if(cur===id){ paintMain(); paintSide(); paintList(); }
       }catch(e){ note('사진을 올리지 못했어요 · '+(e.message||e),'bad'); return; }
@@ -39155,7 +39155,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(!x){ m.innerHTML='<div class="rg-empty">'+(loaded?'왼쪽 <b>+ 새 상품</b>으로 등록할 상품을 만드세요.<br>한 번 작성하면 카페24에 올리고, 다음 단계에서 스마트스토어·쿠팡에도 올립니다.':'불러오는 중…')+'</div>'; return; }
     const reg=x.reg&&x.reg.cafe24&&x.reg.cafe24.no;
     if(reg){   /* 판매처에 연결된 상품 · "무엇을 수정하시겠습니까?"에서 고른 칸만 보이고 그것만 보낸다 */
-      if(!CUR[reg]) loadCur();
+      if(!CUR[reg]||(!CUR[reg].busy&&!CUR[reg].err&&!('adds' in CUR[reg]))) loadCur();   /* 카테고리·추가 이미지 없이 받아 둔 옛 값도 다시 받음 */
       const w=x.what||{}, c=CUR[reg]||{};
       const now=(t)=>'<p class="rg-now">지금 카페24 · '+(c.busy?'받는 중…':c.err?'<span style="color:var(--neg)">'+esc(c.err)+'</span>':t)+'</p>';
       const n=k=>WHAT.findIndex(z=>z[0]===k)+1;   /* 체크란 번호 = 아래 칸 번호 */
@@ -39178,10 +39178,11 @@ window.baroyamAsk=function(title,body,okText,opts){
         +(nvp&&nvp.img?'<div><p>지금 스마트스토어</p><div class="rg-pics"><div class="rg-pic main" style="background-image:url(&quot;'+esc(nvp.img)+'&quot;)"></div></div></div>':'')
         +'<div><p>새 대표 이미지 <em>비우면 그대로</em></p><div class="rg-pics">'+(x.main?'<div class="rg-pic main" data-img="'+esc(x.main)+'"><button type="button" class="x" data-rm="main|0" aria-label="빼기">✕</button></div>':drop('main','main','새 대표 이미지'))+'</div></div></div>'
         +'<div class="rg-sub" style="margin-top:16px"><b>추가(세부) 이미지</b><span>상품 사진 옆에 넘겨 보는 이미지 · '+AMAX+'장까지 · 카페24만</span>'+(addsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="areset">처음 상태로</button>':'')+'</div>'
-        +(!x.alist?(c.busy?'<p class="rg-now">지금 추가 이미지를 받는 중…</p>':'<p class="rg-now">지금 추가 이미지를 받으면 여기서 고칠 수 있어요 <button type="button" class="ui-btn sm ghost" data-act="cur">불러오기</button></p>')
-          :'<div class="rg-pics">'+x.alist.map((e,i)=>'<div class="rg-pic'+(e.t==='new'?' new':'')+'"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'><button type="button" class="x" data-arm="'+i+'" aria-label="빼기">✕</button>'+(e.t==='new'?'<span class="tag">새</span>':'')+'</div>').join('')
-            +(x.alist.length<AMAX?drop('alist','','추가 이미지 넣기'):'')+'</div>'
-            +'<p class="rg-hint">'+(x.alist.length?x.alist.length+'장 · ':'')+'✕로 빼고, 새 이미지는 맨 끝에 붙어요 · 보내면 이 목록으로 카페24 추가 이미지를 통째로 바꿉니다</p>'),'대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
+        +(Array.isArray(c.adds)?'':c.busy?'<p class="rg-now">지금 카페24 추가 이미지를 받는 중… · 새 이미지는 먼저 넣어 두면 받은 뒤 그 뒤에 붙어요</p>'
+          :'<p class="rg-now">'+(c.err?'<span style="color:var(--neg)">지금 추가 이미지를 못 받았어요 · '+esc(c.err)+'</span>':'지금 카페24 추가 이미지를 받아야 보낼 수 있어요')+' <button type="button" class="ui-btn sm ghost" data-act="cur">다시 받기</button></p>')
+          +'<div class="rg-pics">'+(x.alist||[]).map((e,i)=>'<div class="rg-pic'+(e.t==='new'?' new':'')+'"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'><button type="button" class="x" data-arm="'+i+'" aria-label="빼기">✕</button>'+(e.t==='new'?'<span class="tag">새</span>':'')+'</div>').join('')
+            +((x.alist||[]).length<AMAX?drop('alist','','추가 이미지 넣기'):'')+'</div>'
+            +'<p class="rg-hint">'+((x.alist||[]).length?x.alist.length+'장 · ':'')+'✕로 빼고, 새 이미지는 맨 끝에 붙어요 · 보내면 이 목록으로 카페24 추가 이미지를 통째로 바꿉니다</p>','대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
       if(w.price) h+=sec('price',now(c.price!=null?'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):''):'—')+nvNow('price')+'<div class="rg-grid">'
         +field('새 판매가','price',x,{won:true,req:true,ph:'0',hint:linkNo(x,'naver')?'고객이 내는 값 · 스마트스토어는 즉시할인을 그대로 두고 이 값에 맞춰요':''})+field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'})+'</div>');
       if(w.detail) h+=sec('detail',dlistBody(x),'지금 카페24 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
@@ -39259,7 +39260,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     try{
       const name=await upload('shop/req',{v:1,kind:'getdetail',chan:'cafe24',no,by:meName(),at:new Date().toISOString()});
       const r=await waitRes(name,null,120e3);
-      CUR[no]=r.state==='done'?{imgs:r.imgs||[],text:r.text||'',name:r.name,price:r.price,retail:r.retail,summary:r.summary||'',image:r.image||''}:{err:r.message};
+      CUR[no]=r.state==='done'?{imgs:r.imgs||[],text:r.text||'',name:r.name,price:r.price,retail:r.retail,summary:r.summary||'',image:r.image||'',cats:Array.isArray(r.cats)?r.cats:[],adds:Array.isArray(r.adds)?r.adds:[]}:{err:r.message};
       /* 불러온 상품은 처음 한 번 지금 값으로 칸을 채운다(고칠 때 처음부터 적지 않게) */
       const y=Object.values(ITEMS).find(z=>z&&!z.del&&z.src==='cafe24'&&String(linkNo(z,'cafe24'))===String(no));
       if(r.state==='done'&&y&&!y.filled){
@@ -39352,6 +39353,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(k==='name'&&!String(x.name||'').trim()) m.push('새 상품명');
       if(k==='price'&&!(num(x.price)>0)) m.push('새 판매가');
       if(k==='main'&&!x.main&&!addsChg(x)) m.push('새 대표 이미지 또는 바꾼 추가 이미지');
+      if(k==='main'&&x.aPend) m.push('지금 카페24 추가 이미지 받기(다시 받기)');
       if(k==='name'&&x.catsNew&&!x.catsNew.length) m.push('카테고리 1개 이상');
       if(k==='name'&&picked(x).some(l=>l.id==='naver')&&String(x.name||'').trim().length>100) m.push('상품명 100자 이하(스마트스토어)');
     });
@@ -39415,7 +39417,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       }
       await flush();
       const no=linkNo(ITEMS[id],'cafe24'); if(no) delete CUR[no];
-      if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
+      if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; delete y.aPend; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
       if(res.some(z=>z.l.id==='naver'&&z.r.state==='done')) loadNv(true);
       if(K.reload&&(keys.includes('name')||keys.includes('price'))) K.reload();
       const bad=res.some(z=>z.r.state!=='done'||(z.r.fail||[]).length);
@@ -39436,7 +39438,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const r=await waitRes(name,m=>note(m,'run'),3*60e3);
       if(r.state==='done'){
         const y=ITEMS[id]; y.hist=(y.hist||[]).concat([{at:new Date().toISOString(),by:meName(),chan:ch0,no:r0.no,backup:r.backup,keys:r.keys||r0.keys,undo:true}]).slice(-10);
-        if(ch0!=='naver'){ delete y.catsNew; delete y.alist; }
+        if(ch0!=='naver'){ delete y.catsNew; delete y.alist; delete y.aPend; }
         touch(id); await flush(); if(ch0==='naver') loadNv(true); else delete CUR[r0.no];
         if(K.reload) K.reload();
         note(r.message,'ok');
@@ -39612,7 +39614,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         window.UI.menu(b,(CATS||[]).filter(c=>!have.has(String(c.no))).map(c=>({value:c.no,label:c.full,sub:c.show===false?'숨김':''})),'',v=>{ x.catsNew=(x.catsNew||[]).concat([Number(v)]); touch(x.id); paintMain(); paintSide(); },{search:true,placeholder:'카테고리 찾기',limit:80}); return; }
       if(a==='catre'){ loadCats(true); return; }
       if(a==='ecatreset'){ delete x.catsNew; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
-      if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='areset'){ if(x.alist&&x.alist.some(z=>z.t==='new')&&!confirm('넣은 새 추가 이미지를 버리고 지금 카페24 추가 이미지로 돌아갈까요?')) return; delete x.alist; delete x.aPend; initCA(x); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.up){ upKind=b.dataset.up; upPos=null;
         if(upKind==='dlist'&&b.dataset.pos){ const v=parseInt(($('rgPos')||{}).value,10); if(v>0) upPos=v-1; }
         const f=$('rgFile'); f.multiple=upKind!=='main'; f.click(); return; }
