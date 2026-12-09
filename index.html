@@ -5092,6 +5092,7 @@ window.BAROYAM_FONT=(function(){
   .mh-card-title svg{width:15px;height:15px;color:var(--body)}
   .mh-card-sub{margin-top:9px;font-size:12.5px;color:var(--mute)}
   .mh-text-btn{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--mute);padding:3px 4px;border-radius:6px}
+  .mh-text-btn[hidden]{display:none}
   .mh-text-btn:hover{color:var(--mh-accent)}
   .mh-icon-btn{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--mute);flex:none}
   .mh-icon-btn svg{width:12px;height:12px}
@@ -29839,12 +29840,17 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   }
   /* 11-30 사용자 요청 · 프로필을 고른 모든 회원이 팀장처럼 모든 프로젝트를 보고 고친다(담당자·경로 고르기 포함) ·
      팀장 비밀번호는 프로젝트 권한과 상관없어졌다 · 다시 나누려면 이 함수만 isProjectLead() 로 되돌린다 */
-  const pjFull=()=>isProjectLead()||!!myName();
+  /* 12-09 사용자 요청 · 보기 전용 회원(최인덕 이사) · 직원마다 무슨 일을 하는지 확인만 한다 ·
+     모든 회원의 프로젝트를 보되 추가·수정·삭제·끌어 옮기기·복제는 못 한다(저장 직전 guardProjectWrites 도 막음) ·
+     팀장 비밀번호를 통과한 세션은 예외 · 늘리려면 이 목록에 이름을 더한다 */
+  const PJ_VIEW_ONLY=['최인덕'];
+  const pjViewOnly=()=>!isProjectLead()&&PJ_VIEW_ONLY.includes(myName());
+  const pjFull=()=>!pjViewOnly()&&(isProjectLead()||!!myName());
   /* 모든 회원의 프로젝트를 볼 수 있는가 · 팀장 + 회의용 회원(회의 때 화면에 띄워 두는 프로필 · 10-29 사용자 요청) ·
      보기만 넓히고, 남의 프로젝트를 고치는 권한(canManageProject·담당자 고르기)은 팀장만 그대로 */
   const PJ_SEE_ALL=['회의용','임채범'];   /* 12-02 사용자 요청 · 임채범 회원도 회원 필터 전체 */
   /* 12-02 사용자 요청 · 프로젝트 보드 회원 필터는 팀장(과 회의용 프로필)만 모든 회원 · 나머지는 본인 / 회의용 칩만 보이고 그 프로젝트만 보인다(고치기 권한 pjFull 은 그대로) */
-  function canSeeAllProjects(){ return isProjectLead()||PJ_SEE_ALL.includes(myName()); }
+  function canSeeAllProjects(){ return isProjectLead()||PJ_SEE_ALL.includes(myName())||pjViewOnly(); }
   /* 회의용 프로젝트 · 11-06 사용자 요청 · 일반 회원도 담당자를 (나)/(회의용) 중에 고른다 ·
      회의용 프로젝트는 모든 회원이 보지만 고치기는 팀장과 회의용 프로필만(11-06 사용자 요청) · 경로는 처음엔 '공지'이고 톡딜·자사몰·쿠팡 등으로 고를 수 있다(11-12 사용자 요청) ·
      팀장·회의용이 아닌 회원의 내 프로젝트는 경로를 고를 수 없다(새 프로젝트는 '업무') */
@@ -29880,6 +29886,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     state.deleted=(state.deleted||[]).filter(d=>!(before.has(d.id)&&pjLeave(before.get(d.id))));
   }
   function canManageProject(p){
+    if(pjViewOnly()) return false;
     const mine=myName();
     return pjFull()||!!(mine&&(!p||p.owner===mine));
   }
@@ -29971,6 +29978,13 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       const parsed=JSON.parse(lastShared);
       previous=Array.isArray(parsed&&parsed[1])?parsed[1]:[];
     }catch(e){}
+    /* 보기 전용 회원은 어떤 고침도 저장하지 않는다 · 직전 저장본 그대로 되돌리고 삭제 기록도 뗀다 */
+    if(pjViewOnly()){
+      const keep=new Set(previous.map(p=>p.id));
+      state.deleted=(state.deleted||[]).filter(d=>!keep.has(d.id));
+      state.projects=previous.map(p=>Object.assign({},p));
+      return;
+    }
     const before=new Map(previous.map(p=>[p.id,p]));
     const guarded=[];
     state.projects.forEach(p=>{
@@ -30778,6 +30792,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* ---------- 진행중 프로젝트 달성률 ---------- */
   function renderProjects(){
     const el=$('mhProjects');
+    /* 보기 전용 회원에게는 프로젝트 추가 단추를 숨긴다(마이홈·판매채널) */
+    ['mhProjAddBtn','chProjAddBtn'].forEach(k=>{ const b=$(k); if(b) b.hidden=pjViewOnly(); });
     const today=kstToday();
     const list=myProjects().filter(p=>p.status==='진행중')
       .sort((a,b)=>(+b.progress||0)-(+a.progress||0)||String(a.due||'9').localeCompare(String(b.due||'9')));
@@ -31758,7 +31774,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   /* 관리자 설정에서 회원을 더하거나 지우면 회원 칩 줄을 바로 맞춰 준다 */
   /* 회원 목록이 바뀌면 "내 담당" 판정과 담당자 칩이 같이 바뀌므로 전체를 다시 그린다 */
   document.addEventListener('baroyam:members',()=>render());
-  document.addEventListener('baroyam:profiles',()=>renderBoard());
+  document.addEventListener('baroyam:profiles',()=>{ renderBoard(); renderProjects(); });
   document.addEventListener('baroyam:pj-channels',()=>render());
   document.addEventListener('baroyam:pj-look',()=>{ pjSyncLook(); render(); if(typeof renderChTab==='function') try{ renderChTab(); }catch(e){} });
   document.addEventListener('baroyam:pj-member-order',()=>render());
@@ -31846,8 +31862,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     const oc=p.owner?memberColor(p.owner):'';
     return `<div class="pj-card${canManageProject(p)?'':' is-ro'}" data-id="${esc(p.id)}">
       <div class="pj-card-tools">
-        ${pjLeaveLock(p)?'':`<button type="button" class="pj-card-tool" data-act="copy" aria-label="${esc(p.name)} 복제" title="복제">${ICON_COPY}</button>`}
-        <button type="button" class="pj-card-tool" data-act="edit" aria-label="${esc(p.name)} 수정" title="수정">${ICON_EDIT}</button>
+        ${pjLeaveLock(p)||!canManageProject(p)?'':`<button type="button" class="pj-card-tool" data-act="copy" aria-label="${esc(p.name)} 복제" title="복제">${ICON_COPY}</button>`}
+        ${canManageProject(p)?`<button type="button" class="pj-card-tool" data-act="edit" aria-label="${esc(p.name)} 수정" title="수정">${ICON_EDIT}</button>`:''}
         ${canDeleteProject(p)?`<button type="button" class="pj-card-tool is-del" data-act="del" aria-label="${esc(p.name)} 삭제" title="삭제">${ICON_DEL}</button>`:''}
       </div>
       <div class="pj-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><span>${esc(p.name)}</span></div>
@@ -31877,7 +31893,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       return `<div class="pj-col" data-status="${s.k}">
         <div class="pj-col-head"><i class="pj-col-dot" style="background:${s.c}"></i><span class="pj-col-name">${s.k}</span>
           <span class="pj-col-count">${items.length}</span>
-          <button type="button" class="pj-col-add" data-add="${s.k}" aria-label="${s.k}에 프로젝트 추가">+</button></div>
+          ${canManageProject(null)?`<button type="button" class="pj-col-add" data-add="${s.k}" aria-label="${s.k}에 프로젝트 추가">+</button>`:''}</div>
         <div class="pj-col-body">${items.length?items.map(cardHtml).join(''):'<div class="pj-col-empty">카드가 없습니다</div>'}</div>
       </div>`;
     }).join('');
