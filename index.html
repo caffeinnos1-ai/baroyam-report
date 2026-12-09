@@ -31753,7 +31753,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
           ${mark}${esc(f.k==='channel'?chLabel(o.v):(o.v||'미지정'))}<span class="pj-chip-n num">${n}</span></button>`;
       }).join('');
       const allOn=!sel.size;
-      if(f.k==='owner'&&pjRegular()) return `<div class="pj-facet-row" data-facet="owner">
+      if(f.k==='owner'&&(pjRegular()||pjViewOnly())) return `<div class="pj-facet-row" data-facet="owner">
         <span class="pj-facet-cap">${f.cap}</span>${chips}</div>`;
       return `<div class="pj-facet-row" data-facet="${f.k}">
         <span class="pj-facet-cap">${f.cap}</span>
@@ -31882,6 +31882,12 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   }
   function renderBoard(){
     if(!board) return;
+    /* 12-09 사용자 요청 · 보기 전용 회원(최인덕)은 회원을 한 명씩만 본다(겹쳐 고르기·전체 없음 · 헷갈리지 않게) ·
+       아무도 안 골랐거나 여럿이면 첫 회원 하나로 맞춘다 */
+    if(pjViewOnly()&&pf.owner.size!==1){
+      const first=pf.owner.size?[...pf.owner][0]:(()=>{ const vs=facetValues('owner').filter(o=>o.v); return (vs.find(o=>state.projects.some(p=>pjHas(p,o.v)))||vs[0]||{}).v||''; })();
+      pf.owner.clear(); if(first) pf.owner.add(first);
+    }
     const search=$('pjSearch');
     if(search) search.placeholder=canSeeAllProjects()?'프로젝트명, 상태, 회원 등으로 검색':'내 프로젝트명, 상태, 경로로 검색';
     /* 칸 폭 기준은 '고를 수 있는 상태 수'다 · 필터로 몇 칸만 남아도 폭이 그대로여야 한다 */
@@ -32251,7 +32257,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       if(!chip) return;
       const set=pf[chip.dataset.facet];
       if(!set) return;
-      if(chip.dataset.facet==='owner'&&pjRegular()){ set.clear(); set.add(chip.dataset.val||''); renderBoard(); return; }
+      if(chip.dataset.facet==='owner'&&(pjRegular()||pjViewOnly())){ if(chip.dataset.all) return; set.clear(); set.add(chip.dataset.val||''); renderBoard(); return; }
       if(chip.dataset.all) set.clear();
       else{ const v=chip.dataset.val||''; set.has(v)?set.delete(v):set.add(v); }
       renderBoard();
