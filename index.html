@@ -1450,6 +1450,61 @@ window.BAROYAM_EDIT_ACCESS=(function(){
   return {AREAS,granted,can,set,applyRemote};
 })();
 
+/* 프로젝트 회원 필터 · 12-09 사용자 요청 · 관리자 설정 › 권한설정에서 회원마다 프로젝트 보드·캘린더 회원 필터에 보일 회원을 고른다 ·
+   app_settings 의 projectMemberView = {map:{회원id:[보일 회원 이름…]},updatedAt} · 비어 있으면 기본(팀장·회의용·임채범·최인덕은 전체, 나머지는 본인·회의용) ·
+   고른 회원의 프로젝트만 보이고 고치기 권한은 그대로 · 팀장 비밀번호를 통과한 세션은 늘 전체 · saveMerged 로 바꾼 회원만 얹는다 · 화면에서만 막음 */
+window.BAROYAM_PJ_VIEW=(function(){
+  const KEY='projectMemberView', LS='baroyam_pj_view_v1';
+  let map={};
+  try{ const o=JSON.parse(localStorage.getItem(LS)||'null'); if(o&&o.map&&typeof o.map==='object') map=o.map; }catch(e){}
+  const pending={};
+  function keep(){ try{ localStorage.setItem(LS,JSON.stringify({map})); }catch(e){} }
+  function changed(){ document.dispatchEvent(new CustomEvent('baroyam:pjview')); }
+  function get(id){ const l=id&&map[id]; return Array.isArray(l)&&l.length?l.slice():null; }
+  let retry=null;
+  async function push(){
+    clearTimeout(retry);
+    const DB=window.BAROYAM_DB;
+    if(!DB||!DB.saveMerged||!Object.keys(pending).length) return;
+    const mine=Object.assign({},pending);
+    DB.saveNotice(KEY,'pending');
+    const r=await DB.saveMerged(KEY,function(server){
+      let v=server;
+      if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } }
+      const m=Object.assign({},(v&&v.map&&typeof v.map==='object')?v.map:{});
+      Object.keys(mine).forEach(id=>{ if(mine[id].length) m[id]=mine[id]; else delete m[id]; });
+      return {map:m,updatedAt:Date.now()};
+    });
+    if(r){
+      Object.keys(mine).forEach(id=>{ if(pending[id]===mine[id]) delete pending[id]; });
+      DB.saveNotice(KEY,'ok');
+      if(Object.keys(pending).length) push();
+      return;
+    }
+    DB.saveNotice(KEY,'failing');
+    retry=setTimeout(push,15000);
+  }
+  function set(id,list){
+    if(!id) return;
+    list=Array.isArray(list)?list.filter((n,i)=>n&&list.indexOf(n)===i):[];
+    if(list.length) map[id]=list; else delete map[id];
+    pending[id]=list;
+    keep(); changed(); push();
+  }
+  function applyRemote(settings){
+    let v=settings&&settings[KEY];
+    if(!v) return;
+    if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ return; } }
+    if(!v||!v.map||typeof v.map!=='object') return;
+    const next=Object.assign({},v.map);
+    Object.keys(pending).forEach(id=>{ if(pending[id].length) next[id]=pending[id]; else delete next[id]; });
+    if(JSON.stringify(next)===JSON.stringify(map)) return;
+    map=next; keep(); changed();
+  }
+  /* 기본으로 전체를 보는 이름 · 프로젝트 스크립트가 채운다(권한설정 화면의 기본값 표시용) */
+  return {get,set,applyRemote,seeAll:[]};
+})();
+
 (async function(){
   const A=window.BAROYAM_AUTH, root=document.documentElement;
   /* 로그인 상태는 Supabase 세션 하나로만 판단한다.
@@ -10494,6 +10549,9 @@ window.BAROYAM_FONT=(function(){
                   <div class="ax-sub is-line">수정 권한</div>
                   <div class="ui-chips" id="axEdits" role="group" aria-label="수정 권한"></div>
                   <p class="ax-note" id="axEditNote"></p>
+                  <div class="ax-sub is-line">프로젝트 회원 필터</div>
+                  <div class="ui-chips" id="axPjView" role="group" aria-label="프로젝트 회원 필터에 보일 회원"></div>
+                  <p class="ax-note" id="axPjNote"></p>
                 </div>
               </div>
             </section>
@@ -18047,6 +18105,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       : '아직 정하지 않은 회원이에요. 기본값은 판매채널만 관리자에게 보이고 나머지는 모두 보여요. 메뉴를 누르면 이 회원 권한으로 저장돼요.';
     document.getElementById('axReset').disabled=!custom;
     renderEdits();
+    renderPjView();
   }
   /* 수정 권한 칩 · 팀장 역할은 늘 켜짐(끌 수 없음) · 사이드바에서 그 메뉴를 숨긴 회원은 고를 수 없다 */
   const EA=window.BAROYAM_EDIT_ACCESS;
@@ -18070,6 +18129,40 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     EA.set(sel,b.dataset.ek,b.getAttribute('aria-pressed')!=='true');   /* baroyam:editaccess 로 다시 그려진다 */
   });
   document.addEventListener('baroyam:editaccess',render);
+  /* 프로젝트 회원 필터 · 12-09 사용자 요청 · 이 회원의 프로젝트 보드·캘린더 회원 필터에 보일 회원을 고른다 */
+  const PV=window.BAROYAM_PJ_VIEW;
+  const pvEl=document.getElementById('axPjView'), pvNote=document.getElementById('axPjNote');
+  function pvNames(){
+    const ns=MEM.load().map(m=>m.name).filter(Boolean), PO=window.BAROYAM_PJ_MEMBER_ORDER;
+    return PO?PO.sort(ns).filter(n=>ns.includes(n)):ns;
+  }
+  function pvDefault(){
+    const m=MEM.byId(sel), me=m?m.name:'', all=pvNames();
+    if(window.BAROYAM_LEAD.isLeadRole(sel)||(PV.seeAll||[]).includes(me)) return all;
+    return all.filter(n=>n===me||n==='회의용');
+  }
+  function renderPjView(){
+    if(!PV||!pvEl||!sel) return;
+    const lead=window.BAROYAM_LEAD.isLeadRole(sel), cur=PV.get(sel), on=cur||pvDefault();
+    pvEl.innerHTML=`<button type="button" class="ui-chip" data-pv-reset aria-pressed="${!cur}"${lead?' disabled':''}>기본값</button>`
+      +pvNames().map(n=>`<button type="button" class="ui-chip" data-pv="${esc(n)}" aria-pressed="${on.includes(n)}"${lead?' disabled':''}>${esc(n)}</button>`).join('');
+    pvNote.textContent=lead
+      ? '팀장은 비밀번호를 통과하면 늘 모든 회원이 보여요.'
+      : cur
+        ? '켜진 회원만 이 회원의 프로젝트 회원 필터에 보이고, 그 회원들의 프로젝트만 보여요. 고치기 권한은 그대로예요. 기본값을 누르면 처음대로 돌아가요.'
+        : '아직 정하지 않았어요(기본값). 회원을 누르면 이 회원 몫으로 저장돼요.';
+  }
+  if(pvEl) pvEl.addEventListener('click',e=>{
+    const b=e.target.closest('.ui-chip'); if(!b||b.disabled||!sel||!PV) return;
+    if(b.hasAttribute('data-pv-reset')){ PV.set(sel,null); return; }
+    const n=b.dataset.pv, list=(PV.get(sel)||pvDefault()).filter(x=>x!==n);
+    if(b.getAttribute('aria-pressed')!=='true') list.push(n);
+    const order=pvNames(); list.sort((a,c)=>order.indexOf(a)-order.indexOf(c));
+    if(!list.length){ window.baroyamAsk('한 명은 남겨 주세요','회원을 모두 끌 수는 없어요. 처음대로 하려면 기본값을 누르세요.','확인'); return; }
+    PV.set(sel,list);   /* baroyam:pjview 로 다시 그려진다 */
+  });
+  document.addEventListener('baroyam:pjview',render);
+  document.addEventListener('baroyam:pj-member-order',render);
 
   membersEl.addEventListener('click',e=>{
     const b=e.target.closest('.ui-chip[data-id]');
@@ -29789,6 +29882,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       if(window.BAROYAM_PJ_LOOK) window.BAROYAM_PJ_LOOK.applyRemote(settings);
       if(window.BAROYAM_FONT) window.BAROYAM_FONT.applyRemote(settings);
       if(window.BAROYAM_EDIT_ACCESS) window.BAROYAM_EDIT_ACCESS.applyRemote(settings);
+      if(window.BAROYAM_PJ_VIEW) window.BAROYAM_PJ_VIEW.applyRemote(settings);
       /* 덩어리를 관계형 테이블에 펼쳐 둔다 · Table Editor에서 행으로 보기 위한 거울이다.
          화면 동작과는 무관하므로 실패해도 대시보드는 그대로 쓴다 */
       if(window.BAROYAM_DB) window.BAROYAM_DB.mirrorAll(settings);
@@ -29863,7 +29957,13 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
      보기만 넓히고, 남의 프로젝트를 고치는 권한(canManageProject·담당자 고르기)은 팀장만 그대로 */
   const PJ_SEE_ALL=['회의용','임채범'];   /* 12-02 사용자 요청 · 임채범 회원도 회원 필터 전체 */
   /* 12-02 사용자 요청 · 프로젝트 보드 회원 필터는 팀장(과 회의용 프로필)만 모든 회원 · 나머지는 본인 / 회의용 칩만 보이고 그 프로젝트만 보인다(고치기 권한 pjFull 은 그대로) */
-  function canSeeAllProjects(){ return isProjectLead()||PJ_SEE_ALL.includes(myName())||pjViewOnly(); }
+  /* 12-09 사용자 요청 · 관리자 설정 › 권한설정 › 프로젝트 회원 필터에서 이 회원에게 정해 둔 회원 목록(없으면 null = 기본) · 팀장 비밀번호 세션은 늘 전체 */
+  function pjViewNames(){
+    if(isProjectLead()) return null;
+    try{ const V=window.BAROYAM_PJ_VIEW, id=window.BAROYAM_PROFILES.meId(); return V&&id?V.get(id):null; }catch(e){ return null; }
+  }
+  try{ if(window.BAROYAM_PJ_VIEW) window.BAROYAM_PJ_VIEW.seeAll=PJ_SEE_ALL.concat(PJ_VIEW_ONLY); }catch(e){}
+  function canSeeAllProjects(){ return isProjectLead()||!!pjViewNames()||PJ_SEE_ALL.includes(myName())||pjViewOnly(); }
   /* 회의용 프로젝트 · 11-06 사용자 요청 · 일반 회원도 담당자를 (나)/(회의용) 중에 고른다 ·
      회의용 프로젝트는 모든 회원이 보지만 고치기는 팀장과 회의용 프로필만(11-06 사용자 요청) · 경로는 처음엔 '공지'이고 톡딜·자사몰·쿠팡 등으로 고를 수 있다(11-12 사용자 요청) ·
      팀장·회의용이 아닌 회원의 내 프로젝트는 경로를 고를 수 없다(새 프로젝트는 '업무') */
@@ -31673,6 +31773,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if((p.channel||'')==='인스타') return false;
     /* 일반 회원의 회원 필터는 선택지가 아니라 본인으로 고정된다 */
     if(!canSeeAllProjects()&&myName()&&!pjHas(p,myName())&&!isMeetingOwner(p.owner)) return false;
+    { const vn=pjViewNames(); if(vn&&!vn.some(n=>pjHas(p,n))) return false; }   /* 권한설정에서 정한 회원의 프로젝트만 */
     if(skip!=='owner'&&pjRegular()&&!pjHas(p,pjRegOwner())) return false;
     if(skip!=='status'&&pf.status.size&&!pf.status.has(p.status||'')) return false;
     if(skip!=='owner'&&pf.owner.size&&![p.owner||''].concat(pjTeam(p)).some(n=>pf.owner.has(n))) return false;
@@ -31721,6 +31822,13 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if(k==='channel'){ seen.add(PJ_NO_CHIP); pf.channel.delete(PJ_NO_CHIP); }
     if(k==='status') STATUSES.forEach(s=>push(s.k,s.c,true));
     else if(k==='channel'){ if(state.projects.some(p=>!(p.channel||''))) push('','#c3c7cc'); pjChannels().forEach(c=>push(c.k,c.c,true)); }   /* 업무(경로 없음)는 맨 앞(12-04 사용자 요청) · 자사몰·톡딜 등은 0건이어도 늘 고를 수 있게 둔다 */
+    else if(pjViewNames()){
+      /* 권한설정에서 정한 회원만 · 다른 회원 칩은 만들지 않고, 이미 골라 둔 다른 회원은 풀어 준다 */
+      const vn=pjViewNames(), PO=window.BAROYAM_PJ_MEMBER_ORDER;
+      [...pf.owner].forEach(n=>{ if(!vn.includes(n)) pf.owner.delete(n); });
+      (PO?PO.sort(vn.slice()).filter(n=>vn.includes(n)):vn).forEach(n=>push(n,memberColor(n),true));
+      return out;
+    }
     else if(canSeeAllProjects()){
       /* 회원 칩 순서 = 관리자 설정 › 프로젝트설정 › 회원 순서(12-04) */
       const ms=readMembers(), PO=window.BAROYAM_PJ_MEMBER_ORDER;
@@ -31791,6 +31899,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   document.addEventListener('baroyam:pj-channels',()=>render());
   document.addEventListener('baroyam:pj-look',()=>{ pjSyncLook(); render(); if(typeof renderChTab==='function') try{ renderChTab(); }catch(e){} });
   document.addEventListener('baroyam:pj-member-order',()=>render());
+  document.addEventListener('baroyam:pjview',()=>render());
   /* 복제한 카드의 이름 · 끝에 '(복사본)'을 붙이고, 이미 복사본이면 숫자를 하나 올린다 ·
      이름 칸이 80자까지라 뒤에 붙는 만큼 앞을 잘라 둔다 */
   function pjCopyName(name){
@@ -32859,7 +32968,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   const CH_ST_KEY='baroyam_ch_status';
   const chSt=new Set();
   try{ (JSON.parse(localStorage.getItem(CH_ST_KEY)||'[]')||[]).forEach(k=>{ if(STATUS_KEYS.includes(k)) chSt.add(k); }); }catch(e){}
-  const chSeen=p=>(p.channel||'')===chActive&&(canSeeAllProjects()||!myName()||p.owner===myName()||isMeetingOwner(p.owner));
+  const chSeen=p=>(p.channel||'')===chActive&&(canSeeAllProjects()||!myName()||p.owner===myName()||isMeetingOwner(p.owner))&&(()=>{ const vn=pjViewNames(); return !vn||vn.some(n=>pjHas(p,n)); })();
   function paintChStatus(){
     const box=$('chStatus'); if(!box) return;
     const mine=state.projects.filter(chSeen), n={};
