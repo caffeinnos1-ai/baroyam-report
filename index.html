@@ -31834,7 +31834,11 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       const ms=readMembers(), PO=window.BAROYAM_PJ_MEMBER_ORDER;
       (PO?PO.sort(ms.map(m=>m.name)):ms.map(m=>m.name)).forEach(n=>{ const m=ms.find(x=>x.name===n)||{}; push(n,m.color||'#6b7280',true); });
     }   /* 팀장은 등록된 회원 전체를 고른다 */
-    else if(myName()){ push(myName(),memberColor(myName()),true); push(PJ_MEETING,memberColor(PJ_MEETING),true); }
+    else if(myName()){
+      /* 12-09 · 일반 회원은 본인·회의용 칩만 · 함께(team) 프로젝트의 다른 담당자 칩이 따라 나오던 것을 막음 */
+      push(myName(),memberColor(myName()),true); push(PJ_MEETING,memberColor(PJ_MEETING),true);
+      if(k==='owner'){ [...pf.owner].forEach(n=>{ if(n!==myName()&&n!==PJ_MEETING) pf.owner.delete(n); }); return out; }
+    }
     state.projects.forEach(p=>{ const v=p[k]||''; if(v) push(v,k==='owner'?memberColor(v):'#9ca3af'); });
     if(state.projects.some(p=>!(p[k]||''))) push('','#c3c7cc');   /* 값이 비어 있는 프로젝트가 있으면 '미지정'도 고를 수 있게 */
     return out;
