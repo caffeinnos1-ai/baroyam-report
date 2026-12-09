@@ -31907,7 +31907,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     board.style.setProperty('--pj-cols',String(STATUSES.length));
     const cols=STATUSES.filter(s=>!pf.status.size||pf.status.has(s.k));
     board.innerHTML=cols.map(s=>{
-      const items=state.projects.filter(p=>p.status===s.k&&pjVisible(p))
+      /* 12-09 사용자 요청 · 이름에 📌 가 든 프로젝트(고정 일정)는 보드판에 안 보임 · 캘린더에는 그대로 */
+      const items=state.projects.filter(p=>p.status===s.k&&pjVisible(p)&&!String(p.name||'').includes('\u{1F4CC}'))
         .sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
       return `<div class="pj-col" data-status="${s.k}">
         <div class="pj-col-head"><i class="pj-col-dot" style="background:${s.c}"></i><span class="pj-col-name">${s.k}</span>
