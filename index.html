@@ -6852,6 +6852,12 @@ window.BAROYAM_FONT=(function(){
   .sh-table .ck{width:40px}
   .sh-table input[type=checkbox]{width:16px;height:16px;accent-color:var(--btn);cursor:pointer}
   .sh-prod{cursor:pointer}
+  /* 12-10 상품 관리와 같은 분류 · 브랜드 묶음 줄 → 분류 묶음 줄 */
+  .sh-grp td{padding:16px 12px 6px;background:var(--paper);border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink);text-align:left}
+  .sh-grp td small{margin-left:8px;font-size:12px;font-weight:500;color:var(--mute)}
+  .sh-tgrp td{padding:6px 12px 4px;background:var(--paper);font-size:12.5px;color:var(--mute);text-align:left}
+  .sh-tgrp td small{margin-left:6px;font-size:12px}
+  .sh-pn .rg-tier{margin-right:6px;vertical-align:2px}
   .sh-prod td{background:color-mix(in srgb,var(--bg) 55%,var(--paper))}
   .sh-prod:hover td{background:var(--bg)}
   .sh-pn{display:flex;align-items:center;gap:10px}
@@ -13760,8 +13766,10 @@ window.BAROYAM_FONT=(function(){
             <div class="sh-bar">
               <label class="ui-field sh-search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="shQ" placeholder="상품명·옵션 찾기"></label>
               <button type="button" class="ui-field" id="shBrand">브랜드 전체 ▾</button>
+              <button type="button" class="ui-field" id="shTier" aria-haspopup="listbox">분류 전체 ▾</button>
               <div class="ui-chips" id="shState"></div>
               <span class="pf-grow"></span>
+              <button type="button" class="ui-btn sm ghost" id="shClsBtn" hidden title="메인광고·주력·일반·옵션&amp;증정·B2B·미관리 분류와 브랜드를 정해요(팀장)">⚙ 상품 분류</button>
               <button type="button" class="ui-btn sm ghost" id="shFold">모두 펼치기</button>
             </div>
             <div class="sh-table-wrap"><table class="sh-table">
@@ -38736,7 +38744,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     DATA[c.id]={at:Date.now()-Math.floor(r()*90+5)*60000,prods};
   });
 
-  const S={chan:'cafe24',q:'',brand:'',state:'all',open:new Set(),sel:new Set(),edit:{},pedit:{}};   /* edit = {옵션id:{qty,st}} · pedit = {상품id:{sell}} (상품 단위 판매함/판매안함) · 원래 값과 다를 때만 */
+  const S={chan:'cafe24',q:'',brand:'',tier:'',state:'all',open:new Set(),sel:new Set(),edit:{},pedit:{}};   /* edit = {옵션id:{qty,st}} · pedit = {상품id:{sell}} (상품 단위 판매함/판매안함) · 원래 값과 다를 때만 */
 
   /* ---------- 카페24 실제 데이터 ---------- */
   const BUCKET='brand-files', DB=()=>window.BAROYAM_DB;
@@ -38821,14 +38829,32 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(S.state==='dirty') return !!S.edit[o.id]||!!(o.par&&S.pedit[o.par.id]);
     return true;
   }
-  function visible(){
+  /* 12-10 상품 관리와 같은 분류(메인광고·주력·…) · 브랜드는 팀장이 바로잡은 값 먼저 · 카페24·네이버 실제 상품만(번호 p.no 가 있는 것) */
+  const KC=()=>window.baroyamShopCls;
+  const clsOk=p=>!!(KC()&&p.no!=null&&(S.chan==='cafe24'||S.chan==='naver'));
+  const brOf=p=>clsOk(p)?KC().brand(S.chan,p.no,p.name):p.brand;
+  const trOf=p=>clsOk(p)?(KC().of(S.chan,p.no).tier||'none'):'none';
+  function visible(noTier){
     const ws=S.q.toLowerCase().split(/\s+/).filter(Boolean);
     return DATA[S.chan].prods.map(p=>{
-      if(S.brand&&p.brand!==S.brand) return null;
-      const nameHit=ws.length&&ws.every(w=>(p.brand+' '+p.name).toLowerCase().includes(w));
+      const br=brOf(p), tr=trOf(p);
+      if(S.brand&&br!==S.brand) return null;
+      if(!noTier&&S.tier&&tr!==S.tier) return null;
+      const nameHit=ws.length&&ws.every(w=>(br+' '+p.name).toLowerCase().includes(w));
       const opts=p.opt.filter(o=>optPass(o)&&(!ws.length||nameHit||ws.every(w=>(p.name+' '+o.name).toLowerCase().includes(w))));
-      return opts.length?{p,opts}:null;
+      return opts.length?{p,opts,br,tr}:null;
     }).filter(Boolean);
+  }
+  /* 브랜드별로 묶고 그 안에서 분류 순서 · 분류한 상품이 없는 브랜드는 분류 줄 없이 */
+  function grouped(rows){
+    const K=KC(), TORD=K?K.TORD:['none'], ix={}; TORD.forEach((t,i)=>{ ix[t]=i; });
+    const by={}; rows.forEach(r=>(by[r.br]=by[r.br]||[]).push(r));
+    const ord=K?K.brOrder(Object.keys(by)):Object.keys(by);
+    const out=[]; ord.forEach(b=>{ const rs=by[b]; out.push({grp:b,n:rs.length});
+      const tiered=rs.some(r=>r.tr!=='none');
+      if(!tiered){ rs.forEach(r=>out.push(r)); return; }
+      TORD.forEach(t=>{ const g=rs.filter(r=>r.tr===t); if(!g.length) return; out.push({tgrp:t,n:g.length}); g.forEach(r=>out.push(r)); }); });
+    return out;
   }
 
   function paintChans(){
@@ -38851,7 +38877,12 @@ window.baroyamAsk=function(title,body,okText,opts){
     const rows=visible(); const ws=S.q.trim();
     $('shEmpty').hidden=rows.length>0;
     let h='';
-    rows.forEach(({p,opts})=>{
+    const K=KC();
+    paintTierBtn();
+    grouped(rows).forEach(r=>{
+      if(r.grp!=null){ h+='<tr class="sh-grp"><td colspan="5">'+esc(r.grp)+'<small>'+r.n+'개</small></td></tr>'; return; }
+      if(r.tgrp){ h+='<tr class="sh-tgrp"><td colspan="5">'+(K?K.tag(r.tgrp):'')+'<small>'+r.n+'개</small></td></tr>'; return; }
+      const {p,opts}=r;
       const open=S.open.has(p.id);   /* 옵션은 상품 줄을 눌러야 열린다(11-20 사용자 요청 · 거르기·검색으로 저절로 열지 않음) */
       const vs=p.opt.map(cur); const tot=vs.reduce((a,v)=>a+(v.st==='stop'||!v.inv?0:v.qty),0);
       const sts=[...new Set(vs.map(v=>isOut(v)?'out':v.st))];
@@ -38864,7 +38895,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const oSum=pOn&&(oOff||oOut)?'<span class="sh-osum">옵션 '+[oOff?oOff+'개 판매안함':'',oOut?oOut+'개 품절':''].filter(Boolean).join(' · ')+'</span>':'';
       const thumb=p.img?'<img class="sh-thumb" src="'+esc(p.img)+'" alt="" loading="lazy">':'<span class="sh-thumb">'+esc(p.brand.slice(0,1))+'</span>';
       h+='<tr class="sh-prod'+(open?' open':'')+(pe?' is-dirty':'')+'" data-p="'+p.id+'"><td class="ck"><input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기"></td>'
-        +'<td class="nm"><div class="sh-pn"><span class="sh-tog">▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(p.brand)+' · 옵션 '+p.opt.length+'개'+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
+        +'<td class="nm"><div class="sh-pn"><span class="sh-tog">▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+' · 옵션 '+p.opt.length+'개'+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
         +'<td>'+(!prices.length?'-':pmin===pmax?won(pmin):won(pmin)+' ~')+'</td><td class="sh-sum-qty">'+(vs.some(v=>v.inv)?tot.toLocaleString('ko-KR')+'개':'<span class="sh-noinv">관리 안 함</span>')+'</td>'
         +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+oSum+'</td></tr>';
       if(!open) return;
@@ -38885,6 +38916,13 @@ window.baroyamAsk=function(title,body,okText,opts){
     const vis=rows.flatMap(r=>r.opts.map(o=>o.id));
     $('shAll').checked=vis.length>0&&vis.every(id=>S.sel.has(id));
     $('shFold').textContent=S.open.size?'모두 접기':'모두 펼치기';
+  }
+  function paintTierBtn(){
+    const K=KC(), b=$('shTier'), cb=$('shClsBtn'); if(!b) return;
+    const real=K&&(S.chan==='cafe24'||S.chan==='naver')&&DATA[S.chan].prods.some(p=>p.no!=null);
+    b.hidden=!real; if(cb) cb.hidden=!(real&&K.isLead());
+    if(real&&!K.ready) K.load();
+    b.innerHTML='분류 <b>'+esc(S.tier&&K?K.TNAME[S.tier]:'전체')+'</b> ▾';
   }
   function paintDock(){
     const nd=dirtyIn(), ns=S.sel.size;
@@ -39060,11 +39098,21 @@ window.baroyamAsk=function(title,body,okText,opts){
     $('shQ').addEventListener('input',e=>{ S.q=e.target.value; paintBody(); });
     $('shBrand').addEventListener('click',e=>{
       e.stopPropagation();
-      const brands=[...new Set(DATA[S.chan].prods.map(p=>p.brand))];
-      const opts=[{value:'',label:'브랜드 전체'}].concat(brands.map(b=>({value:b,label:b,sub:DATA[S.chan].prods.filter(p=>p.brand===b).length+'개'})));
+      const PS=DATA[S.chan].prods, bs=PS.map(brOf), K=KC();
+      const brands=[...new Set(bs)]; if(K) brands.splice(0,brands.length,...K.brOrder(brands));
+      const opts=[{value:'',label:'브랜드 전체'}].concat(brands.map(b=>({value:b,label:b,sub:bs.filter(x=>x===b).length+'개'})));
       window.UI.menu($('shBrand'),opts,S.brand,v=>{ S.brand=v; $('shBrand').textContent=(v||'브랜드 전체')+' ▾'; paintBody(); });
     });
     $('shState').addEventListener('click',e=>{ const b=e.target.closest('[data-st]'); if(!b) return; S.state=b.dataset.st; paintState(); paintBody(); });
+    $('shTier').addEventListener('click',e=>{
+      e.stopPropagation(); const K=KC(); if(!K) return;
+      const rs=visible(true), n=t=>rs.filter(r=>!t||r.tr===t).length;
+      const opts=[{value:'',label:'분류 전체',sub:n('')+'개'}].concat(K.TIERS.concat([['none','분류 전']]).map(([v,l])=>({value:v,label:l,sub:n(v)+'개'})));
+      window.UI.menu($('shTier'),opts,S.tier,v=>{ S.tier=v; paintBody(); });
+    });
+    $('shClsBtn').addEventListener('click',()=>{ const K=KC(); if(K) K.open(S.chan); });
+    document.addEventListener('baroyam:shopcls',()=>{ const v=document.querySelector('[data-shop-pane="stock"]'); if(v&&!v.hidden) paintBody(); });
+    setInterval(()=>{ const v=document.querySelector('[data-shop-pane="stock"]'); if(v&&!v.hidden) paintTierBtn(); },3000);
     $('shFold').addEventListener('click',()=>{
       if(S.open.size) S.open.clear(); else DATA[S.chan].prods.forEach(p=>S.open.add(p.id));
       paintBody();
@@ -39461,14 +39509,14 @@ window.baroyamAsk=function(title,body,okText,opts){
   const TIERS=[['ad','메인광고'],['main','주력'],['norm','일반'],['gift','옵션&증정'],['b2b','B2B'],['off','미관리']];   /* 12-10 광고집중 → 메인광고(열쇠 ad 그대로) · B2B·미관리 더함 */
   const TNAME={ad:'메인광고',main:'주력',norm:'일반',gift:'옵션&증정',b2b:'B2B',off:'미관리',none:'분류 전'}, TRO={ad:'로',main:'으로',norm:'으로',gift:'으로',b2b:'로',off:'로'};
   const TORD=['ad','main','norm','gift','b2b','off','none'];
-  let CLS={}; const clsDirty={}; let clsT=null, clsSaving=false, clsErr='', clsAt=0;
+  let CLS={}, clsReady=false; const clsDirty={}; let clsT=null, clsSaving=false, clsErr='', clsAt=0;
   const isLead=()=>{ try{ return !!(window.BAROYAM_LEAD&&window.BAROYAM_LEAD.isOn()); }catch(e){ return false; } };
   const plain=s=>String(s||'').replace(/<[^>]*>/g,'').trim();
   async function loadCls(){
     const db=DB(); if(!db||!db.loadSetting) return;
     let v=null; try{ v=await db.loadSetting(CLS_KEY,true); }catch(e){ return; }
     if(v===undefined) return;
-    CLS=Object.assign({},(v&&v.items)||{},clsDirty); paintList(); paintCls();
+    CLS=Object.assign({},(v&&v.items)||{},clsDirty); clsReady=true; paintList(); paintCls(); document.dispatchEvent(new Event('baroyam:shopcls'));
   }
   const itemOf=(chan,no)=>Object.values(ITEMS).find(z=>z&&!z.del&&String(linkNo(z,chan))===String(no))||null;
   function ckey(chan,no){ if(chan==='naver'){ const y=itemOf('naver',no); return y&&linkNo(y,'cafe24')?'c24:'+linkNo(y,'cafe24'):'nv:'+no; } return 'c24:'+no; }
@@ -39492,7 +39540,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(!isLead()){ note('상품 분류는 팀장만 정해요 · 팀장 비밀번호로 들어와 주세요','bad'); return; }
     const at=new Date().toISOString(), by=meName();
     keys.forEach(k=>{ const n=Object.assign({},CLS[k]||{},patch,{at,by}); ['tier','brand'].forEach(f=>{ if(!n[f]) delete n[f]; }); CLS[k]=n; clsDirty[k]=n; });
-    clsErr=''; clearTimeout(clsT); clsT=setTimeout(saveCls,600); paintCls(); paintList();
+    clsErr=''; clearTimeout(clsT); clsT=setTimeout(saveCls,600); paintCls(); paintList(); document.dispatchEvent(new Event('baroyam:shopcls'));
   }
   async function saveCls(){
     if(clsSaving){ clsT=setTimeout(saveCls,400); return; }
@@ -40013,9 +40061,9 @@ window.baroyamAsk=function(title,body,okText,opts){
   /* ---------- 상품 분류 설정 창(팀장) · 분류 지정 / 브랜드 정리 ---------- */
   const CD={tab:'tier',chan:'cafe24',br:'',tf:'all',q:'',sel:new Set()};
   let cdRows=[];
-  function openCls(){
+  function openCls(ch){
     if(!isLead()){ note('상품 분류는 팀장만 정해요 · 팀장 비밀번호로 들어와 주세요','bad'); return; }
-    CD.chan=lch==='naver'?'naver':'cafe24'; CD.sel.clear(); loadC24(); loadNv(); loadCls();
+    CD.chan=(ch||lch)==='naver'?'naver':'cafe24'; CD.sel.clear(); loadC24(); loadNv(); loadCls();
     $('rgClsDlg').hidden=false; paintCls(); setTimeout(()=>{ const i=$('rgClsQ'); if(i) i.focus(); },30);
   }
   function closeCls(){ $('rgClsDlg').hidden=true; saveCls(); paintList(); }
@@ -40065,9 +40113,13 @@ window.baroyamAsk=function(title,body,okText,opts){
       setCls(keys,{brand:v==='__auto'?'':v});
     });
   }
+  /* 상품·옵션 재고 탭(앞 스크립트)이 같은 분류를 쓴다 · 바뀌면 baroyam:shopcls 이벤트 */
+  window.baroyamShopCls={TIERS,TNAME,TORD,isLead,tag:tierTag,brOrder,
+    of:(chan,no)=>clsOf(chan,no), brand:(chan,no,name)=>clsOf(chan,no).brand||guessBrand(name)||'기타',
+    open:ch=>openCls(ch), load:()=>clsReady?null:loadCls(), get ready(){ return clsReady; }};
   function bindCls(){
-    const dlg=$('rgClsDlg');
-    $('rgClsBtn').addEventListener('click',openCls);
+    const dlg=$('rgClsDlg'); document.body.appendChild(dlg);   /* 상품·옵션 재고 탭에서도 열리게(숨긴 탭 안에 있으면 안 보임) */
+    $('rgClsBtn').addEventListener('click',()=>openCls());
     dlg.addEventListener('click',e=>{
       if(e.target===dlg||e.target.closest('[data-cls-close]')){ closeCls(); return; }
       const t=e.target.closest('[data-cls-tab]'); if(t){ CD.tab=t.dataset.clsTab; CD.sel.clear(); paintCls(); return; }
