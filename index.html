@@ -7177,9 +7177,34 @@ window.BAROYAM_FONT=(function(){
   .rg-it .tx b{font-weight:500;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rg-it .tx em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rg-it .tx em i{font-style:normal;color:var(--pos)}
-  .rg-lch{flex-wrap:nowrap}
-  .rg-lch .ui-chip{flex:1;justify-content:center;padding:0 8px;font-size:12.5px}
-  .rg-lmeta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);padding:0 2px 4px}
+  /* 12-10 단계별 상품 관리 · .rg[data-step] 이면 세 칸 대신 한 단계만 */
+  .rg-steps{display:flex;align-items:center;gap:8px;margin:22px 0 16px;flex-wrap:wrap}
+  .rg-step{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 16px 0 7px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:14px;color:var(--mute);cursor:pointer}
+  .rg-step i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:13px;font-weight:600;color:var(--mute)}
+  .rg-step em{font-style:normal;font-size:12px;color:var(--mute);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rg-step.on{border-color:var(--btn);background:var(--btn-soft);color:var(--btn-soft-ink);font-weight:600}
+  .rg-step.on i{background:var(--btn);color:#fff}
+  .rg-step.done i{background:var(--btn-soft);color:var(--btn-soft-ink)}
+  .rg-step:disabled{cursor:default;opacity:.55}
+  .rg-steps .sep{color:var(--line);font-size:16px}
+  .rg[data-step]{display:block}
+  .rg[data-step]>*{display:none}
+  .rg[data-step="1"]>.rg-list{display:flex;position:static;max-height:none;padding:18px}
+  .rg[data-step="2"]>.rg-main{display:flex}
+  .rg[data-step="3"]>.rg-side{display:flex;position:static;max-width:620px;margin:0 auto;padding:18px}
+  .rg[data-step="1"] .rg-list-hd{gap:10px}
+  .rg[data-step="1"] .rg-q{flex:1;max-width:420px}
+  .rg-lch{margin:0}
+  .rg-lch .sh-chan.soon{opacity:.5}
+  .rg[data-step="1"] .rg-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;overflow:visible;margin:0}
+  .rg[data-step="1"] .rg-it{border:1px solid var(--line);padding:10px}
+  .rg[data-step="1"] .rg-it .th{width:48px;height:48px}
+  .rg-grp{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--ink);margin:8px 2px 2px}
+  .rg-foot{display:flex;align-items:center;gap:10px;margin-top:16px}
+  .rg-foot .why{font-size:13px;color:var(--mute)}
+  .rg-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+  .rg-badge img{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
+  .rg-lmeta{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);padding:0 2px 4px}
   .rg-lmeta .pf-grow{flex:1}
   .rg-none{padding:26px 6px;text-align:center;font-size:13px;color:var(--mute);line-height:1.6}
   .rg-main{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -13695,16 +13720,18 @@ window.BAROYAM_FONT=(function(){
           <!-- 상품 등록 · 상품을 한 번 작성해 판매처에 올린다(11-20 · 지금은 카페24) · 작성한 상품은 app_settings 의 shop_products_v1 = {items:{id:{…}}} ·
                등록은 shop/req {kind:'create'} → VPS cafe24_products.js 가 사진 올리기·상품 만들기·옵션 맞추기 -->
           <div class="sh-pane" data-shop-pane="register" hidden>
-            <div class="rg">
+            <!-- 12-10 사용자 요청 · 단계별로 ① 상품 찾기(쇼핑몰 고르기) → ② 수정할 내용 → ③ 보낼 곳 · 한 번에 한 단계만 보인다 -->
+            <div class="rg-steps" id="rgSteps"></div>
+            <div class="rg" data-step="1">
               <aside class="rg-list">
-                <div class="rg-list-hd"><strong>상품</strong><span class="rg-list-btns"><button type="button" class="ui-btn sm soft" id="rgImport" title="이미 판매 중인 카페24 상품을 가져와 상세페이지를 여기서 바꿉니다">불러오기</button><button type="button" class="ui-btn sm primary" id="rgNew">+ 새 상품</button></span></div>
-                <label class="ui-field sm rg-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="rgQ" placeholder="상품 찾기"></label>
-                <div class="ui-chips rg-lch" id="rgLch" role="group" aria-label="목록 고르기"></div>
+                <div class="sh-chans rg-lch" id="rgLch" role="tablist" aria-label="쇼핑몰 고르기"></div>
+                <div class="rg-list-hd"><label class="ui-field rg-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="rgQ" placeholder="상품 이름·번호로 찾기"></label><span class="rg-list-btns"><button type="button" class="ui-btn sm soft" id="rgImport" hidden>불러오기</button><button type="button" class="ui-btn primary" id="rgNew">+ 새 상품 등록</button></span></div>
                 <div class="rg-items" id="rgItems"></div>
               </aside>
               <div class="rg-main" id="rgMain"></div>
               <aside class="rg-side" id="rgSide"></aside>
             </div>
+            <div class="rg-foot" id="rgFoot"></div>
             <div class="sh-note" id="rgNote" hidden></div>
             <input type="file" id="rgFile" accept="image/*" multiple hidden>
           </div>
@@ -39072,7 +39099,18 @@ window.baroyamAsk=function(title,body,okText,opts){
   const isLinked=x=>!!(linkNo(x,'cafe24')||linkNo(x,'naver'));
   const curK=x=>linkNo(x,'cafe24')?String(linkNo(x,'cafe24')):linkNo(x,'naver')?'nv:'+linkNo(x,'naver'):'';   /* CUR 열쇠 · 기준 판매처의 지금 값 */
   const baseName=x=>linkNo(x,'cafe24')?'카페24':'스마트스토어';
-  let lch=(()=>{ try{ return localStorage.getItem('baroyam_rg_lch')==='naver'?'naver':'erp'; }catch(e){ return 'erp'; } })();   /* 왼쪽 목록 · erp = 작성·불러온 상품, naver = 스마트스토어 상품 */
+  let lch=(()=>{ try{ return localStorage.getItem('baroyam_rg_lch')==='naver'?'naver':'cafe24'; }catch(e){ return 'cafe24'; } })();   /* ① 에서 고른 쇼핑몰 · cafe24 | naver */
+  let step=1;   /* 12-10 단계 · 1 상품 찾기 · 2 수정할 내용(새 상품은 상품 작성) · 3 보낼 곳(새 상품은 등록할 곳) */
+  const SHOPS=[{id:'cafe24',name:'카페24',logo:'logos/cafe24.png',on:true},{id:'coupang',name:'쿠팡윙',logo:'logos/coupang-sq.png'},{id:'naver',name:'네이버',logo:'logos/naver.png',on:true},
+    {id:'talk',name:'톡딜',logo:'logos/kakao.png'},{id:'11st',name:'11번가',logo:'logos/11st.png'},{id:'gmarket',name:'G마켓',logo:'logos/gmarket.png'},{id:'auction',name:'옥션',logo:'logos/auction.png'}];
+  /* 카페24 상품 목록 · VPS cafe24_products.js 가 매시간 shop/cafe24/products.json = {prods:[{no,name,price,img,disp,sell}]} */
+  let C24=null, c24At=0, C24AT='';
+  async function loadC24(force){
+    if(C24&&!force) return C24; if(!force&&Date.now()-c24At<60e3) return C24; c24At=Date.now();
+    const v=await readJson('shop/cafe24/products.json');
+    if(v&&Array.isArray(v.prods)){ C24=v.prods; C24AT=v.at||''; paintList(); }
+    return C24;
+  }
   /* 스마트스토어 상품 목록 · {no(원상품번호),ch,name,price(판매가),disc(고객이 내는 값),img,st} */
   let NVP=null, nvAt=0;
   async function loadNv(force){
@@ -39162,14 +39200,15 @@ window.baroyamAsk=function(title,body,okText,opts){
     let v=null; try{ v=await db.loadSetting(KEY,true); }catch(e){ loading=false; return false; }
     loading=false;
     if(dirty.size||saving) return false;   /* 읽는 사이에 고치기 시작했으면 내 것을 지킨다 */
-    ITEMS=(v&&v.items)||{}; loaded=true;
-    if(!it()) cur=(list()[0]||{}).id||'';
-    paint(); loadCats(); loadNv();
+    const mem=Object.values(ITEMS).filter(x=>x&&x._mem);   /* 열어 보기만 한(아직 저장 안 한) 상품은 지킨다 */
+    ITEMS=(v&&v.items)||{}; loaded=true; mem.forEach(x=>{ if(!ITEMS[x.id]) ITEMS[x.id]=x; });
+    if(!it()){ cur=''; step=1; }
+    paint(); loadCats(); loadNv(); loadC24();
     return true;
   }
   function touch(id){
     const x=ITEMS[id]; if(!x) return;
-    x.at=new Date().toISOString(); x.by=meName(); dirty.add(id);
+    delete x._mem; x.at=new Date().toISOString(); x.by=meName(); dirty.add(id);
     paintSave(); clearTimeout(saveT); saveT=setTimeout(flush,700);
   }
   async function flush(){
@@ -39308,8 +39347,11 @@ window.baroyamAsk=function(title,body,okText,opts){
   const list=()=>Object.values(ITEMS).filter(x=>x&&!x.del).sort((a,b)=>(b.ord||0)-(a.ord||0));
   function paintList(){
     const ws=q.toLowerCase().split(/\s+/).filter(Boolean);
-    const lc=$('rgLch'); if(lc) lc.innerHTML=[['erp','ERP 목록',list().length],['naver','스마트스토어',NVP?NVP.length:'…']].map(([k,l,n])=>'<button type="button" class="ui-chip" data-lch="'+k+'" aria-pressed="'+(lch===k)+'">'+l+' <b>'+n+'</b></button>').join('');
+    const lc=$('rgLch'); if(lc) lc.innerHTML=SHOPS.map(c=>{ const n=c.id==='cafe24'?(C24?C24.length:'…'):c.id==='naver'?(NVP?NVP.length:'…'):'';
+      return '<button type="button" class="sh-chan'+(c.on?'':' soon')+'" role="tab" data-lch="'+c.id+'" aria-selected="'+(lch===c.id)+'" title="'+(c.on?esc(c.name)+' 상품 보기':'상품 수정은 아직 연동 전이에요')+'"><img src="'+c.logo+'" alt="">'+esc(c.name)+'<b>'+(c.on?n:'연동 전')+'</b></button>'; }).join('');
+    const nw=$('rgNew'); if(nw) nw.hidden=lch!=='cafe24';
     if(lch==='naver'){ paintNvList(ws); return; }
+    paintC24List(ws); return;
     const xs=list().filter(x=>!ws.length||ws.every(w=>((x.brand||'')+' '+(x.name||'')).toLowerCase().includes(w)));
     $('rgItems').innerHTML=xs.length?xs.map(x=>{
       const reg=linkNo(x,'cafe24');
@@ -39320,6 +39362,47 @@ window.baroyamAsk=function(title,body,okText,opts){
     fillThumbs($('rgItems'));
   }
   /* 12-10 스마트스토어 상품 목록 · 누르면 그 상품만 열어 스마트스토어에만 고친다(카페24 와 이어진 상품이면 그 상품이 열림) */
+  /* 12-10 ① 카페24 · 작성 중인 새 상품(아직 등록 전) + 카페24 상품 · 누르면 ② 로 */
+  function paintC24List(ws){
+    const el=$('rgItems'), x0=it(), hit=t=>!ws.length||ws.every(w=>String(t).toLowerCase().includes(w));
+    const drafts=list().filter(x=>!isLinked(x)&&hit((x.brand||'')+' '+(x.name||'')));
+    const by={}; Object.values(ITEMS).forEach(x=>{ const n=linkNo(x,'cafe24'); if(x&&!x.del&&n) by[String(n)]=x; });
+    if(!C24) loadC24();
+    const ps=(C24||[]).slice(); Object.keys(by).forEach(n=>{ if(!ps.some(p=>String(p.no)===n)){ const y=by[n]; ps.unshift({no:n,name:y.name,price:num(y.price),img:y.img||''}); } });
+    const xs=ps.filter(p=>hit(p.name+' '+p.no));
+    const at=C24AT?new Date(C24AT):null;
+    el.innerHTML=(drafts.length?'<div class="rg-grp">작성 중인 새 상품 · 아직 카페24에 등록 전</div>'+drafts.map(x=>'<div class="rg-it'+(x0&&x0.id===x.id?' on':'')+'" data-id="'+x.id+'"><span class="th"'+(x.main?' data-img="'+esc(x.main)+'"':'')+'>'+(x.main?'':esc((x.brand||x.name||'?').slice(0,1)))+'</span><span class="tx"><b>'+esc(x.name||'이름 없는 상품')+'</b><em>'+esc(x.brand||'브랜드 없음')+' · 작성 중</em></span></div>').join(''):'')
+      +'<div class="rg-grp">카페24 상품</div><div class="rg-lmeta"><span>'+(at?'받은 때 '+(at.getMonth()+1)+'.'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0')+' · 매시간 새로 받아요':'')+'</span></div>'
+      +(!C24?'<div class="rg-none">카페24 상품을 불러오는 중…</div>':xs.length?xs.map(p=>{ const y=by[String(p.no)];
+        return '<div class="rg-it'+(x0&&String(linkNo(x0,'cafe24'))===String(p.no)?' on':'')+'" data-c24="'+esc(p.no)+'"><span class="th"'+(p.img?' style="background-image:url(&quot;'+esc(p.img)+'&quot;)"':'')+'></span>'
+          +'<span class="tx"><b>'+esc(String(p.name||'').replace(/<[^>]*>/g,'')||'이름 없는 상품')+'</b><em>#'+esc(p.no)+' · '+won(p.price)+(p.sell===false?' · 판매안함':'')+(y&&(y.hist||[]).length?' · <i>수정 기록 있음</i>':'')+(y&&linkNo(y,'naver')?' · <i>네이버와 이어짐</i>':'')+'</em></span></div>'; }).join('')
+        :'<div class="rg-none">'+(ws.length?'찾는 상품이 없어요':'카페24 상품이 없어요')+'</div>');
+    fillThumbs(el);
+  }
+  function openC24(no){
+    let y=Object.values(ITEMS).find(z=>z&&!z.del&&String(linkNo(z,'cafe24'))===String(no));
+    if(!y){ const p=(C24||[]).find(z=>String(z.no)===String(no)); if(!p) return;
+      const nm=String(p.name||'').replace(/<[^>]*>/g,'').trim(), t=nm.replace(/\s+/g,'');
+      const br=BRANDS.filter(b=>b!=='기타').map(b=>[b,t.indexOf(b)]).filter(a=>a[1]>=0).sort((a,b)=>a[1]-b[1])[0];
+      y=Object.assign(blank(),{src:'cafe24',name:nm,brand:br?br[0]:'',price:p.price||'',img:p.img||'',reg:{cafe24:{no:p.no,at:new Date().toISOString(),by:meName(),linked:true}},_mem:true});
+      ITEMS[y.id]=y; }   /* 고치기 시작할 때 저장된다 */
+    cur=y.id; go(2);
+  }
+  /* 단계 · 위 단계 줄 + 아래 이전/다음 */
+  function go(n){ if(n>1&&!it()) n=1; step=n; paint(); const t=$('rgSteps'); if(t&&t.getBoundingClientRect().top<0) t.scrollIntoView({block:'start',behavior:'smooth'}); }
+  function canNext(x){ if(!x) return '상품을 고르세요'; if(isLinked(x)&&!whatKeys(x).length) return '수정할 것을 하나 이상 체크하세요'; return ''; }
+  function paintSteps(){
+    const x=it(), rg=document.querySelector('#rgMain')&&document.querySelector('#rgMain').parentElement; if(rg) rg.dataset.step=String(step);
+    const draft=x&&!isLinked(x), sh=SHOPS.find(c=>c.id===lch)||SHOPS[0];
+    const st=[['1','상품 찾기',sh.name],['2',draft?'상품 작성':'수정할 내용',x?(x.name||'이름 없는 상품'):''],['3',draft?'등록할 곳':'보낼 곳',x&&!draft?picked(x).map(l=>l.name.replace('네이버 스마트스토어','네이버')).join('·'):'']];
+    const el=$('rgSteps'); if(!el) return;
+    el.innerHTML=st.map(([n,l,em],i)=>(i?'<span class="sep" aria-hidden="true">›</span>':'')+'<button type="button" class="rg-step'+(+n===step?' on':+n<step?' done':'')+'" data-step="'+n+'"'+(+n>1&&!x||(+n===3&&canNext(x))?' disabled':'')+'><i>'+n+'</i>'+l+(em?' <em>'+esc(em)+'</em>':'')+'</button>').join('');
+  }
+  function paintFoot(){
+    const el=$('rgFoot'); if(!el) return; const x=it(), why=canNext(x), draft=x&&!isLinked(x);
+    el.innerHTML=step===1?'':step===2?'<button type="button" class="ui-btn ghost" data-go="1">← 상품 다시 고르기</button><span class="pf-grow"></span>'+(why?'<span class="why">'+esc(why)+'</span>':'')+'<button type="button" class="ui-btn primary" data-go="3"'+(why?' disabled':'')+'>다음 · '+(draft?'등록할 곳':'보낼 곳')+' →</button>'
+      :'<button type="button" class="ui-btn ghost" data-go="2">← '+(draft?'상품 작성':'수정할 내용')+'으로</button>';
+  }
   function paintNvList(ws){
     const el=$('rgItems');
     if(!NVP){ loadNv(); el.innerHTML='<div class="rg-none">스마트스토어 상품을 불러오는 중…</div>'; return; }
@@ -39335,9 +39418,9 @@ window.baroyamAsk=function(title,body,okText,opts){
   function openNv(no){
     const p=(NVP||[]).find(z=>String(z.no)===String(no)); if(!p) return;
     let y=Object.values(ITEMS).find(z=>z&&!z.del&&String(linkNo(z,'naver'))===String(no));
-    if(!y){ y=Object.assign(blank(),{src:'naver',name:p.name||'',price:String(p.disc||p.price||''),img:p.img||'',reg:{naver:{no:p.no,ch:p.ch,at:new Date().toISOString(),by:meName(),linked:true}},pick:{naver:true}});
+    if(!y){ y=Object.assign(blank(),{src:'naver',name:p.name||'',price:String(p.disc||p.price||''),img:p.img||'',reg:{naver:{no:p.no,ch:p.ch,at:new Date().toISOString(),by:meName(),linked:true}},pick:{naver:true},_mem:true});
       ITEMS[y.id]=y; }   /* 고치기 시작할 때 저장된다(둘러보기만 하면 ERP 목록에 쌓이지 않게) */
-    cur=y.id; paint();
+    cur=y.id; go(2);
   }
   async function nvSync(){
     note('스마트스토어 상품 목록을 받는 중…','run');
@@ -39370,7 +39453,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const nvp=nvOf(x), nvNow=k=>!linkNo(x,'naver')?'':'<p class="rg-now">지금 스마트스토어 · '+(!nvp?'받는 중…':k==='name'?esc(nvp.name):won(nvp.disc)+(nvp.price>nvp.disc?' <span style="color:var(--mute)">(판매가 '+won(nvp.price)+' − 즉시할인 '+won(nvp.price-nvp.disc)+')</span>':''))+'</p>';
       if(linkNo(x,'naver')&&!nvp) loadNv();
       const sec=(k,body,sub)=>'<section class="rg-sec"><h4><i class="rg-no">'+n(k)+'</i>'+WL[n(k)-1][1]+(sub?'<span>'+sub+'</span>':'')+'</h4>'+body+'</section>';
-      let h='<div class="rg-head card"><h3>'+esc(x.name||'이름 없는 상품')+'</h3><span class="rg-save" id="rgSave"></span><button type="button" class="ui-btn sm ghost" data-act="del">목록에서 빼기</button></div>'
+      let h='<div class="rg-head card"><h3>'+esc(x.name||'이름 없는 상품')+'</h3><span class="rg-badge"><img src="'+(reg?'logos/cafe24.png':'logos/naver.png')+'" alt="">'+(reg?'카페24 #'+esc(reg):'네이버 #'+esc(linkNo(x,'naver')))+'</span><span class="rg-save" id="rgSave"></span></div>'
         +'<section class="rg-sec"><h4>무엇을 수정하시겠습니까?<span>체크한 것만 아래에 열리고, 그것만 판매처에 보냅니다</span></h4><div class="rg-what">'
         +WL.map(([k,l,d],i)=>'<label class="rg-link'+(w[k]?' on':'')+'"><input type="checkbox" data-what="'+k+'"'+(w[k]?' checked':'')+'><i class="rg-no">'+(i+1)+'</i><span><b>'+l+'</b><em>'+d+'</em></span></label>').join('')+'</div>'
         +'<p class="rg-hint">옵션·재고·판매상태는 <b>상품·옵션 재고</b> 탭에서 고칩니다 · '+(reg?'카페24 상품번호 '+esc(reg):'스마트스토어 원상품번호 '+esc(linkNo(x,'naver'))+' · 스마트스토어에만 보냅니다')+'</p></section>';
@@ -39475,7 +39558,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(r.state==='done'&&y&&!y.filled){
         y.filled=true; if(r.name) y.name=r.name; if(r.price) y.price=String(r.price);
         if(r.retail&&r.retail!==r.price) y.retail=String(r.retail); y.summary=r.summary||''; if(r.image) y.img=r.image;
-        touch(y.id); paintList(); paintSide();
+        if(!y._mem) touch(y.id); paintList(); paintSide();
       }
     }catch(e){ CUR[K0]={err:e.message||String(e)}; }
     const a=document.activeElement;   /* 적는 중이면 그 칸을 지킨다 */
@@ -39520,7 +39603,8 @@ window.baroyamAsk=function(title,body,okText,opts){
   function detailSec(x){
     return '<section class="rg-sec"><h4>상세페이지<span>위 글 → 사진(위에서 아래 순서) → 아래 글</span></h4>'+detailBody(x)+'</section>';
   }
-  function paintSide(){
+  function paintSide(){ paintSide0(); paintSteps(); paintFoot(); }
+  function paintSide0(){
     const s=$('rgSide'); const x=it();
     if(!x){ s.innerHTML='<h4>판매처</h4><div class="rg-none">상품을 고르면<br>여기서 판매처에 올리거나 상세를 바꿉니다</div>'; return; }
     if(isLinked(x)){ s.innerHTML=linkedSide(x); return; }
@@ -39700,7 +39784,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       ITEMS[x.id]=x; cur=x.id; touch(x.id); paint(); loadCur();
     },{search:true,placeholder:'카페24 상품 찾기',limit:60});
   }
-  function paint(){ paintList(); paintMain(); paintSide(); }
+  function paint(){ paintSteps(); paintList(); paintMain(); paintSide(); }
 
   /* ---------- 등록 ---------- */
   function payload(x){
@@ -39746,11 +39830,15 @@ window.baroyamAsk=function(title,body,okText,opts){
   /* ---------- 누르기·적기 ---------- */
   let upKind='', upPos=null, upRep=null, dragFrom=null, lastDrag=0;
   function bind(){
-    $('rgNew').addEventListener('click',()=>{ lch='erp'; const x=blank(); ITEMS[x.id]=x; cur=x.id; touch(x.id); paint(); const n=document.querySelector('#rgMain [data-f="name"]'); if(n) n.focus(); });
+    $('rgNew').addEventListener('click',()=>{ lch='cafe24'; const x=blank(); ITEMS[x.id]=x; cur=x.id; touch(x.id); go(2); const n=document.querySelector('#rgMain [data-f="name"]'); if(n) n.focus(); });
     $('rgQ').addEventListener('input',e=>{ q=e.target.value; paintList(); });
-    $('rgImport').addEventListener('click',e=>{ e.stopPropagation(); if(lch!=='erp'){ lch='erp'; paintList(); } if(!loaded){ note('목록을 읽는 중이에요 · 잠시 뒤 다시 눌러 주세요','bad'); return; } importPick(e.currentTarget); });
-    $('rgItems').addEventListener('click',e=>{ if(e.target.closest('[data-act="nvsync"]')){ nvSync(); return; } const v=e.target.closest('[data-nv]'); if(v){ openNv(v.dataset.nv); return; } const r=e.target.closest('[data-id]'); if(!r) return; cur=r.dataset.id; paint(); });
-    $('rgLch').addEventListener('click',e=>{ const b=e.target.closest('[data-lch]'); if(!b||b.dataset.lch===lch) return; lch=b.dataset.lch; try{ localStorage.setItem('baroyam_rg_lch',lch); }catch(_){} if(lch==='naver') loadNv(); paintList(); });
+    $('rgImport').addEventListener('click',e=>{ e.stopPropagation(); if(!loaded){ note('목록을 읽는 중이에요 · 잠시 뒤 다시 눌러 주세요','bad'); return; } importPick(e.currentTarget); });
+    $('rgItems').addEventListener('click',e=>{ if(e.target.closest('[data-act="nvsync"]')){ nvSync(); return; } const v=e.target.closest('[data-nv]'); if(v){ openNv(v.dataset.nv); return; } const c=e.target.closest('[data-c24]'); if(c){ openC24(c.dataset.c24); return; } const r=e.target.closest('[data-id]'); if(!r) return; cur=r.dataset.id; go(2); });
+    $('rgLch').addEventListener('click',e=>{ const b=e.target.closest('[data-lch]'); if(!b||b.dataset.lch===lch) return;
+      const sh=SHOPS.find(c=>c.id===b.dataset.lch); if(!sh||!sh.on){ note((sh?sh.name:'이 쇼핑몰')+' 상품 수정은 아직 연동 전이에요 · 카페24·네이버만 됩니다','bad'); return; }
+      lch=sh.id; try{ localStorage.setItem('baroyam_rg_lch',lch); }catch(_){} if(lch==='naver') loadNv(); else loadC24(); paintList(); paintSteps(); });
+    $('rgSteps').addEventListener('click',e=>{ const b=e.target.closest('[data-step]'); if(b&&!b.disabled) go(+b.dataset.step); });
+    $('rgFoot').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b&&!b.disabled) go(+b.dataset.go); });
     $('rgFile').addEventListener('change',e=>{ const f=e.target.files; if(f&&f.length) addFiles(upKind,f,upKind==='dlist'?upPos:undefined,upKind==='alist'?upRep:undefined); upRep=null; e.target.value=''; });
     const main=$('rgMain'), side=$('rgSide');
     main.addEventListener('input',e=>{
@@ -39812,7 +39900,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         const K=KIT(); const reg=x.reg&&x.reg.cafe24&&x.reg.cafe24.no;
         const ok=K.ask?await K.ask({title:'이 상품을 목록에서 지울까요?',sub:x.name||'이름 없는 상품',ok:'지우기',html:reg?K.TIP('카페24에 등록된 상품(번호 '+esc(reg)+')은 그대로 남아요. 이 목록에서만 빠집니다.'):''}):confirm('지울까요?');
         if(!ok) return;
-        x.del=true; touch(x.id); cur=(list()[0]||{}).id||''; paint(); return;
+        x.del=true; touch(x.id); cur=''; go(1); return;
       }
       if(b.dataset.delg!=null){ x.groups.splice(+b.dataset.delg,1); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.delv){ const [gi,vi]=b.dataset.delv.split('|').map(Number); x.groups[gi].values.splice(vi,1); touch(x.id); paintMain(); paintSide(); return; }
