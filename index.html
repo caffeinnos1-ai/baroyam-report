@@ -6852,6 +6852,7 @@ window.BAROYAM_FONT=(function(){
   .sh-table .ck{width:40px}
   .sh-table input[type=checkbox]{width:16px;height:16px;accent-color:var(--btn);cursor:pointer}
   .sh-prod{cursor:pointer}
+  .sh-prod.ro{cursor:default}
   .sh-table .ed{width:1%;padding-left:4px;padding-right:14px}
   /* 12-10 상품 관리와 같은 분류 · 브랜드 묶음 줄 → 분류 묶음 줄 */
   .sh-tiers{margin:0 0 12px;gap:6px}
@@ -13748,8 +13749,8 @@ window.BAROYAM_FONT=(function(){
       <div id="view-shop" style="display:none">
         <div class="hero-view-tabs" id="shopTabs" role="tablist" aria-label="쇼핑몰통합관리 화면">
           <button type="button" class="hero-view-tab active" role="tab" data-shop="cs" data-sub="판매처마다 취소·반품·교환 요청과 답변 안 한 문의를 한 표로 봅니다.">CS 현황</button>
-          <button type="button" class="hero-view-tab" role="tab" data-shop="stock" data-sub="판매처마다 상품의 옵션 설정된 재고·판매가·판매상태를 한 화면에서 보고 고칩니다.">상품·옵션 재고</button>
-          <button type="button" class="hero-view-tab" role="tab" data-shop="register" data-sub="상품을 한 번 작성해 판매처에 등록하고, 상세페이지는 체크한 판매처에 한 번에 바꿉니다.">상품 관리</button>
+          <button type="button" class="hero-view-tab" role="tab" data-shop="stock" data-sub="판매처마다 상품을 브랜드·분류로 보고, 옵션 재고·판매상태를 고치며, 편집을 눌러 편집실로 보냅니다.">통합관리</button>
+          <button type="button" class="hero-view-tab" role="tab" data-shop="register" data-sub="통합관리에서 편집을 누른 상품의 상품명·이미지·가격·상세페이지를 고쳐 판매처에 보내고, 새 상품을 작성해 등록합니다.">편집실</button>
         </div>
         <section class="section" style="padding-top:0">
           <div class="plan-hero sh-hero">
@@ -38801,7 +38802,19 @@ window.baroyamAsk=function(title,body,okText,opts){
       return pr;
     })};
   }
+  /* 12-10 네이버 실제 상품 · VPS naver_products.js 가 매시간 shop/naver/products.json = {prods:[{no,ch,name,price,disc,img,st}]} ·
+     옵션·재고는 아직 받지 않아 상품 한 줄(상품 전체)만 보이고 고치지 못한다(ro) · 상품명·이미지·가격·상세는 편집 단추로 편집실에서 */
+  const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
+  function fromNaver(snap){
+    return {at:Date.parse(snap.at)||Date.now(),prods:(snap.prods||[]).map(p=>{
+      const pr={id:'naver-'+p.no,no:p.no,brand:brandOf(p.name),name:plain(p.name),img:p.img,sell:p.st==='SALE'||p.st==='OUTOFSTOCK',ro:true,nst:p.st||''};
+      const qty=p.qty==null?null:p.qty;
+      pr.opt=[{id:'naver-'+p.no+'-0',p:p.no,v:'0',par:pr,name:'상품 전체',price:p.disc||p.price||0,qty:qty||0,inv:qty!=null,ro:true,st:p.st==='SALE'?'on':p.st==='OUTOFSTOCK'?'out':'stop'}];
+      return pr; })};
+  }
+  async function loadNaver(){ const v=await readJson('shop/naver/products.json'); if(v&&Array.isArray(v.prods)){ DATA.naver=fromNaver(v); REAL.naver=true; paint(); } return !!v; }
   async function loadCafe24(){
+    loadNaver();
     const [st,snap,s11]=await Promise.all([readJson('shop/cafe24/status.json'),readJson('shop/cafe24/products.json'),readJson('shop/st11/cs.json')]);
     if(st) STATUS=st;
     if(s11) ST11=s11;
@@ -38901,15 +38914,16 @@ window.baroyamAsk=function(title,body,okText,opts){
       const allSel=opts.every(o=>S.sel.has(o.id));
       const pe=S.pedit[p.id], pOn=psell(p);
       /* 상품 줄 알약 = 상품 단위 판매상태만(카페24 상품 목록과 같은 값) · 옵션 상태는 섞지 않고 아래 작은 글로 따로(11-20 사용자 혼동) */
-      const pPill='<button type="button" class="sh-st '+(pOn?'on':'stop')+'" data-pst="'+p.id+'" title="상품 전체 판매상태(카페24 상품 목록) · 눌러서 바꾸기">상품 '+(pOn?'판매함':'판매안함')+'</button>';
+      const pPill=p.ro?'<span class="sh-st '+(p.nst==='SALE'?'on':p.nst==='OUTOFSTOCK'?'out':'stop')+'" style="cursor:default" title="스마트스토어 판매상태 · 아직 여기서 바꾸지 못해요">'+esc(NVST[p.nst]||p.nst||'-')+'</span>'
+        :'<button type="button" class="sh-st '+(pOn?'on':'stop')+'" data-pst="'+p.id+'" title="상품 전체 판매상태(카페24 상품 목록) · 눌러서 바꾸기">상품 '+(pOn?'판매함':'판매안함')+'</button>';
       const oOff=vs.filter(v=>!v.pstop&&v.st==='stop').length, oOut=vs.filter(v=>!v.pstop&&isOut(v)).length;
       const oSum=pOn&&(oOff||oOut)?'<span class="sh-osum">옵션 '+[oOff?oOff+'개 판매안함':'',oOut?oOut+'개 품절':''].filter(Boolean).join(' · ')+'</span>':'';
       const thumb=p.img?'<img class="sh-thumb" src="'+esc(p.img)+'" alt="" loading="lazy">':'<span class="sh-thumb">'+esc(p.brand.slice(0,1))+'</span>';
-      h+='<tr class="sh-prod'+(open?' open':'')+(pe?' is-dirty':'')+'" data-p="'+p.id+'"><td class="ck"><input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기"></td>'
-        +'<td class="nm"><div class="sh-pn"><span class="sh-tog">▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+' · 옵션 '+p.opt.length+'개'+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
-        +'<td>'+(!prices.length?'-':pmin===pmax?won(pmin):won(pmin)+' ~')+'</td><td class="sh-sum-qty">'+(vs.some(v=>v.inv)?tot.toLocaleString('ko-KR')+'개':'<span class="sh-noinv">관리 안 함</span>')+'</td>'
-        +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+oSum+'</td><td class="ed">'+(p.no!=null&&S.chan==='cafe24'?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
-      if(!open) return;
+      h+='<tr class="sh-prod'+(open&&!p.ro?' open':'')+(pe?' is-dirty':'')+(p.ro?' ro':'')+'" data-p="'+p.id+'"><td class="ck">'+(p.ro?'':'<input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기">')+'</td>'
+        +'<td class="nm"><div class="sh-pn"><span class="sh-tog"'+(p.ro?' style="visibility:hidden"':'')+'>▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+(p.ro?' · 옵션·재고는 아직 연동 전':' · 옵션 '+p.opt.length+'개')+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
+        +'<td>'+(!prices.length?'-':pmin===pmax?won(pmin):won(pmin)+' ~')+'</td><td class="sh-sum-qty">'+(p.ro&&!vs.some(v=>v.inv)?'<span class="sh-noinv">-</span>':vs.some(v=>v.inv)?tot.toLocaleString('ko-KR')+'개':'<span class="sh-noinv">관리 안 함</span>')+'</td>'
+        +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+(p.ro?'':oSum)+'</td><td class="ed">'+(p.no!=null&&(S.chan==='cafe24'||S.chan==='naver')?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
+      if(!open||p.ro) return;
       opts.forEach(o=>{
         const v=cur(o), e=S.edit[o.id];
         const cls=v.qty===0?' zero':v.qty<=LOW?' low':'';
@@ -39023,6 +39037,12 @@ window.baroyamAsk=function(title,body,okText,opts){
     busy=false; paintDock();
   }
   async function fetchNow(){
+    if(S.chan==='naver'){
+      const b=$('shFetch'); b.disabled=true; note('스마트스토어 상품을 받는 중…','run');
+      try{ const name=await upload('shop/req',{v:1,kind:'sync',chan:'naver',by:meName(),at:new Date().toISOString()}); const r=await waitRes(name,m=>note(m,'run'),180e3);
+        if(r.state==='done'){ await loadNaver(); note(r.message,'ok'); } else note(r.message,'bad'); }catch(e){ note(e.message,'bad'); }
+      b.disabled=false; return;
+    }
     if(S.chan!=='cafe24'){ note('이 판매처는 아직 연결되지 않았습니다. 연동 설정 탭에서 판매처마다 필요한 것을 봅니다.','bad'); return; }
     if(!STATUS||!STATUS.read){ note('카페24 상품 권한이 아직 없습니다 · 연동 설정 탭에서 카페24 연결하기를 눌러 주세요','bad'); return; }
     if(dirtyIn('cafe24')&&!(await ask({logo:'logos/cafe24.png',title:'고친 값을 버리고 새로 받을까요?',sub:'반영하지 않은 고침 '+dirtyIn('cafe24')+'개',ok:'새로 받기',html:TIP('새로 받으면 아직 카페24에 반영하지 않은 고침이 사라집니다.')}))) return;
@@ -39583,10 +39603,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     /* 12-10 상품 찾기는 상품·옵션 재고의 편집 단추에서 · 여기 첫 화면은 안내 + 작성 중인 새 상품 + (재고 탭 연동 전까지) 스마트스토어 상품 */
     if(lc) lc.hidden=true; if(nw) nw.hidden=false; if(cb) cb.hidden=true;
     const x0=it(), drafts=list().filter(x=>!isLinked(x)&&(!ws.length||ws.every(w=>((x.brand||'')+' '+(x.name||'')).toLowerCase().includes(w))));
-    const pre='<div class="rg-start"><span class="rg-start-ic" aria-hidden="true">✎</span><div><b>고칠 상품은 상품·옵션 재고에서 골라요</b><p>상품 줄 오른쪽 <em>편집</em>을 누르면 여기서 ① 수정할 내용부터 시작합니다.</p></div><button type="button" class="ui-btn soft" data-act="gostock">상품·옵션 재고로 가기 →</button></div>'
+    const pre='<div class="rg-start"><span class="rg-start-ic" aria-hidden="true">✎</span><div><b>고칠 상품은 통합관리에서 골라요</b><p>상품 줄 오른쪽 <em>편집</em>을 누르면 편집실에서 ① 수정할 내용부터 시작합니다.</p></div><button type="button" class="ui-btn soft" data-act="gostock">통합관리로 가기 →</button></div>'
       +(drafts.length?'<div class="rg-grp">작성 중인 새 상품 · 아직 카페24에 등록 전</div>'+drafts.map(x=>'<div class="rg-it'+(x0&&x0.id===x.id?' on':'')+'" data-id="'+x.id+'"><span class="th"'+(x.main?' data-img="'+esc(x.main)+'"':'')+'>'+(x.main?'':esc((x.brand||x.name||'?').slice(0,1)))+'</span><span class="tx"><b>'+esc(x.name||'이름 없는 상품')+'</b><em>'+esc(x.brand||'브랜드 없음')+' · 작성 중</em></span></div>').join(''):'')
-      +'<div class="rg-grp">스마트스토어 상품 <small>상품·옵션 재고의 네이버가 연동되기 전까지 여기서 골라요</small></div>';
-    paintShopList(ws,'naver',pre);
+      +(drafts.length?'':'<div class="rg-none">작성 중인 새 상품이 없어요 · 새 상품은 위 <b>+ 새 상품 등록</b>으로 시작해요</div>');
+    $('rgItems').innerHTML=pre; fillThumbs($('rgItems')); paintFlt([]); const fl=$('rgFlt'); if(fl) fl.innerHTML='';
   }
   function paintFlt(base){
     const el=$('rgFlt'); if(!el) return; lastBase=base||[];
@@ -39635,7 +39655,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(!shown.length) h+='<div class="rg-none">'+(filtered?'조건에 맞는 상품이 없어요 <button type="button" class="ui-btn sm ghost" data-act="fclear">거르기 풀기</button>':(chan==='naver'?'스마트스토어':'카페24')+' 상품이 없어요')+'</div>';
     el.innerHTML=h; fillThumbs(el);
   }
-  /* 12-10 상품·옵션 재고의 편집 단추 → 그 상품의 ② 수정할 내용 · 다 고치면 ← 재고 목록으로 */
+  /* 12-10 상품·옵션 재고의 편집 단추 → 그 상품의 ② 수정할 내용 · 다 고치면 ← 통합관리로 */
   let fromStock=false;
   window.baroyamShopEdit={open:async(chan,no)=>{
     const t=document.querySelector('#shopTabs [data-shop="register"]'); if(t) t.click();
@@ -39669,7 +39689,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   function paintFoot(){
     const el=$('rgFoot'); if(!el) return; const x=it(), why=canNext(x), draft=x&&!isLinked(x);
-    const back=fromStock?'<button type="button" class="ui-btn ghost" data-act="backstock">← 재고 목록으로</button>':'';
+    const back=fromStock?'<button type="button" class="ui-btn ghost" data-act="backstock">← 통합관리로</button>':'';
     el.innerHTML=step===1?'':step===2?(back||'<button type="button" class="ui-btn ghost" data-go="1">← 처음으로</button>')+'<span class="pf-grow"></span>'+(why?'<span class="why">'+esc(why)+'</span>':'')+'<button type="button" class="ui-btn primary" data-go="3"'+(why?' disabled':'')+'>다음 · '+(draft?'등록할 곳':'보낼 곳')+' →</button>'
       :back+'<button type="button" class="ui-btn ghost" data-go="2">← '+(draft?'상품 작성':'수정할 내용')+'으로</button>';
   }
@@ -39714,7 +39734,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       let h='<div class="rg-head card"><h3>'+esc(x.name||'이름 없는 상품')+'</h3><span class="rg-badge"><img src="'+(reg?'logos/cafe24.png':'logos/naver.png')+'" alt="">'+(reg?'카페24 #'+esc(reg):'네이버 #'+esc(linkNo(x,'naver')))+'</span><span class="rg-save" id="rgSave"></span></div>'
         +'<section class="rg-sec"><h4>무엇을 수정하시겠습니까?<span>체크한 것만 아래에 열리고, 그것만 판매처에 보냅니다</span></h4><div class="rg-what">'
         +WL.map(([k,l,d],i)=>'<label class="rg-link'+(w[k]?' on':'')+'"><input type="checkbox" data-what="'+k+'"'+(w[k]?' checked':'')+'><i class="rg-no">'+(i+1)+'</i><span><b>'+l+'</b><em>'+d+'</em></span></label>').join('')+'</div>'
-        +'<p class="rg-hint">옵션·재고·판매상태는 <b>상품·옵션 재고</b> 탭에서 고칩니다 · '+(reg?'카페24 상품번호 '+esc(reg):'스마트스토어 원상품번호 '+esc(linkNo(x,'naver'))+' · 스마트스토어에만 보냅니다')+'</p></section>';
+        +'<p class="rg-hint">옵션·재고·판매상태는 <b>통합관리</b> 탭에서 고칩니다 · '+(reg?'카페24 상품번호 '+esc(reg):'스마트스토어 원상품번호 '+esc(linkNo(x,'naver'))+' · 스마트스토어에만 보냅니다')+'</p></section>';
       if((w.name||w.main)&&initCA(x)) touch(x.id);
       if(w.name) h+=sec('name',now(c.name!=null?esc(c.name):'—')+nvNow('name')+'<div class="rg-grid">'+field('새 상품명','name',x,{w:'w3',req:true,em:'<span id="rgNameN">'+String(x.name||'').length+'</span>/'+(nvo?100:250)})+'</div>'
         +(nvo?'':'<div class="rg-sub" style="margin-top:14px"><b>카테고리</b><span>카페24 분류 · 바꾸면 그대로 맞춰요(스마트스토어는 그대로)</span>'+(catsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="ecatreset">처음 상태로</button>':'')+'</div>'
@@ -39884,7 +39904,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(reg&&reg.no){
       h+='<div class="rg-done"><b>카페24 상품번호 '+esc(reg.no)+'</b><br>'+esc((reg.at||'').slice(0,10))+(reg.by?' · '+esc(reg.by):'')+' 등록'
         +((reg.warn||[]).length?'<ul class="rg-warn">'+reg.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'')+'</div>'
-        +'<button type="button" class="ui-btn soft block" data-act="see">상품·옵션 재고에서 보기</button>';
+        +'<button type="button" class="ui-btn soft block" data-act="see">통합관리에서 보기</button>';
     }else{
       h+='<button type="button" class="ui-btn primary block" data-act="reg"'+(miss.length||busy[x.id]?' disabled':'')+'>'+(busy[x.id]?'카페24에 올리는 중…':'카페24에 등록')+'</button>'
         +(!c.display&&!c.selling?'<p class="rg-hint" style="margin:0">진열·판매를 끈 채로 올라가요. 카페24 화면에서 확인한 뒤 켜세요.</p>':'');
@@ -39926,7 +39946,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const hist=(x.hist||[]).map((r,i)=>({r,i})).reverse().slice(0,5);
     if(hist.length) h+='<div class="rg-ch"><div class="rg-lab">수정한 기록</div><div class="rg-hist">'+hist.map(({r,i})=>{ const d=new Date(r.at);
       return '<div><span>'+(d.getMonth()+1)+'.'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' · '+(r.chan==='naver'?'스마트스토어':'카페24')+' · '+(r.undo?'되돌림':(r.keys||['detail']).map(WNAME).join('·'))+(r.by?' · '+esc(r.by):'')+'</span><button type="button" class="ui-btn sm ghost" data-undo="'+i+'"'+(b?' disabled':'')+' title="이때 바꾸기 직전 값으로 되돌립니다">되돌리기</button></div>'; }).join('')+'</div></div>';
-    if(!nvo) h+='<button type="button" class="ui-btn soft block" data-act="see">상품·옵션 재고에서 보기</button>';
+    if(!nvo) h+='<button type="button" class="ui-btn soft block" data-act="see">통합관리에서 보기</button>';
     return h;
   }
   async function pushDetail(){
