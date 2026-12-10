@@ -7214,6 +7214,8 @@ window.BAROYAM_FONT=(function(){
   .rg-tier{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;font-style:normal;background:var(--chip-flat,var(--bg));color:var(--mute)}
   .rg-tier.ad{background:var(--btn);color:#fff}
   .rg-tier.main{background:var(--btn-soft);color:var(--btn-soft-ink)}
+  .rg-tier.b2b{background:var(--ink);color:var(--paper)}
+  .rg-tier.off{background:transparent;border:1px dashed var(--line);color:var(--mute)}
   .rg-it .tx b .rg-tier{margin-right:6px;vertical-align:1px}
   .rg-bgrp{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:16px 2px 2px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink)}
   .rg-bgrp.f{border-top:0;padding-top:0;margin-top:6px}
@@ -13791,7 +13793,7 @@ window.BAROYAM_FONT=(function(){
             <div class="rg" data-step="1">
               <aside class="rg-list">
                 <div class="sh-chans rg-lch" id="rgLch" role="tablist" aria-label="쇼핑몰 고르기"></div>
-                <div class="rg-list-hd"><label class="ui-field rg-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="rgQ" placeholder="상품 이름·번호로 찾기"></label><span class="rg-flt" id="rgFlt"></span><span class="rg-list-btns"><button type="button" class="ui-btn sm soft" id="rgImport" hidden>불러오기</button><button type="button" class="ui-btn ghost" id="rgClsBtn" hidden title="광고집중·주력·일반 분류와 브랜드를 정해요(팀장)">⚙ 상품 분류</button><button type="button" class="ui-btn primary" id="rgNew">+ 새 상품 등록</button></span></div>
+                <div class="rg-list-hd"><label class="ui-field rg-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="rgQ" placeholder="상품 이름·번호로 찾기"></label><span class="rg-flt" id="rgFlt"></span><span class="rg-list-btns"><button type="button" class="ui-btn sm soft" id="rgImport" hidden>불러오기</button><button type="button" class="ui-btn ghost" id="rgClsBtn" hidden title="메인광고·주력·일반·B2B·미관리 분류와 브랜드를 정해요(팀장)">⚙ 상품 분류</button><button type="button" class="ui-btn primary" id="rgNew">+ 새 상품 등록</button></span></div>
                 <div class="rg-items" id="rgItems"></div>
               </aside>
               <div class="rg-main" id="rgMain"></div>
@@ -13800,7 +13802,7 @@ window.BAROYAM_FONT=(function(){
             <div class="rg-foot" id="rgFoot"></div>
             <div class="sh-note" id="rgNote" hidden></div>
             <input type="file" id="rgFile" accept="image/*" multiple hidden>
-            <!-- 12-10 상품 분류 설정(팀장만) · 광고집중·주력·일반 + 브랜드 · app_settings 의 shop_product_class_v1 = {items:{c24:번호|nv:번호:{tier,brand,at,by}}} -->
+            <!-- 12-10 상품 분류 설정(팀장만) · 메인광고·주력·일반·B2B·미관리 + 브랜드 · app_settings 의 shop_product_class_v1 = {items:{c24:번호|nv:번호:{tier,brand,at,by}}} -->
             <div class="settings-overlay" id="rgClsDlg" hidden>
               <div class="settings-panel pf-mix iv-set rg-cls" role="dialog" aria-modal="true" aria-labelledby="rgClsTitle">
                 <div class="settings-head">
@@ -39451,12 +39453,13 @@ window.baroyamAsk=function(title,body,okText,opts){
 
   /* ---------- 그리기 ---------- */
   const list=()=>Object.values(ITEMS).filter(x=>x&&!x.del).sort((a,b)=>(b.ord||0)-(a.ord||0));
-  /* ---------- 12-10 상품 분류(광고집중·주력·일반) · 브랜드 · 고치기는 팀장만(BAROYAM_LEAD · 화면에서만 막음) ----------
-     app_settings 의 shop_product_class_v1 = {items:{열쇠:{tier:'ad'|'main'|'norm',brand,at,by}}} · saveMerged 로 바꾼 상품만
+  /* ---------- 12-10 상품 분류(메인광고·주력·일반·B2B·미관리) · 브랜드 · 고치기는 팀장만(BAROYAM_LEAD · 화면에서만 막음) ----------
+     app_settings 의 shop_product_class_v1 = {items:{열쇠:{tier:'ad'|'main'|'norm'|'b2b'|'off',brand,at,by}}} · saveMerged 로 바꾼 상품만
      열쇠 = 카페24 상품 c24:번호 · 스마트스토어 상품 nv:번호(카페24 와 이어진 스마트스토어 상품은 카페24 열쇠를 같이 씀 → 한 번 정하면 둘 다) */
   const CLS_KEY='shop_product_class_v1';
-  const TIERS=[['ad','광고집중'],['main','주력'],['norm','일반']];
-  const TNAME={ad:'광고집중',main:'주력',norm:'일반',none:'분류 전'};
+  const TIERS=[['ad','메인광고'],['main','주력'],['norm','일반'],['b2b','B2B'],['off','미관리']];   /* 12-10 광고집중 → 메인광고(열쇠 ad 그대로) · B2B·미관리 더함 */
+  const TNAME={ad:'메인광고',main:'주력',norm:'일반',b2b:'B2B',off:'미관리',none:'분류 전'}, TRO={ad:'로',main:'으로',norm:'으로',b2b:'로',off:'로'};
+  const TORD=['ad','main','norm','b2b','off','none'];
   let CLS={}; const clsDirty={}; let clsT=null, clsSaving=false, clsErr='', clsAt=0;
   const isLead=()=>{ try{ return !!(window.BAROYAM_LEAD&&window.BAROYAM_LEAD.isOn()); }catch(e){ return false; } };
   const plain=s=>String(s||'').replace(/<[^>]*>/g,'').trim();
@@ -39539,7 +39542,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   function shopCard(p,tag){
     const x0=it(), on=x0&&String(linkNo(x0,p.chan)||'')===p.no, oth=p.chan==='naver'?'cafe24':'naver';
     return '<div class="rg-it'+(on?' on':'')+'" '+(p.chan==='naver'?'data-nv':'data-c24')+'="'+esc(p.no)+'"><span class="th"'+(p.img?' style="background-image:url(&quot;'+esc(p.img)+'&quot;)"':'')+'></span>'
-      +'<span class="tx"><b>'+(tag&&(p.tier==='ad'||p.tier==='main')?tierTag(p.tier):'')+esc(p.name||'이름 없는 상품')+'</b><em>#'+esc(p.no)+' · '+won(p.price)+(p.stTxt?' · '+esc(p.stTxt):'')
+      +'<span class="tx"><b>'+(tag&&p.tier!=='none'&&p.tier!=='norm'?tierTag(p.tier):'')+esc(p.name||'이름 없는 상품')+'</b><em>#'+esc(p.no)+' · '+won(p.price)+(p.stTxt?' · '+esc(p.stTxt):'')
       +(p.y&&(p.y.hist||[]).length?' · <i>수정 기록 있음</i>':'')+(p.y&&linkNo(p.y,oth)?' · <i>'+(oth==='naver'?'네이버':'카페24')+'와 이어짐</i>':'')+'</em></span></div>';
   }
   function paintShopList(ws){
@@ -39560,7 +39563,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const byB={}; shown.forEach(p=>(byB[p.brand]=byB[p.brand]||[]).push(p));
     h+=brOrder(Object.keys(byB)).map((b,i)=>{ const ps=byB[b], tiered=F.sort==='tier'&&ps.some(p=>p.tier!=='none');
       let s='<div class="rg-bgrp'+(i?'':' f')+'">'+esc(b)+'<small>'+ps.length+'개</small></div>';
-      if(tiered) ['ad','main','norm','none'].forEach(t=>{ const g=ps.filter(p=>p.tier===t).sort(cmp); if(!g.length) return; s+='<div class="rg-tgrp">'+tierTag(t)+'<small>'+g.length+'개</small></div>'+g.map(p=>shopCard(p,false)).join(''); });
+      if(tiered) TORD.forEach(t=>{ const g=ps.filter(p=>p.tier===t).sort(cmp); if(!g.length) return; s+='<div class="rg-tgrp">'+tierTag(t)+'<small>'+g.length+'개</small></div>'+g.map(p=>shopCard(p,false)).join(''); });
       else s+=ps.sort(cmp).map(p=>shopCard(p,true)).join('');
       return s; }).join('');
     const filtered=ws.length||F.br||F.tier!=='all'||F.st!=='all';
@@ -40031,10 +40034,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     const inB=qd.filter(p=>!CD.br||p.brand===CD.br);
     $('rgClsTierRow').hidden=CD.tab!=='tier';
     $('rgClsTf').innerHTML=[['all','전체']].concat(TIERS,[['none','분류 전']]).map(([v,l])=>'<button type="button" class="ui-chip" data-ctf="'+v+'" aria-pressed="'+(CD.tf===v)+'">'+l+'<b>'+inB.filter(p=>v==='all'||p.tier===v).length+'</b></button>').join('');
-    const TO={ad:0,main:1,norm:2,none:3}, BO=brOrder(Object.keys(bc));
+    const TO={}; TORD.forEach((t,i)=>{ TO[t]=i; }); const BO=brOrder(Object.keys(bc));
     cdRows=inB.filter(p=>CD.tab!=='tier'||CD.tf==='all'||p.tier===CD.tf).sort((a,b)=>BO.indexOf(a.brand)-BO.indexOf(b.brand)||(CD.tab==='tier'?TO[a.tier]-TO[b.tier]:(b.auto?0:1)-(a.auto?0:1))||(+b.no||0)-(+a.no||0));
     $('rgClsTip').textContent=CD.tab==='tier'
-      ?'상품마다 광고집중 · 주력 · 일반 중 하나를 누르면 바로 저장돼요(누른 것을 다시 누르면 분류 전) · 카페24와 이어진 스마트스토어 상품은 한 번 정하면 둘 다 바뀌어요 · 여러 개를 체크해 아래에서 한꺼번에 정할 수 있어요.'
+      ?'상품마다 메인광고 · 주력 · 일반 · B2B · 미관리 중 하나를 누르면 바로 저장돼요(누른 것을 다시 누르면 분류 전) · 카페24와 이어진 스마트스토어 상품은 한 번 정하면 둘 다 바뀌어요 · 여러 개를 체크해 아래에서 한꺼번에 정할 수 있어요.'
       :'상품 이름으로 브랜드를 저절로 읽는데, 틀린 상품은 여기서 바로잡아요 · "자동"은 상품 이름에서 읽은 브랜드예요 · 목록에 없는 브랜드는 "새 브랜드 적기"로 더해요.';
     const keyOf=p=>ckey(p.chan,p.no);
     $('rgClsList').innerHTML=!ready?'<div class="rg-none">상품을 불러오는 중…</div>':cdRows.length?cdRows.map(p=>{ const k=keyOf(p), on=CD.sel.has(k);
@@ -40046,7 +40049,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const n=[...CD.sel].length, dis=n?'':' disabled';
     $('rgClsFoot').innerHTML='<button type="button" class="ui-btn ghost sm" data-call>'+(cdRows.length&&cdRows.every(p=>CD.sel.has(keyOf(p)))?'고른 것 풀기':'보이는 '+cdRows.length+'개 모두 고르기')+'</button>'
       +'<span class="rg-cls-n">고른 '+n+'개</span>'
-      +(CD.tab==='tier'?TIERS.map(([v,l])=>'<button type="button" class="ui-btn soft sm" data-cbulk="'+v+'"'+dis+'>'+l+'으로</button>').join('')+'<button type="button" class="ui-btn ghost sm" data-cbulk=""'+dis+'>분류 빼기</button>'
+      +(CD.tab==='tier'?TIERS.map(([v,l])=>'<button type="button" class="ui-btn soft sm" data-cbulk="'+v+'"'+dis+'>'+l+TRO[v]+'</button>').join('')+'<button type="button" class="ui-btn ghost sm" data-cbulk=""'+dis+'>분류 빼기</button>'
         :'<button type="button" class="ui-btn soft sm" data-cbbulk'+dis+'>브랜드 바꾸기 ▾</button>')
       +'<span class="pf-grow"></span><span class="rg-cls-sv" id="rgClsSv"></span><button type="button" class="ui-btn primary" data-cls-close>완료</button>';
     paintClsSave();
