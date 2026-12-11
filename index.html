@@ -41275,6 +41275,20 @@ window.baroyamAsk=function(title,body,okText,opts){
 
   /* 10. 자주 묻는 질문 */
   #b2 .faq { padding:60px 0 110px; }
+  /* 사업자 상품 목록(12-11) · 자사몰 카테고리 목록을 이 페이지에서 불러와 카드로 · 인증 전이면 안내만 */
+  #b2 .plist { padding:0 0 110px; }
+  #b2 .plist .pl-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #b2 .plist .pl-grid a { display:block; height:100%; background:#fff; color:var(--ink); border-radius:18px; overflow:hidden; text-decoration:none; transition:transform .2s; }
+  #b2 .plist .pl-grid a:hover { transform:translateY(-3px); }
+  #b2 .plist .pl-grid img { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; background:#f3f0ec; }
+  #b2 .plist .pl-grid .tx { padding:12px 14px 16px; }
+  #b2 .plist .pl-grid b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; font-weight:700; line-height:1.4; margin:0 0 6px; }
+  #b2 .plist .pl-grid span { display:block; font-size:16px; font-weight:800; color:var(--o); }
+  #b2 .plist .pl-msg { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:30px 22px; text-align:center; font-size:16px; line-height:1.6; }
+  #b2 .plist .pl-msg .pill { margin-top:18px; }
+  #b2 .plist .pl-load { height:220px; border-radius:20px; background:rgba(255,255,255,.12); animation:b2Pulse 1.4s ease-in-out infinite; }
+  @keyframes b2Pulse { 50% { opacity:.5; } }
+  #b2 .plist .pl-more { text-align:center; margin-top:26px; }
   #b2 .faq .list { border-top:1px solid rgba(255,255,255,.45); }
   #b2 .faq details { border-bottom:1px solid rgba(255,255,255,.45); }
   #b2 .faq summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:14px; padding:22px 0; font-size:18px; font-weight:800; }
@@ -41415,6 +41429,10 @@ window.baroyamAsk=function(title,body,okText,opts){
   if (qi.length) out += '<section class="faq" id="b2-faq"><div class="col">' + head(fq) + '<div class="list up">' + qi.map(function (x, i) {
     return '<details' + (i === 0 ? ' open' : '') + '><summary>' + e(x.q) + '</summary><div class="a">' + e(x.a) + '</div></details>';
   }).join('') + '</div></div></section>';
+  /* 10-1. 사업자 상품 목록 · 자사몰 카테고리를 아래 불러오기에서 채움 */
+  var pl = O(D.plist), PLU = safe(pl.url) || CATE || '/product/list.html?cate_no=153';
+  out += '<section class="plist" id="b2-plist"><div class="col">' + head({ eyebrow: pl.eyebrow || 'B2B SHOP', title: pl.title || '사업자 전용 상품', lead: pl.lead == null ? '인증을 마치면 공급가로 바로 주문할 수 있어요.' : pl.lead }) +
+    '<div class="pl-box" data-src="' + e(PLU) + '"><div class="pl-load"></div></div></div></section>';
   /* 11. 마지막 칸 · 제품 사진(없으면 첫 화면 사진)을 엇갈려 흘림 */
   var mi = pi.map(function (x) { return x.img; }).filter(safe);
   if (!mi.length) mi = A(h.imgs).filter(safe);
@@ -41426,6 +41444,28 @@ window.baroyamAsk=function(title,body,okText,opts){
     (ct.hours ? '<p class="hours">상담 시간 · ' + e(ct.hours) + '</p>' : '') + (ct.company ? '<p class="co">' + e(ct.company) + '</p>' : '') + '</div></section>';
   out += '<a class="fab" href="#b2-contact">' + e(ct.fab || '납품 상담') + ARR + '</a>';
   root.innerHTML = out;
+  /* 사업자 상품 목록 불러오기 · 자사몰(같은 사이트)에서만 · 보는 사람의 로그인으로 읽으므로 인증한 사업자 회원에게만 상품이 나옴 */
+  (function () {
+    var box = root.querySelector('.pl-box'); if (!box) return;
+    var src = box.getAttribute('data-src'), host = location.hostname;
+    var JT = lk.joinT || '회원 가입하고 인증하기', JU = JOIN || '/member/agreement.html';
+    function msg(t, btn) { box.innerHTML = '<div class="pl-msg">' + t + (btn ? '<br><a class="pill w" href="' + e(JU) + '">' + e(JT) + ARR + '</a>' : '') + '</div>'; }
+    if (!/(^|\.)baroyam\.com$/.test(host) || /^erp\./.test(host)) { msg('자사몰 페이지에서는 이 자리에<br>사업자 상품 목록이 보여요.'); return; }
+    function txt(el) { if (!el) return ''; el = el.cloneNode(true); var t = el.querySelectorAll('.title, .displaynone'); for (var i = 0; i < t.length; i++) t[i].parentNode.removeChild(t[i]); return el.textContent.replace(/\s+/g, ' ').trim(); }
+    fetch(src, { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (html) {
+      var d = new DOMParser().parseFromString(html, 'text/html'), li = d.querySelectorAll('ul.prdList > li'), items = [];
+      for (var i = 0; i < li.length; i++) {
+        var a = li[i].querySelector('.thumbnail a[href], a[href*="/product/"]'), im = li[i].querySelector('.thumbnail img, img');
+        var nm = txt(li[i].querySelector('.name')), pr = li[i].querySelector('.product_price'), pv = pr ? (pr.getAttribute('data-spec') || txt(pr)) : '';
+        if (!a || !nm) continue;
+        items.push({ u: a.getAttribute('href'), i: im ? (im.getAttribute('data-src') || im.getAttribute('ec-data-src') || im.getAttribute('src')) : '', n: nm, p: pv.trim() });
+      }
+      if (!items.length) { msg('사업자 인증을 마친 회원에게만<br>상품이 보여요.', true); return; }
+      box.innerHTML = '<ul class="pl-grid">' + items.map(function (x) {
+        return '<li><a href="' + e(x.u) + '">' + (x.i && !/empty_thumb/.test(x.i) ? '<img src="' + e(x.i) + '" alt="" loading="lazy" decoding="async">' : '<img alt="">') + '<div class="tx"><b>' + e(x.n) + '</b>' + (x.p ? '<span>' + e(x.p) + '</span>' : '') + '</div></a></li>';
+      }).join('') + '</ul><div class="pl-more"><a class="pill ln" href="' + e(src) + '">전체 상품 보기' + ARR + '</a></div>';
+    }).catch(function () { msg('상품 목록을 불러오지 못했어요.<br><a href="' + e(src) + '" style="color:inherit">사업자 상품 페이지로 가기</a>'); });
+  })();
 
   var fills = root.querySelectorAll('.js-fill');
   for (var q = 0; q < fills.length; q++) fills[q].innerHTML = fills[q].textContent.trim().split(/\s+/).map(function (w) { return '<span class="w">' + w + '</span>'; }).join(' ');
@@ -41528,6 +41568,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       {q:'인증은 얼마나 걸리나요?',a:'사업자등록증으로 인증하면 평일 기준 24시간 안에 사업자 회원으로 바꿔 드려요.'},
       {q:'이미 회원인데 새로 가입해야 하나요?',a:'아니요. 지금 아이디 그대로 사업자등록증으로 인증하면 사업자 회원으로 바뀌어요.'},
       {q:'개인도 주문할 수 있나요?',a:'사업자 카테고리는 사업자 회원만 이용할 수 있어요. 개인 구매는 바로얌 쇼핑몰을 이용해 주세요.'}]},
+    plist:{eyebrow:'B2B SHOP',title:'사업자 전용 상품',lead:'인증을 마치면 공급가로 바로 주문할 수 있어요.',url:'/product/list.html?cate_no=153'},
     contact:{title:'사업자 인증하고\n공급가로 주문하세요',lead:'궁금한 점은 편하게 물어봐 주세요.',phone:'',kakao:'',form:'',email:'',hours:'평일 10:00 ~ 17:00',company:'카페이노스(주) · 바로얌',fab:'회원 가입하고 인증하기'}
   };
   /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름) → 4(일반 회원 가입 후 사업자등록증 인증 · 평일 24시간 안에 변경) → 5(이용 조건 칸 뺌) → 6(패키지 누끼 첫 화면 · 캐릭터 · 손 연출 · 음식 누끼) → 10(매장에서 칸에 오꾸밥 치즈 손 연출 더함 · 고친 칸 글은 남김) · 9(첫 화면 패키지 6개 · 닭 캐릭터 2개 더함) · 8(제품 칸 뺌 · 업종 온라인 셀러 → 회사 간식) · 7(숫자 칸 설명 뺌 · 누적 판매 4,000만+ 세기)
@@ -41563,6 +41604,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       lf:[['t','단계 이름'],['d','설명','area']],blank:{t:'',d:''}},
     {k:'faq',t:'⑨ 자주 묻는 질문',h:'누르면 펼쳐짐 · 첫 질문은 펼친 채',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:12,name:'질문',
       lf:[['q','질문'],['a','답','area']],blank:{q:'',a:''}},
+    {k:'plist',t:'⑨-1 사업자 상품 목록',h:'자사몰 카테고리 상품을 그 자리에서 불러와 카드로 보여 줌 · 인증한 사업자 회원에게만 상품이 나오고, 그 밖에는 가입·인증 안내 · ERP 미리보기에서는 안내만',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area'],['url','불러올 카테고리 주소 (예: /product/list.html?cate_no=153)']]},
     {k:'contact',t:'⑩ 마지막 칸 · 가입·문의',h:'흰 바탕 · 제품 사진이 흐르고 가입 → 사업자 상품 → 적은 연락 방법 순으로 알약 단추',f:[['title','큰 주황 글','area'],['lead','설명','area'],['phone','전화번호'],['kakao','카카오톡 상담 주소 (https://pf.kakao.com/…)'],
       ['form','상담 신청서 주소 (구글폼·네이버폼 등)'],['email','이메일'],['hours','상담 시간'],['company','맨 아래 회사 이름 줄'],['fab','떠 있는 상담 단추 글']]}
   ];
