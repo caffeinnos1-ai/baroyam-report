@@ -41322,6 +41322,8 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .plist .pl-grid a:hover { transform:translateY(-3px); }
   #b2 .plist .pl-grid img { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; background:#f3f0ec; }
   #b2 .plist .pl-grid .tx { padding:12px 14px 16px; }
+  #b2 .plist .pl-grid .noimg { aspect-ratio:1/1; display:grid; place-items:center; background:linear-gradient(160deg,#fff3e8,#ffe2cc); }
+  #b2 .plist .pl-grid .noimg .nl { width:46%; height:auto; aspect-ratio:auto; object-fit:contain; background:none; opacity:.9; }
   #b2 .plist .pl-grid b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; font-weight:700; line-height:1.4; margin:0 0 6px; }
   #b2 .plist .pl-grid span { display:block; font-size:16px; font-weight:800; color:var(--o); }
   #b2 .plist .pl-msg { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:30px 22px; text-align:center; font-size:16px; line-height:1.6; }
@@ -41487,27 +41489,23 @@ window.baroyamAsk=function(title,body,okText,opts){
     (ct.hours ? '<p class="hours">상담 시간 · ' + e(ct.hours) + '</p>' : '') + (ct.company ? '<p class="co">' + e(ct.company) + '</p>' : '') + '</div></section>';
   out += '<a class="fab" href="#b2-contact">' + e(ct.fab || '납품 상담') + ARR + '</a>';
   root.innerHTML = out;
-  /* 사업자 상품 목록 불러오기 · 자사몰(같은 사이트)에서만 · 보는 사람의 로그인으로 읽으므로 인증한 사업자 회원에게만 상품이 나옴 */
+  /* 사업자 상품 목록 불러오기(12-11 · 로그인하지 않아도 보임) · 카페24 공개 상품 API(프론트 API)로 그 분류 상품의 이름·사진만 읽음
+     · 가격은 보이지 않음 · 누르면 상품 페이지(사업자 회원이 아니면 카페24가 막음) · 클라이언트 ID 는 공개용 값 */
   (function () {
     var box = root.querySelector('.pl-box'); if (!box) return;
-    var src = box.getAttribute('data-src'), host = location.hostname;
-    var JT = lk.joinT || '회원 가입하고 인증하기', JU = JOIN || '/member/agreement.html';
-    function msg(t, btn) { box.innerHTML = '<div class="pl-msg">' + t + (btn ? '<br><a class="pill w" href="' + e(JU) + '">' + e(JT) + ARR + '</a>' : '') + '</div>'; }
-    if (!/(^|\.)baroyam\.com$/.test(host) || /^erp\./.test(host)) { msg('자사몰 페이지에서는 이 자리에<br>사업자 상품 목록이 보여요.'); return; }
-    function txt(el) { if (!el) return ''; el = el.cloneNode(true); var t = el.querySelectorAll('.title, .displaynone'); for (var i = 0; i < t.length; i++) t[i].parentNode.removeChild(t[i]); return el.textContent.replace(/\s+/g, ' ').trim(); }
-    fetch(src, { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (html) {
-      var d = new DOMParser().parseFromString(html, 'text/html'), li = d.querySelectorAll('ul.prdList > li'), items = [];
-      for (var i = 0; i < li.length; i++) {
-        var a = li[i].querySelector('.thumbnail a[href], a[href*="/product/"]'), im = li[i].querySelector('.thumbnail img, img');
-        var nm = txt(li[i].querySelector('.name')), pr = li[i].querySelector('.product_price'), pv = pr ? (pr.getAttribute('data-spec') || txt(pr)) : '';
-        if (!a || !nm) continue;
-        items.push({ u: a.getAttribute('href'), i: im ? (im.getAttribute('data-src') || im.getAttribute('ec-data-src') || im.getAttribute('src')) : '', n: nm, p: pv.trim() });
-      }
-      if (!items.length) { msg('사업자 인증을 마친 회원에게만<br>상품이 보여요.', true); return; }
+    var src = box.getAttribute('data-src'), cate = (String(src).match(/cate_no=(\d+)/) || [])[1] || '153';
+    var SHOP = 'https://baroyam.com', API = 'https://caffeinnos3.cafe24api.com/api/v2/products?display=T&limit=60&category=' + cate + '&fields=product_no,product_name,detail_image,list_image,small_image';
+    function msg(t) { box.innerHTML = '<div class="pl-msg">' + t + '</div>'; }
+    function clean(n) { return String(n || '').replace(/^\s*\[사업자\]\s*/, ''); }
+    fetch(API, { headers: { 'X-Cafe24-Client-Id': '4igGfK4aHCUE14rgrdOQdC' } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var items = (j && j.products || []).filter(function (x) { return x && x.product_name; });
+      if (!items.length) { msg('곧 사업자 전용 상품이 올라와요.'); return; }
       box.innerHTML = '<ul class="pl-grid">' + items.map(function (x) {
-        return '<li><a href="' + e(x.u) + '">' + (x.i && !/empty_thumb/.test(x.i) ? '<img src="' + e(x.i) + '" alt="" loading="lazy" decoding="async">' : '<img alt="">') + '<div class="tx"><b>' + e(x.n) + '</b><span>' + e(pl.price || '사업자 회원가') + '</span></div></a></li>';   /* 가격은 공개하지 않음(12-11) · 상품 안에서 확인 */
-      }).join('') + '</ul><div class="pl-more"><a class="pill ln" href="' + e(src) + '">전체 상품 보기' + ARR + '</a></div>';
-    }).catch(function () { msg('상품 목록을 불러오지 못했어요.<br><a href="' + e(src) + '" style="color:inherit">사업자 상품 페이지로 가기</a>'); });
+        var im = x.detail_image || x.list_image || x.small_image || '', u = SHOP + '/product/detail.html?product_no=' + x.product_no + '&cate_no=' + cate;
+        return '<li><a href="' + e(u) + '">' + (im ? '<img src="' + e(im) + '" alt="" loading="lazy" decoding="async">' : '<div class="noimg">' + logo(LG, 'nl') + '</div>') +
+          '<div class="tx"><b>' + e(clean(x.product_name)) + '</b><span>' + e(pl.price || '사업자 회원가') + '</span></div></a></li>';
+      }).join('') + '</ul><div class="pl-more"><a class="pill ln" href="' + e(/^https?:/.test(src) ? src : SHOP + src) + '">전체 상품 보기' + ARR + '</a></div>';
+    }).catch(function () { msg('상품 목록을 불러오지 못했어요.<br><a href="' + e(SHOP + '/product/list.html?cate_no=' + cate) + '" style="color:inherit">사업자 상품 페이지로 가기</a>'); });
   })();
 
   var fills = root.querySelectorAll('.js-fill');
@@ -41647,7 +41645,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       lf:[['t','단계 이름'],['d','설명','area']],blank:{t:'',d:''}},
     {k:'faq',t:'⑨ 자주 묻는 질문',h:'누르면 펼쳐짐 · 첫 질문은 펼친 채',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:12,name:'질문',
       lf:[['q','질문'],['a','답','area']],blank:{q:'',a:''}},
-    {k:'plist',t:'⑨-1 사업자 상품 목록',h:'자사몰 카테고리 상품을 그 자리에서 불러와 카드로 보여 줌 · 인증한 사업자 회원에게만 상품이 나오고, 그 밖에는 가입·인증 안내 · ERP 미리보기에서는 안내만',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area'],['url','불러올 카테고리 주소 (예: /product/list.html?cate_no=153)'],['price','가격 자리 글 (가격은 보이지 않음)']]},
+    {k:'plist',t:'⑨-1 사업자 상품 목록',h:'자사몰 카테고리 상품(이름·사진)을 카페24 공개 상품 API로 불러와 카드로 · 로그인하지 않아도 보이고 가격은 숨김 · 누르면 상품 페이지(사업자만 열림)',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area'],['url','불러올 카테고리 주소 (예: /product/list.html?cate_no=153)'],['price','가격 자리 글 (가격은 보이지 않음)']]},
     {k:'contact',t:'⑩ 마지막 칸 · 가입·문의',h:'흰 바탕 · 제품 사진이 흐르고 가입 → 사업자 상품 → 적은 연락 방법 순으로 알약 단추',f:[['title','큰 주황 글','area'],['lead','설명','area'],['phone','전화번호'],['kakao','카카오톡 상담 주소 (https://pf.kakao.com/…)'],
       ['form','상담 신청서 주소 (구글폼·네이버폼 등)'],['email','이메일'],['hours','상담 시간'],['company','맨 아래 회사 이름 줄'],['fab','떠 있는 상담 단추 글']]}
   ];
