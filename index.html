@@ -40748,17 +40748,18 @@ window.baroyamAsk=function(title,body,okText,opts){
     '</div></div></section>';
   out += '<section class="rib" aria-hidden="true"><div class="band b2">' + rib(2) + '</div><div class="band b1">' + rib(1) + '</div></section>';
   /* ② 읽는 만큼 밝아지는 글(대충 때우는 간편식 말고) 칸은 12-11 사용자 요청으로 뺌 · 저장값 fill 은 남지만 그리지 않음 */
-  if ((D.cards || []).length) out += '<section class="stack"><div class="col">' + D.cards.map(function (k, i) {
-    return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
-      '<div class="pic">' + img(k.img) + '</div></div>';   /* 사진 위 글 없이 비주얼만(11-29 사용자 요청) */
-  }).join('') + '</div></section>';
-  /* ③-1 젖병 소재 PP 용기 칸은 12-11 사용자 요청으로 뺌(③-2 찜팩 칸도 12-06 에 뺌) */
+  /* ④ 숫자 칸을 ③ 겹쳐 쌓이는 카드 위로(12-11 사용자 요청) */
   if ((n.items || []).length) out += '<section class="nums"><div class="col">' + logo(LE, 'mk wh up') + '<h2 class="up">' + br(n.title) + '</h2>' + (n.lead ? '<p class="lead up">' + br(n.lead) + '</p>' : '') +
     '<ul>' + n.items.map(function (x) {
       var num = /^[\d.,]+$/.test(String(x.num).trim()) ? parseFloat(String(x.num).replace(/,/g, '')) : NaN;   /* '4천만' 처럼 글이 섞이면 세지 않고 그대로 */
       var big = isFinite(num) ? '<span class="js-count" data-to="' + num + '">0</span>' : e(x.num);
       return '<li class="up"><div class="big">' + big + (x.unit ? '<sup>' + e(x.unit) + '</sup>' : '') + '</div><div><p class="k">' + br(x.k) + '</p>' + (x.d ? '<p class="d">' + br(x.d) + '</p>' : '') + '</div></li>';
     }).join('') + '</ul></div></section>';
+  if ((D.cards || []).length) out += '<section class="stack"><div class="col">' + D.cards.map(function (k, i) {
+    return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
+      '<div class="pic">' + img(k.img) + '</div></div>';   /* 사진 위 글 없이 비주얼만(11-29 사용자 요청) */
+  }).join('') + '</div></section>';
+  /* ③-1 젖병 소재 PP 용기 칸은 12-11 사용자 요청으로 뺌(③-2 찜팩 칸도 12-06 에 뺌) */
   /* 이야기 · 글은 가운데 폭, 사진은 화면 폭 그대로 맨 아래에 */
   if (s.title || (s.paras || []).length) out += '<section class="story' + (s.img ? '' : ' noshot') + '"><div class="col">' + (s.eyebrow ? '<p class="eb up">' + e(s.eyebrow) + '</p>' : '') +
     (s.title ? '<h2 class="up">' + br(s.title) + '</h2>' : '') +
@@ -40862,10 +40863,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     {k:'hero',t:'① 첫 화면',h:'큰 제목 아래 패키지 누끼가 겹쳐 떠 있는 묶음(B2B 와 같은 배치) · 캐릭터는 봉지 아래에 붙어 같이 움직임',f:[['eyebrow','머리글'],['title','큰 제목 (Enter 로 줄바꿈)','area'],['sub','부제','area'],
       ['pk.0','패키지 누끼 1 (왼쪽 위)','img'],['pk.1','패키지 누끼 2 (오른쪽 위)','img'],['pk.2','패키지 누끼 3 (왼쪽 가운데 · 크게)','img'],['pk.3','패키지 누끼 4 (가운데 아래 · 작게)','img'],['pk.4','패키지 누끼 5 (가운데 위)','img'],['pk.5','패키지 누끼 6 (오른쪽 가운데)','img'],['pk.6','왼쪽 바깥 슬리브 (뒤)','img'],['pk.7','오른쪽 바깥 슬리브 (뒤)','img'],
       ['chars.0','캐릭터 1 (패키지 6 아래)','img'],['chars.1','캐릭터 2 (패키지 3 왼쪽 아래)','img'],['chars.2','캐릭터 3 (패키지 4 아래)','img']]},
-    {k:'cards',t:'③ 겹쳐 쌓이는 카드 · 바로얌 약속',h:'맛·안심 포장·특허 찜팩·HACCP · 위에 멈춰 서며 다음 카드가 덮음',arr:true,max:6,name:'카드',
-      f:[['no','번호줄 (예: 01 DELICIOUS)'],['title','제목','area'],['img','사진 (글 없이 사진만 보임)','img']],blank:{no:'',title:'',img:''}},
     {k:'nums',t:'④ 숫자',h:'화면에 들어오면 0부터 올라감',f:[['title','제목','area'],['lead','설명','area']],list:'items',max:5,name:'숫자',
       lf:[['num','숫자 (예: 60 · 4천만 · 글이 섞이면 세지 않음)'],['unit','단위 (예: 만+ · %)'],['k','제목'],['d','설명','area']],blank:{num:'',unit:'',k:'',d:''}},
+    {k:'cards',t:'③ 겹쳐 쌓이는 카드 · 바로얌 약속',h:'맛·안심 포장·특허 찜팩·HACCP · 위에 멈춰 서며 다음 카드가 덮음',arr:true,max:6,name:'카드',
+      f:[['no','번호줄 (예: 01 DELICIOUS)'],['title','제목','area'],['img','사진 (글 없이 사진만 보임)','img']],blank:{no:'',title:'',img:''}},
     {k:'brands',t:'⑤ 브랜드 사진 줄 (맨 아래에서 흐름)',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
       lf:[['name','이름'],['desc','한 줄 설명'],['img','사진','img'],['link','누르면 갈 주소']],blank:{name:'',desc:'',img:'',link:''}},
     {k:'story',t:'⑥ 이야기',h:'밝은 주황 바탕 · 흰 글 · 마지막 강조 줄은 진하게 · 사진은 맨 아래 꽉 차게',f:[['eyebrow','머리글 (예: OUR STORY)'],['title','제목','area'],['paras','문단 (빈 줄로 문단을 나눔)','paras'],['em','마지막 강조 줄 (진하게)','area'],['img','사진','img']]},
