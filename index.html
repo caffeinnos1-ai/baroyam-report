@@ -41190,10 +41190,16 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .pill svg { width:9px; height:15px; }
   #b2 .float { position:relative; height:620px; margin-top:44px; }
   /* 패키지 누끼가 떠 있음(12-11 · 라라스윗처럼) · 바깥 .p = 스크롤 시차, 안 img = 둥실 */
-  @keyframes b2Bob { 0%,100% { transform:translate3d(0,0,0); } 50% { transform:translate3d(0,-14px,0); } }
+  /* 입체감(12-11) · 그림에 부푼 봉지 빛·그늘을 입혀 두고, 화면에서는 원근 3D 로 기울임 · --ry/--rx 는 칸마다, --tilt 는 스크롤 */
+  @keyframes b2Bob { 0%,100% { transform:perspective(900px) translate3d(0,0,0) rotateY(calc(var(--ry,0deg) + var(--tilt,0deg))) rotateX(var(--rx,0deg)); }
+                     50% { transform:perspective(900px) translate3d(0,-16px,30px) rotateY(calc(var(--ry,0deg) + var(--tilt,0deg) * -1)) rotateX(calc(var(--rx,0deg) * .6)); } }
   #b2 .float { position:relative; height:680px; margin-top:40px; }
   #b2 .float .p { position:absolute; will-change:transform; }
-  #b2 .float .p img { width:100%; height:auto; filter:drop-shadow(0 26px 28px rgba(90,25,0,.38)) drop-shadow(0 6px 10px rgba(90,25,0,.2)); animation:b2Bob 5.5s ease-in-out infinite; }
+  #b2 .float .p img { width:100%; height:auto; transform-origin:50% 60%; filter:drop-shadow(18px 38px 34px rgba(70,15,0,.5)) drop-shadow(4px 8px 8px rgba(70,15,0,.28)); animation:b2Bob 6s ease-in-out infinite; }
+  #b2 .float .p1 img { --ry:24deg;  --rx:6deg; }
+  #b2 .float .p2 img { --ry:-26deg; --rx:8deg; }
+  #b2 .float .p3 img { --ry:18deg;  --rx:-14deg; }
+  #b2 .float .p4 img { --ry:-22deg; --rx:-6deg; }
   #b2 .float .p1 { left:-2%; top:0;     width:34%; --r:-10deg; z-index:2; }
   #b2 .float .p2 { right:-4%; top:60px;  width:50%; --r:8deg; }
   #b2 .float .p3 { left:4%;  top:330px; width:62%; --r:-5deg; z-index:3; }
@@ -41344,7 +41350,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     #b2 .up { opacity:1; transform:none; transition:none; }
     #b2 .cta .tr, #b2 .rib .run { animation:none; }
     #b2 .hero .logo { opacity:1; animation:none; }
-    #b2 .float .p img, #b2 .fill .char { animation:none; }
+    #b2 .float .p img { animation:none; transform:perspective(900px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg)); } #b2 .fill .char { animation:none; }
   }
 </style>
 <div id="b2"></div>
@@ -41475,6 +41481,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   var fab = root.querySelector('.fab'), heroEl = root.querySelector('.hero'), ctaEl = root.querySelector('.cta');
   function onScroll() {
     var vh = window.innerHeight;
+    if (!calm && floats.length) { var fr = floats[0].parentNode.getBoundingClientRect(); floats[0].parentNode.style.setProperty('--tilt', (Math.max(-1, Math.min(1, (fr.top + fr.height / 2 - vh / 2) / vh)) * 10).toFixed(2) + 'deg'); }
     if (!calm) for (var a = 0; a < floats.length; a++) {
       var p = floats[a], r = p.parentNode.getBoundingClientRect();
       p.style.transform = 'translate3d(0,' + (Math.min(Math.max(0, r.top), vh) * (+p.getAttribute('data-speed') || 0.2)).toFixed(1) + 'px,0) rotate(var(--r))';
