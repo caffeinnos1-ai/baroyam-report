@@ -41250,6 +41250,8 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .prods .tx { padding:16px 16px 18px; }
   #b2 .prods b { display:block; font-size:18px; font-weight:800; color:var(--o); margin:0 0 4px; }
   #b2 .prods span { display:block; font-size:14px; color:#666; line-height:1.5; }
+  #b2 .prods .more { text-align:center; margin-top:28px; }
+  #b2 .prods .more small { display:block; margin-top:12px; font-size:13px; opacity:.85; }
   #b2 .prods em { display:inline-block; font-style:normal; font-size:12px; font-weight:700; color:var(--o); background:#fff1e9; border-radius:999px; padding:4px 10px; margin-top:10px; }
 
   /* 8. 공급 조건 · 숫자 칸과 같은 흰 줄 표 */
@@ -41351,11 +41353,14 @@ window.baroyamAsk=function(title,body,okText,opts){
   var LG = 'https://erp.baroyam.com/logos/brand-baroyam.png', LE = 'https://erp.baroyam.com/logos/brand-baroyam-en.png';
   function logo(u, cls) { return '<img class="' + cls + '" src="' + u + '" alt="바로얌">'; }
   function head(x, cls) { return (x.eyebrow ? '<p class="eb up">' + e(x.eyebrow) + '</p>' : '') + (x.title ? '<h2 class="sh2 up">' + br(x.title) + '</h2>' : '') + (x.lead ? '<p class="lead up">' + br(x.lead) + '</p>' : ''); }
-  var h = O(D.hero), rb = O(D.rib), f = O(D.fill), n = O(D.nums), why = O(D.why), fits = O(D.fits), pr = O(D.products), tm = O(D.terms), st = O(D.steps), fq = O(D.faq), ct = O(D.contact);
+  var h = O(D.hero), rb = O(D.rib), f = O(D.fill), n = O(D.nums), why = O(D.why), fits = O(D.fits), pr = O(D.products), tm = O(D.terms), st = O(D.steps), fq = O(D.faq), ct = O(D.contact), lk = O(D.link);
+  var JOIN = safe(lk.join), CATE = safe(lk.cate);   /* 사업자 회원 가입 · 사업자 카테고리(인증한 회원만 상품이 보임) */
   var pad = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
 
   /* 연락 방법 · 적은 것만 */
   var ways = [];
+  if (JOIN) ways.push({ k: lk.joinT || '사업자 회원 가입', v: '사업자등록증 첨부', u: JOIN });
+  if (CATE) ways.push({ k: lk.cateT || '사업자 상품 보러가기', v: '인증 회원 전용', u: CATE });
   if (ct.phone) ways.push({ k: '전화 상담', v: ct.phone, u: 'tel:' + String(ct.phone).replace(/[^0-9+]/g, '') });
   if (ct.kakao) ways.push({ k: '카카오톡 상담', v: '채팅으로 문의', u: safe(ct.kakao) });
   if (ct.form) ways.push({ k: '상담 신청서', v: '업종·물량 남기기', u: safe(ct.form) });
@@ -41367,7 +41372,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   var rib = function (k) { var x = ''; for (var i = 0; i < 6; i++) x += (k === 1 ? logo(LE, '') + '<b>' + e(t1) + '</b><i>✦</i>' : logo(LE, 'wh') + '<b>' + e(t2) + '</b><i>✦</i>'); return '<div class="run">' + x + x + '</div>'; };
   var out = '';
   /* 1. 첫 화면 */
-  var b1 = O(h.b1), b2 = O(h.b2), b1u = safe(b1.u) || '#b2-contact', b2u = safe(b2.u);
+  var b1 = O(h.b1), b2 = O(h.b2), b1u = safe(b1.u) || JOIN || '#b2-contact', b2u = safe(b2.u) || CATE;
   out += '<section class="hero"><div class="col">' + logo(LG, 'logo wh up') +
     (h.eyebrow ? '<div><span class="tag up">' + e(h.eyebrow) + '</span></div>' : '') +
     '<h1 class="up">' + br(h.title) + '</h1>' + (h.sub ? '<p class="sub up">' + br(h.sub) + '</p>' : '') +
@@ -41402,7 +41407,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   if (pi.length) out += '<section class="prods" id="b2-prods"><div class="col">' + head(pr) + '<ul>' + pi.map(function (x) {
     var u = safe(x.link), tg = u ? 'a' : 'div';
     return '<li class="up"><' + tg + (u ? ' href="' + e(u) + '"' + ext(u) : '') + '><div class="pic">' + img(x.img) + '</div><div class="tx"><b>' + e(x.name) + '</b>' + (x.desc ? '<span>' + e(x.desc) + '</span>' : '') + (x.spec ? '<em>' + e(x.spec) + '</em>' : '') + '</div></' + tg + '></li>';
-  }).join('') + '</ul></div></section>';
+  }).join('') + '</ul>' + (CATE ? '<div class="more up"><a class="pill w" href="' + e(CATE) + '"' + ext(CATE) + '>' + e(lk.cateT || '사업자 상품 보러가기') + ARR + '</a><small>사업자 인증을 마친 회원에게만 상품이 보여요</small></div>' : '') + '</div></section>';
   /* 8. 공급 조건 */
   var ti = A(tm.rows).filter(function (x) { return x && (x.k || x.v); });
   if (ti.length) out += '<section class="terms" id="b2-terms"><div class="col">' + head(tm) + '<ul>' + ti.map(function (x) {
@@ -41483,12 +41488,13 @@ window.baroyamAsk=function(title,body,okText,opts){
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
   /* 처음 문구 · 공급 조건·연락처는 회사가 정해 적을 자리(지금은 "상담 후 안내") */
   const DEF={
-    rev:2,
-    hero:{eyebrow:'사업자 전용 · 납품·도매',title:'매장 메뉴를\n바로얌으로, 바로.',
+    rev:3,
+    link:{join:'/member/agreement.html',joinT:'사업자 회원 가입',cate:'',cateT:'사업자 상품 보러가기'},
+    hero:{eyebrow:'사업자 회원 전용',title:'매장 메뉴를\n바로얌으로, 바로.',
       sub:'조리 인력 없이 데우기만 하면 누구나 같은 맛.\n카페·주점·무인매장까지 납품합니다.',
       imgs:[IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg'],
-      b1:{t:'납품 상담 신청',u:''},b2:{t:'제품 소개서 받기',u:''}},
-    rib:{t1:'사업자 전용',t2:'납품·도매 상담'},
+      b1:{t:'사업자 회원 가입',u:''},b2:{t:'사업자 상품 보러가기',u:''}},
+    rib:{t1:'사업자 회원 전용',t2:'인증하고 공급가로'},
     fill:{lead:'사장님, 이런 고민 있으시죠?',text:'주방은 좁고 사람은 부족한데 메뉴는 늘려야 할 때. 바로얌은 데우기만 하면 누가 내도 같은 맛이 나는 간편식입니다.'},
     nums:{eyebrow:'NUMBERS',title:'이미 검증된 메뉴로\n시작하세요',lead:'',items:[
       {num:'4천만',unit:'+',k:'누적 판매',d:'소비자가 먼저 고른 맛이에요.'},
@@ -41506,35 +41512,46 @@ window.baroyamAsk=function(title,body,okText,opts){
       {t:'캠핑장·숙박',d:'매점·객실용 간편식'},
       {t:'구내식당·급식',d:'간식·야식 메뉴로 묶음 공급'},
       {t:'온라인 셀러',d:'오픈마켓·자사몰 판매용'}]},
-    products:{eyebrow:'LINE UP',title:'납품 가능한 제품',lead:'규격·입수·공급가는 거래 조건에 맞춰 상담 때 안내드려요.',items:[
+    products:{eyebrow:'LINE UP',title:'사업자 전용 제품',lead:'사업자 인증을 마치면 사업자 카테고리에서\n공급가로 바로 주문할 수 있어요.',items:[
       {name:'오꾸밥',desc:'오븐에 구운 주먹밥',spec:'규격 · 상담 후 안내',img:IMG+'20260922/e8329240a621ad8338ef49d14a0f0b47.png',link:''},
       {name:'홀떡피자',desc:'소떡 위에 올린 피자',spec:'규격 · 상담 후 안내',img:IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',link:''},
       {name:'밥카츠',desc:'밥을 품은 주먹밥 카츠',spec:'규격 · 상담 후 안내',img:IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',link:''},
       {name:'이응떡볶이',desc:'소스 품은 구멍 떡볶이',spec:'규격 · 상담 후 안내',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',link:''}]},
-    terms:{eyebrow:'TERMS',title:'공급 조건',lead:'',sideTitle:'조건은 거래 규모에 맞춰 정해요',note:'업종·물량·지역에 따라 공급가와 배송 방법이 달라질 수 있어요.',rows:[
-      {k:'거래 대상',v:'사업자등록증이 있는 사업자'},
-      {k:'최소 주문',v:'상담 후 안내'},
-      {k:'공급가',v:'물량·주기에 따라 상담 후 안내'},
+    terms:{eyebrow:'TERMS',title:'이용 조건',lead:'',sideTitle:'공급가는 인증한 회원에게만 보여요',note:'사업자 카테고리 상품의 가격·최소 수량은 로그인한 뒤 상품 화면에서 확인할 수 있어요.',rows:[
+      {k:'이용 대상',v:'사업자등록증이 있는 사업자'},
+      {k:'회원 인증',v:'가입할 때 사업자등록증 첨부 → 확인 후 승인'},
+      {k:'주문 방법',v:'로그인 → 사업자 카테고리에서 바로 주문'},
+      {k:'공급가',v:'인증 회원에게만 공개'},
       {k:'배송',v:'냉동 상태로 발송'},
-      {k:'결제',v:'세금계산서 발행'},
-      {k:'보관',v:'냉동 보관(-18℃ 이하)'}]},
-    steps:{eyebrow:'PROCESS',title:'거래는\n이렇게 진행돼요',lead:'',items:[
-      {t:'상담 신청',d:'업종과 예상 물량을 알려 주세요.'},
-      {t:'샘플·견적',d:'맞는 제품을 추천하고 견적을 보내드려요.'},
-      {t:'계약',d:'공급가·배송 주기·결제 조건을 정해요.'},
-      {t:'첫 발주·배송',d:'발주하시면 냉동 상태로 보내드려요.'}]},
+      {k:'결제',v:'세금계산서 발행'}]},
+    steps:{eyebrow:'HOW TO',title:'이렇게\n이용해요',lead:'',items:[
+      {t:'사업자 회원 가입',d:'회원 가입 때 사업자 회원을 고르고\n사업자등록증을 첨부해 주세요.'},
+      {t:'인증 승인',d:'사업자 정보를 확인한 뒤 승인해 드려요.'},
+      {t:'사업자 카테고리 공개',d:'로그인하면 사업자 카테고리에\n공급가 상품이 보여요.'},
+      {t:'주문·배송',d:'바로 주문하시면 냉동 상태로 보내드려요.'}]},
     faq:{eyebrow:'FAQ',title:'자주 묻는 질문',lead:'',items:[
-      {q:'개인도 주문할 수 있나요?',a:'납품·도매 거래는 사업자만 가능해요. 개인 구매는 바로얌 쇼핑몰을 이용해 주세요.'},
-      {q:'처음부터 많이 주문해야 하나요?',a:'첫 거래 물량은 상담 때 매장 상황에 맞춰 정해요.'},
-      {q:'어떤 제품이 우리 매장에 맞을까요?',a:'업종과 조리 기구(에어프라이어·전자레인지 등)를 알려 주시면 맞는 제품을 추천드려요.'}]},
-    contact:{title:'메뉴 고민,\n바로얌과 상의하세요',lead:'업종과 예상 물량을 남겨 주시면 담당자가 연락드려요.',phone:'',kakao:'',form:'',email:'',hours:'평일 10:00 ~ 17:00',company:'카페이노스(주) · 바로얌',fab:'납품 상담'}
+      {q:'인증 전에는 상품이 안 보이나요?',a:'사업자 카테고리 상품은 인증을 마친 회원에게만 보여요. 가입 후 승인이 끝나면 로그인해서 확인해 주세요.'},
+      {q:'인증은 얼마나 걸리나요?',a:'영업일 기준으로 확인하는 대로 승인해 드려요. 급하시면 아래 연락처로 알려 주세요.'},
+      {q:'이미 일반 회원인데 바꿀 수 있나요?',a:'아래 연락처로 아이디와 사업자등록증을 보내 주시면 사업자 회원으로 바꿔 드려요.'},
+      {q:'개인도 주문할 수 있나요?',a:'사업자 카테고리는 사업자 회원만 이용할 수 있어요. 개인 구매는 바로얌 쇼핑몰을 이용해 주세요.'}]},
+    contact:{title:'사업자 인증하고\n공급가로 주문하세요',lead:'궁금한 점은 편하게 물어봐 주세요.',phone:'',kakao:'',form:'',email:'',hours:'평일 10:00 ~ 17:00',company:'카페이노스(주) · 바로얌',fab:'사업자 회원 가입'}
   };
-  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) · 회사가 적었을 수 있는 공급 조건·제품·절차·질문·연락처는 남기고 나머지는 새 기본값 */
-  const KEEP=['products','terms','steps','faq','contact'];
+  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름)
+     · 옮길 때 남기는 것: 제품 목록 · 연락처 · 고른 첫 화면 사진 · 나머지는 새 기본 문구 */
+  function migrate(old){
+    const n=clone(DEF);
+    if(old.products&&Array.isArray(old.products.items)) n.products.items=old.products.items;
+    const c=old.contact||{}; ['phone','kakao','form','email','hours','company'].forEach(k=>{ if(c[k]) n.contact[k]=c[k]; });
+    if(old.hero&&Array.isArray(old.hero.imgs)&&old.hero.imgs.some(Boolean)) n.hero.imgs=old.hero.imgs;
+    if(old.link) n.link=Object.assign(n.link,old.link);
+    return n;
+  }
   /* 칸 모양 · [경로, 이름, 종류(text|area|img)] · list = 여러 개 넣는 묶음 */
   const SECS=[
+    {k:'link',t:'⓪ 가입·사업자 상품 주소',h:'여러 단추가 이 주소를 씀 · 사업자 카테고리 = 카페24에서 사업자 회원 등급만 보이게 해 둔 분류',f:[['join','사업자 회원 가입 주소 (카페24 기본: /member/agreement.html)'],['joinT','가입 단추 글'],
+      ['cate','사업자 카테고리 주소 (예: /category/사업자전용/123/)'],['cateT','사업자 상품 단추 글']]},
     {k:'hero',t:'① 첫 화면',h:'로고 · 큰 제목 · 단추 · 스크롤하면 움직이는 사진 4장',f:[['eyebrow','제목 위 알약 글'],['title','큰 제목 (Enter 로 줄바꿈)','area'],['sub','설명','area'],
-      ['b1.t','흰 단추 글'],['b1.u','흰 단추 주소 (비우면 맨 아래 문의 칸으로)'],['b2.t','테두리 단추 글'],['b2.u','테두리 단추 주소 (비우면 숨김 · 예: 제품 소개서 PDF)'],
+      ['b1.t','흰 단추 글'],['b1.u','흰 단추 주소 (비우면 ⓪ 가입 주소)'],['b2.t','테두리 단추 글'],['b2.u','테두리 단추 주소 (비우면 ⓪ 사업자 카테고리 · 그것도 없으면 숨김)'],
       ['imgs.0','움직이는 사진 1','img'],['imgs.1','움직이는 사진 2','img'],['imgs.2','움직이는 사진 3','img'],['imgs.3','움직이는 사진 4','img']]},
     {k:'rib',t:'② 흐르는 로고 띠',h:'엇갈려 흐르는 흰 띠 · 검정 띠 글',f:[['t1','흰 띠 글'],['t2','검정 띠 글']]},
     {k:'fill',t:'③ 읽는 만큼 밝아지는 글',h:'스크롤하면 낱말이 하나씩 밝아짐',f:[['lead','위 작은 글'],['text','큰 글','area']]},
@@ -41544,15 +41561,15 @@ window.baroyamAsk=function(title,body,okText,opts){
       lf:[['no','번호줄 (예: 01 SAME TASTE)'],['t','제목','area'],['d','설명','area'],['img','사진 (비우면 글만)','img']],blank:{no:'',t:'',d:'',img:''}},
     {k:'fits',t:'⑥ 이런 사업장에 맞아요',h:'반투명 칸 두 줄',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:10,name:'업종',
       lf:[['t','업종'],['d','한 줄 설명','area']],blank:{t:'',d:''}},
-    {k:'products',t:'⑦ 납품 가능한 제품',h:'밝은 주황 바탕 · 정사각형 제품 카드 · 마지막 칸 흐르는 사진으로도 씀',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:16,name:'제품',
+    {k:'products',t:'⑦ 사업자 전용 제품',h:'밝은 주황 바탕 · 정사각형 제품 카드 · 아래 사업자 상품 단추 · 마지막 칸 흐르는 사진으로도 씀',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:16,name:'제품',
       lf:[['name','이름'],['desc','한 줄 설명'],['spec','규격·입수 (예: 1kg × 10입)'],['img','사진','img'],['link','누르면 갈 주소 (비우면 누르지 않음)']],blank:{name:'',desc:'',spec:'',img:'',link:''}},
-    {k:'terms',t:'⑧ 공급 조건',h:'흰 줄 표 · 아래 흰 상자',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area'],['sideTitle','흰 상자 제목','area'],['note','흰 상자 설명','area']],list:'rows',max:12,name:'조건',
+    {k:'terms',t:'⑧ 이용 조건',h:'흰 줄 표 · 아래 흰 상자',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area'],['sideTitle','흰 상자 제목','area'],['note','흰 상자 설명','area']],list:'rows',max:12,name:'조건',
       lf:[['k','항목 (예: 최소 주문)'],['v','내용','area']],blank:{k:'',v:''}},
-    {k:'steps',t:'⑨ 진행 절차',h:'01 → 02 … 세로로 이어짐',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:6,name:'단계',
+    {k:'steps',t:'⑨ 이용 방법',h:'01 → 02 … 세로로 이어짐',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:6,name:'단계',
       lf:[['t','단계 이름'],['d','설명','area']],blank:{t:'',d:''}},
     {k:'faq',t:'⑩ 자주 묻는 질문',h:'누르면 펼쳐짐 · 첫 질문은 펼친 채',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:12,name:'질문',
       lf:[['q','질문'],['a','답','area']],blank:{q:'',a:''}},
-    {k:'contact',t:'⑪ 마지막 칸 · 문의',h:'흰 바탕 · 제품 사진이 흐르고 적은 연락 방법만 주황 알약으로',f:[['title','큰 주황 글','area'],['lead','설명','area'],['phone','전화번호'],['kakao','카카오톡 상담 주소 (https://pf.kakao.com/…)'],
+    {k:'contact',t:'⑪ 마지막 칸 · 가입·문의',h:'흰 바탕 · 제품 사진이 흐르고 가입 → 사업자 상품 → 적은 연락 방법 순으로 알약 단추',f:[['title','큰 주황 글','area'],['lead','설명','area'],['phone','전화번호'],['kakao','카카오톡 상담 주소 (https://pf.kakao.com/…)'],
       ['form','상담 신청서 주소 (구글폼·네이버폼 등)'],['email','이메일'],['hours','상담 시간'],['company','맨 아래 회사 이름 줄'],['fab','떠 있는 상담 단추 글']]}
   ];
   /* 사진 자리마다 페이지에 보이는 비율·권장 크기 · 비율은 #b2Tpl 의 aspect-ratio 와 맞춤 */
@@ -41613,7 +41630,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(dirty||saving) return true;
     D=(v&&v.data)?v.data:clone(DEF);
     let mig=false;
-    if((+D.rev||1)<DEF.rev){ const n=clone(DEF); KEEP.forEach(k=>{ if(D[k]) n[k]=Object.assign(clone(DEF[k]),D[k],{eyebrow:DEF[k].eyebrow,title:DEF[k].title}); }); D=n; mig=!!(v&&v.data); }
+    if((+D.rev||1)<DEF.rev){ D=migrate(D); mig=!!(v&&v.data); }
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(mig) touch(); return true;
   }
@@ -41667,8 +41684,9 @@ window.baroyamAsk=function(title,body,okText,opts){
     const box=$('b2Form'); if(!box||!D) return;
     const open=new Set([...box.querySelectorAll('details[open]')].map(x=>x.dataset.k));
     if(!box.children.length) open.add('hero');
-    const ct=D.contact||{}, noWay=!(ct.phone||ct.kakao||ct.form||ct.email);
-    box.innerHTML=(noWay?'<div class="sh-note warn">⑪ 마지막 칸 · 문의에 전화번호·카카오톡·신청서·이메일 중 하나는 적어야 사업자가 연락할 수 있어요.</div>':'')+SECS.map(S=>{
+    const ct=D.contact||{}, lk=D.link||{}, noWay=!(ct.phone||ct.kakao||ct.form||ct.email);
+    box.innerHTML=(!lk.cate?'<div class="sh-note warn">⓪ 에 사업자 카테고리 주소를 적어야 「사업자 상품 보러가기」 단추가 생겨요.</div>':'')+
+      (noWay?'<div class="sh-note warn">⑪ 마지막 칸에 전화번호·카카오톡·신청서·이메일 중 하나를 적어 두면 인증 문의를 받을 수 있어요.</div>':'')+SECS.map(S=>{
       let h=S.f.map(([p,l,k])=>fld(S.k+'.'+p,l,k)).join('');
       if(S.list){
         const base=S.k+'.'+S.list, arr=getP(D,base)||[]; if(!getP(D,base)) setP(D,base,arr);
@@ -41759,7 +41777,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const t=e.target;
       if(t.dataset.p&&!t.readOnly){ setP(D,t.dataset.p,t.value); touch(); if(t.closest('[data-imgp]')) thumbs(); }
     });
-    box.addEventListener('change',e=>{ if(/^contact\./.test(e.target.dataset.p||'')) paint(); });   /* 연락처를 적으면 위 경고 다시 봄 */
+    box.addEventListener('change',e=>{ if(/^(contact|link)\./.test(e.target.dataset.p||'')) paint(); });   /* 연락처를 적으면 위 경고 다시 봄 */
     box.addEventListener('click',e=>{
       if(e.target.closest('.url')) return;
       const b=e.target.closest('button,[data-up]'); if(!b) return;
