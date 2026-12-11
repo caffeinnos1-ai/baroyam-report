@@ -41208,6 +41208,11 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .float .p6 { right:1%;  top:44%; width:34%; --r:6deg;   z-index:3; }
   #b2 .float .p3 img { animation-delay:-1.8s; } #b2 .float .p5 img { animation-delay:-2.6s; } #b2 .float .p6 img { animation-delay:-4.1s; }
   #b2 .float .p2 img { animation-delay:-3.2s; } #b2 .float .p4 img { animation-delay:-.9s; }
+  /* 양옆 방구석포차 슬리브 · 묶음 뒤에서 바깥으로 넓게 · 휴대폰은 화면 밖으로 살짝 잘림 */
+  #b2 .float .p7 { left:-50%;  top:30%; width:50%; --r:-9deg; z-index:0; }
+  #b2 .float .p8 { right:-50%; top:24%; width:50%; --r:8deg;  z-index:0; }
+  #b2 .float .p7 img { animation-delay:-3.7s; } #b2 .float .p8 img { animation-delay:-1.3s; }
+  @media (max-width:600px) { #b2 .float .p7 { left:-34%; top:30%; width:44%; } #b2 .float .p8 { right:-34%; top:22%; width:44%; } }
   /* 캐릭터 · 짝 봉지 안(위치·크기는 봉지 폭 기준 %) · 늘 맨 위 */
   @keyframes b2Wig { 0%,100% { transform:rotate(-4deg) translateY(0); } 50% { transform:rotate(4deg) translateY(-8px); } }
   #b2 .float .p .char { position:absolute; z-index:10; transform-origin:50% 100%; animation:b2Wig 3.2s ease-in-out infinite; filter:drop-shadow(0 12px 14px rgba(90,25,0,.32)); }
@@ -41421,7 +41426,11 @@ window.baroyamAsk=function(title,body,okText,opts){
   if (ct.email) ways.push({ k: '이메일', v: ct.email, u: 'mailto:' + ct.email });
   ways = ways.filter(function (w) { return w.u; });
 
-  var SP = [0.08, 0.11, 0.05, 0.09, 0.07, 0.1],   /* 묶음이 흐트러지지 않게 느리게 · 서로 비슷하게 */ PC = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  var SP = [0.08, 0.11, 0.05, 0.09, 0.07, 0.1, 0.06, 0.06],   /* 묶음이 흐트러지지 않게 느리게 · 서로 비슷하게 */ PC = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'];
+  /* 7·8 = 양옆 방구석포차 슬리브(12-11) · 저장본에 없으면 기본 그림 */
+  var HI = A(h.imgs).slice(), SLV = ['https://erp.baroyam.com/brandpage/b2b-pk-pocha-feet.webp', 'https://erp.baroyam.com/brandpage/b2b-pk-pocha-bone.webp'];
+  while (HI.length < 6) HI.push('');
+  if (HI.length < 8) HI = HI.concat(SLV.slice(HI.length - 6));
   var CHR = { 5: f.char, 2: A(h.chars)[0], 3: A(h.chars)[1] }, CHC = { 5: 'c1', 2: 'c2', 3: 'c3' };
   var t1 = rb.t1 || '사업자 전용', t2 = rb.t2 || '납품·도매 상담';
   var rib = function (k) { var x = ''; for (var i = 0; i < 6; i++) x += (k === 1 ? logo(LE, '') + '<b>' + e(t1) + '</b><i>✦</i>' : logo(LE, 'wh') + '<b>' + e(t2) + '</b><i>✦</i>'); return '<div class="run">' + x + x + '</div>'; };
@@ -41433,7 +41442,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     '<h1 class="up">' + br(h.title) + '</h1>' + (h.sub ? '<p class="sub up">' + br(h.sub) + '</p>' : '') +
     ((b1.t || (b2.t && b2u)) ? '<div class="btns up">' + (b1.t ? '<a class="pill w" href="' + e(b1u) + '"' + ext(b1u) + '>' + e(b1.t) + ARR + '</a>' : '') +
       (b2.t && b2u ? '<a class="pill ln" href="' + e(b2u) + '"' + ext(b2u) + '>' + e(b2.t) + '</a>' : '') + '</div>' : '') +
-    '<div class="float">' + A(h.imgs).slice(0, 6).map(function (u, i) {
+    '<div class="float">' + HI.slice(0, 8).map(function (u, i) {
       /* 캐릭터는 봉지 안에 넣어 같이 움직임 · 소 = 6번(참치마요) 아래 · 치즈 닭 = 3번(이응) 왼쪽 아래 · 고추 닭 = 4번(홀떡 오리지널) 아래 */
       var cu = safe(CHR[i]), ch = cu ? '<img class="char ' + CHC[i] + '" src="' + e(cu) + '" alt="">' : '';
       return safe(u) ? '<div class="p ' + PC[i] + '" data-speed="' + SP[i] + '">' + img(u) + ch + '</div>' : '';
@@ -41575,7 +41584,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     link:{join:'/member/agreement.html',joinT:'회원 가입하기',cate:'',cateT:'사업자 상품 보러가기'},
     hero:{eyebrow:'사업자 회원 전용',title:'매장 메뉴를\n바로얌으로, 바로.',
       sub:'조리 인력 없이 데우기만 하면 누구나 같은 맛.\n카페·주점·무인매장까지 납품합니다.',
-      imgs:[BP+'b2b-pk-holtteok-pep.webp',BP+'b2b-pk-okkubap.webp',BP+'b2b-pk-ieung.webp',BP+'b2b-pk-holtteok-org.webp',BP+'b2b-pk-okku-spicy.webp',BP+'b2b-pk-okku-tuna.webp'],
+      imgs:[BP+'b2b-pk-holtteok-pep.webp',BP+'b2b-pk-okkubap.webp',BP+'b2b-pk-ieung.webp',BP+'b2b-pk-holtteok-org.webp',BP+'b2b-pk-okku-spicy.webp',BP+'b2b-pk-okku-tuna.webp',BP+'b2b-pk-pocha-feet.webp',BP+'b2b-pk-pocha-bone.webp'],
       chars:[BP+'b2b-char-chicken-cheese.webp',BP+'b2b-char-chicken-pepper.webp'],
       b1:{t:'회원 가입하고 인증하기',u:''},b2:{t:'사업자 상품 보러가기',u:''}},
     rib:{t1:'사업자 회원 전용',t2:'인증하고 공급가로'},
@@ -41629,7 +41638,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       ['cate','사업자 카테고리 주소 (예: /category/사업자전용/123/)'],['cateT','사업자 상품 단추 글']]},
     {k:'hero',t:'① 첫 화면',h:'로고 · 큰 제목 · 단추 · 둥실 떠 있는 패키지 누끼 6개 + 캐릭터 3개(배경 없는 PNG)',f:[['eyebrow','제목 위 알약 글'],['title','큰 제목 (Enter 로 줄바꿈)','area'],['sub','설명','area'],
       ['b1.t','흰 단추 글'],['b1.u','흰 단추 주소 (비우면 ⓪ 가입 주소)'],['b2.t','테두리 단추 글'],['b2.u','테두리 단추 주소 (비우면 ⓪ 사업자 카테고리 · 그것도 없으면 숨김)'],
-      ['imgs.0','패키지 누끼 1 (왼쪽 위)','img'],['imgs.1','패키지 누끼 2 (오른쪽 위)','img'],['imgs.2','패키지 누끼 3 (왼쪽 가운데 · 크게)','img'],['imgs.3','패키지 누끼 4 (가운데 아래 · 작게)','img'],['imgs.4','패키지 누끼 5 (가운데 위)','img'],['imgs.5','패키지 누끼 6 (오른쪽 가운데)','img'],
+      ['imgs.0','패키지 누끼 1 (왼쪽 위)','img'],['imgs.1','패키지 누끼 2 (오른쪽 위)','img'],['imgs.2','패키지 누끼 3 (왼쪽 가운데 · 크게)','img'],['imgs.3','패키지 누끼 4 (가운데 아래 · 작게)','img'],['imgs.4','패키지 누끼 5 (가운데 위)','img'],['imgs.5','패키지 누끼 6 (오른쪽 가운데)','img'],['imgs.6','왼쪽 바깥 슬리브 (뒤)','img'],['imgs.7','오른쪽 바깥 슬리브 (뒤)','img'],
       ['chars.0','캐릭터 2 (왼쪽 아래)','img'],['chars.1','캐릭터 3 (오른쪽 아래)','img']]},
     {k:'rib',t:'② 흐르는 로고 띠',h:'엇갈려 흐르는 흰 띠 · 검정 띠 글',f:[['t1','흰 띠 글'],['t2','검정 띠 글']]},
     {k:'fill',t:'③ 캐릭터',h:'첫 화면 패키지 사이에서 흔들리는 캐릭터 누끼',f:[['char','캐릭터 누끼 (비우면 숨김)','img']]},
