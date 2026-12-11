@@ -41372,6 +41372,20 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .plist .pl-grid span { display:block; font-size:16px; font-weight:800; color:var(--o); }
   #b2 .plist .pl-msg { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:30px 22px; text-align:center; font-size:16px; line-height:1.6; }
   #b2 .plist .pl-msg .pill { margin-top:18px; }
+  #b2-gate { position:fixed; inset:0; z-index:99999; background:rgba(30,15,5,.5); display:flex; align-items:center; justify-content:center; padding:20px; animation:b2GateIn .2s ease both; font-family:inherit; }
+  #b2-gate .gb { position:relative; width:100%; max-width:380px; background:#fff; color:#2b2b2b; border-radius:24px; padding:34px 26px 28px; text-align:center; box-shadow:0 30px 70px rgba(0,0,0,.3); animation:b2GateUp .28s cubic-bezier(.2,.9,.3,1.2) both; }
+  #b2-gate .gl { width:96px; margin:0 auto 16px; display:block; }
+  #b2-gate h3 { font-size:21px; font-weight:800; margin:0 0 10px; color:#2b2b2b; }
+  #b2-gate p { font-size:15px; line-height:1.65; color:#666; margin:0 0 22px; word-break:keep-all; }
+  #b2-gate h3 { word-break:keep-all; }
+  #b2-gate .gbt { display:flex; flex-direction:column; gap:8px; }
+  #b2-gate .pill { display:flex; align-items:center; justify-content:center; gap:10px; margin:0; padding:15px 24px; border-radius:999px; font-size:16px; font-weight:800; text-decoration:none; }
+  #b2-gate .pill svg { width:8px; height:14px; }
+  #b2-gate .gbt .pill.w { background:#ec5a0d; color:#fff; border-color:#ec5a0d; }
+  #b2-gate .gbt .pill.ln { background:#fff; color:#ec5a0d; border:1.5px solid #ec5a0d; }
+  #b2-gate .gx { position:absolute; right:12px; top:10px; width:36px; height:36px; border:0; background:none; font-size:26px; line-height:1; color:#999; cursor:pointer; }
+  @keyframes b2GateIn { from { opacity:0; } }
+  @keyframes b2GateUp { from { opacity:0; transform:translateY(18px) scale(.96); } }
   #b2 .plist .pl-load { height:220px; border-radius:20px; background:rgba(255,255,255,.12); animation:b2Pulse 1.4s ease-in-out infinite; }
   @keyframes b2Pulse { 50% { opacity:.5; } }
   #b2 .plist .pl-more { text-align:center; margin-top:26px; }
@@ -41537,6 +41551,38 @@ window.baroyamAsk=function(title,body,okText,opts){
     (ct.hours ? '<p class="hours">상담 시간 · ' + e(ct.hours) + '</p>' : '') + (ct.company ? '<p class="co">' + e(ct.company) + '</p>' : '') + '</div></section>';
   out += '<a class="fab" href="#b2-contact">' + e(ct.fab || '납품 상담') + ARR + '</a>';
   root.innerHTML = out;
+  /* 상품 카드를 누르면 먼저 열 수 있는지 확인(12-11) · 카페24는 등급이 안 맞으면 '접근할 수 없는 등급입니다' 뒤 첫 화면으로 보냄
+     → 자사몰(같은 사이트)에서만 미리 상품 페이지를 읽어 막혔으면 페이지를 떠나지 않고 로그인 / 사업자 인증 안내 창을 띄움 */
+  function gate(ev) {
+    var a = ev.target.closest ? ev.target.closest('.pl-grid a') : null; if (!a) return;
+    if (!/(^|\.)baroyam\.com$/.test(location.hostname) || !window.fetch) return;   /* 다른 사이트(ERP 미리보기)는 그대로 이동 */
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+    ev.preventDefault();
+    var href = a.getAttribute('href'), path = href.replace(/^https?:\/\/[^\/]+/, '');
+    if (a.getAttribute('data-busy')) return; a.setAttribute('data-busy', '1'); a.style.opacity = '.6';
+    var done = function () { a.removeAttribute('data-busy'); a.style.opacity = ''; };
+    fetch(path, { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (tx) {
+      if (!/접근할 수 없는/.test(tx)) { done(); location.href = href; return; }
+      return fetch('/myshop/index.html', { credentials: 'include' }).then(function (r) {
+        done(); gateBox(/member\/login/.test(r.url || '') || r.redirected && /login/.test(r.url), path);
+      });
+    }).catch(function () { done(); location.href = href; });
+  }
+  function gateBox(out, path) {
+    var old = document.getElementById('b2-gate'); if (old) old.parentNode.removeChild(old);
+    var login = '/member/login.html?returnUrl=' + encodeURIComponent(path), join = JOIN || '/member/agreement.html';
+    var w = document.createElement('div'); w.id = 'b2-gate';
+    w.innerHTML = '<div class="gb" role="dialog" aria-modal="true"><button type="button" class="gx" aria-label="닫기">×</button>' + logo(LG, 'gl') +
+      (out ? '<h3>사업자 회원 전용 상품이에요</h3><p>로그인한 뒤 사업자 인증을 마친 회원에게만 열려요.</p>' +
+        '<div class="gbt"><a class="pill w" href="' + e(login) + '">로그인하고 보기' + ARR + '</a><a class="pill ln" href="' + e(join) + '">회원 가입하기</a></div>'
+        : '<h3>사업자 인증이 필요해요</h3><p>사업자등록증으로 인증하면 평일 24시간 안에 사업자 회원으로 바뀌고 이 상품이 열려요.</p>' +
+        '<div class="gbt"><a class="pill w" href="#b2-steps" data-close>인증 방법 보기' + ARR + '</a></div>') + '</div>';
+    document.body.appendChild(w);
+    var close = function () { if (w.parentNode) w.parentNode.removeChild(w); document.removeEventListener('keydown', key); };
+    var key = function (k) { if (k.key === 'Escape') close(); };
+    w.addEventListener('click', function (k) { if (k.target === w || k.target.closest('.gx') || k.target.closest('[data-close]')) close(); });
+    document.addEventListener('keydown', key);
+  }
   /* 사업자 상품 목록 불러오기(12-11 · 로그인하지 않아도 보임) · 카페24 공개 상품 API(프론트 API)로 그 분류 상품의 이름·사진만 읽음
      · 가격은 보이지 않음 · 누르면 상품 페이지(사업자 회원이 아니면 카페24가 막음) · 클라이언트 ID 는 공개용 값 */
   (function () {
@@ -41553,6 +41599,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         return '<li><a href="' + e(u) + '">' + (im ? '<img src="' + e(im) + '" alt="" loading="lazy" decoding="async">' : '<div class="noimg">' + logo(LG, 'nl') + '</div>') +
           '<div class="tx"><b>' + e(clean(x.product_name)) + '</b><span>' + e(pl.price || '사업자 회원가') + '</span></div></a></li>';
       }).join('') + '</ul><div class="pl-more"><a class="pill ln" href="' + e(/^https?:/.test(src) ? src : SHOP + src) + '">전체 상품 보기' + ARR + '</a></div>';
+      box.addEventListener('click', gate);
     }).catch(function () { msg('상품 목록을 불러오지 못했어요.<br><a href="' + e(SHOP + '/product/list.html?cate_no=' + cate) + '" style="color:inherit">사업자 상품 페이지로 가기</a>'); });
   })();
 
