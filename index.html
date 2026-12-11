@@ -40752,14 +40752,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.no ? '<p class="no">' + e(k.no) + '</p>' : '') + '<h3>' + br(k.title) + '</h3></div>' +
       '<div class="pic">' + img(k.img) + '</div></div>';   /* 사진 위 글 없이 비주얼만(11-29 사용자 요청) */
   }).join('') + '</div></section>';
-  /* ③-1 젖병 소재 PP 용기 · 움직임 없이 사진과 글이 차례로 그대로 보임(12-06 사용자 요청) · ③-2 찜팩 칸은 사용자 요청으로 뺌 */
-  var pad = function (i) { return (i < 10 ? '0' : '') + i; };
-  var sf = D.safe || {}, sps = (sf.steps || []).filter(function (t) { return t && (t.t || t.d || t.img); });
-  if (sf.title || sps.length) out += '<section class="safe scn"><div class="col">' + (sf.eyebrow ? '<p class="eb">' + e(sf.eyebrow) + '</p>' : '') +
-    (sf.title ? '<h2>' + br(sf.title) + '</h2>' : '') + (sf.lead ? '<p class="lead">' + br(sf.lead) + '</p>' : '') +
-    sps.map(function (t, i) { return '<div class="sc-step">' + (t.img ? '<div class="sc-pic"><img src="' + e(t.img) + '" alt="" loading="lazy" decoding="async"></div>' : '') +
-      '<b>' + pad(i + 1) + '</b>' + (t.t ? '<h3>' + br(t.t) + '</h3>' : '') + (t.d ? '<p>' + br(t.d) + '</p>' : '') + '</div>'; }).join('') +
-    '</div></section>';
+  /* ③-1 젖병 소재 PP 용기 칸은 12-11 사용자 요청으로 뺌(③-2 찜팩 칸도 12-06 에 뺌) */
   if ((n.items || []).length) out += '<section class="nums"><div class="col">' + logo(LE, 'mk wh up') + '<h2 class="up">' + br(n.title) + '</h2>' + (n.lead ? '<p class="lead up">' + br(n.lead) + '</p>' : '') +
     '<ul>' + n.items.map(function (x) {
       var num = /^[\d.,]+$/.test(String(x.num).trim()) ? parseFloat(String(x.num).replace(/,/g, '')) : NaN;   /* '4천만' 처럼 글이 섞이면 세지 않고 그대로 */
@@ -40835,7 +40828,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
   /* rev 2(11-29 사용자 요청) · 첫 화면 "간편하게 바로, 맛있게 얌" · 문구를 짧게 · 고객과의 약속은 ③ 카드로 합침(따로 칸 없음) */
   const PKB='https://erp.baroyam.com/brandpage/';   /* 첫 화면 패키지 누끼 · B2B 와 같은 그림 */
-  const DEF_REV=9;   /* 9 = 첫 화면을 B2B 같은 패키지 누끼 묶음으로 · 숫자 칸 4,000만+ · 설명 뺌(12-11) */   /* 8 = ③-1 움직임 없이 · 꼬리표 뺌 · ③-2 찜팩 칸 뺌(12-06) */   /* 7 = ③-1 누끼 봉지 2단계(PP 용기 사진 뺌) */   /* 6 = ③-1·③-2 단계마다 사진(12-06 Codex 제품 사진) · 5 = 이야기 칸 라라스윗 느낌 새 문구 */   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
+  const DEF_REV=10;   /* 10 = ③-1 젖병 소재 PP 용기 칸 뺌(12-11) */   /* 9 = 첫 화면을 B2B 같은 패키지 누끼 묶음으로 · 숫자 칸 4,000만+ · 설명 뺌(12-11) */   /* 8 = ③-1 움직임 없이 · 꼬리표 뺌 · ③-2 찜팩 칸 뺌(12-06) */   /* 7 = ③-1 누끼 봉지 2단계(PP 용기 사진 뺌) */   /* 6 = ③-1·③-2 단계마다 사진(12-06 Codex 제품 사진) · 5 = 이야기 칸 라라스윗 느낌 새 문구 */   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
   const DEF={
     rev:9,
     hero:{eyebrow:'',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
@@ -40848,10 +40841,6 @@ window.baroyamAsk=function(title,body,okText,opts){
       {no:'02 SAFE',title:'돌려도 안심인 포장',img:IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg',head:'PP 젖병 소재',body:'환경호르몬 걱정 없는 PP 재질만 써요.'},
       {no:'03 PATENT',title:'뜯지 않고 바로, 찜팩',img:IMG+'20261102/1f227ba19b1c3069fadd1a0086d99b25.jpg',head:'특허 제10-1391841호',body:'포장째 데워도 맛있게 익어요.'},
       {no:'04 CLEAN',title:'좋은 재료, 깨끗한 공장',img:IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',head:'HACCP',body:'엄선한 재료로 HACCP 시설에서 만들어요.'}],
-    safe:{eyebrow:'SAFE · 아기 젖병 소재',title:'젖병에도 쓰이는\nPP 용기',lead:'바로얌 용기는 아기 젖병에도 쓰이는 PP 소재예요.\n전자레인지에 데워도 환경호르몬 걱정이 없어요.',
-      steps:[
-      {t:'냉동실에서 꺼내',d:'봉지째 꺼내 바로 준비해요.',img:'https://erp.baroyam.com/brandpage/safe-cut-1.webp'},
-      {t:'손으로 쭉 뜯어요',d:'가위 없이도 언제든 손으로 쉽게 뜯겨요.\n안에는 아기 젖병에도 쓰이는 PP 용기가 들어 있어요.',img:'https://erp.baroyam.com/brandpage/safe-cut-2.webp'}]},
     nums:{title:'숫자로 보는\n바로얌',lead:'',items:[
       {num:'4,000',unit:'만+',k:'누적 판매',d:''},
       {num:'8',unit:'만+',k:'종합 리뷰',d:''},
@@ -40876,8 +40865,6 @@ window.baroyamAsk=function(title,body,okText,opts){
     {k:'fill',t:'② 읽는 만큼 밝아지는 글',h:'스크롤하면 한 낱말씩 하얗게 켜짐',f:[['lead','작은 제목'],['text','본문','area']]},
     {k:'cards',t:'③ 겹쳐 쌓이는 카드 · 바로얌 약속',h:'맛·안심 포장·특허 찜팩·HACCP · 위에 멈춰 서며 다음 카드가 덮음',arr:true,max:6,name:'카드',
       f:[['no','번호줄 (예: 01 DELICIOUS)'],['title','제목','area'],['img','사진 (글 없이 사진만 보임)','img']],blank:{no:'',title:'',img:''}},
-    {k:'safe',t:'③-1 젖병 소재 PP 용기',h:'SAFE 카드 바로 아래 · 움직임 없이 누끼(배경 투명 PNG) 사진 → 번호·제목·설명이 차례로 보임',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'steps',max:3,name:'단계',
-      lf:[['t','단계 제목','area'],['d','설명','area'],['img','단계 사진 (세로 4:5)','img']],blank:{t:'',d:'',img:''}},
     {k:'nums',t:'④ 숫자',h:'화면에 들어오면 0부터 올라감',f:[['title','제목','area'],['lead','설명','area']],list:'items',max:5,name:'숫자',
       lf:[['num','숫자 (예: 60 · 4천만 · 글이 섞이면 세지 않음)'],['unit','단위 (예: 만+ · %)'],['k','제목'],['d','설명','area']],blank:{num:'',unit:'',k:'',d:''}},
     {k:'brands',t:'⑤ 브랜드 사진 줄 (맨 아래에서 흐름)',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
@@ -40957,7 +40944,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       ['safe','pack'].forEach(k=>{ if(!D[k]) return; (D[k].steps||[]).forEach((st,i)=>{ const d=((DEF[k]||{}).steps||[])[i]; if(st&&!st.img&&d) st.img=d.img; }); });
       D.rev=6; moved=true;
     }
-    if((D.rev||0)<7&&D.safe){   /* ③-1 · 누끼 봉지(12-06 사용자 요청) · 기본 사진을 쓰던 단계만 바꾸고 PP 용기 사진 단계는 뺌 */
+    if((D.rev||0)<7&&D.safe&&DEF.safe){   /* ③-1 · 누끼 봉지(12-06 사용자 요청) · 기본 사진을 쓰던 단계만 바꾸고 PP 용기 사진 단계는 뺌 */
       const old=u=>/brandpage\/safe-[123]\.webp$/.test(u||'');
       const st=(D.safe.steps||[]).filter(x=>!(x&&/brandpage\/safe-3\.webp$/.test(x.img||'')));
       if(st.every(x=>!x||!x.img||old(x.img))){ D.safe.steps=clone(DEF.safe.steps); D.safe.cut=true; } else D.safe.steps=st;
@@ -40968,6 +40955,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       D.hero=D.hero||{}; if(!(D.hero.pk||[]).some(Boolean)) D.hero.pk=clone(DEF.hero.pk); if(!(D.hero.chars||[]).some(Boolean)) D.hero.chars=clone(DEF.hero.chars);
       D.nums=D.nums||clone(DEF.nums); D.nums.items=clone(DEF.nums.items); D.rev=9; moved=true;
     }
+    if((D.rev||0)<10){ delete D.safe; D.rev=10; moved=true; }   /* ③-1 젖병 소재 PP 용기 칸 뺌(12-11 사용자 요청) */
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(moved&&can()) touch(); return true;
   }
@@ -41006,7 +40994,6 @@ window.baroyamAsk=function(title,body,okText,opts){
     'hero.pk':{r:'3/4',w:900,h:1200,t:'배경 없는 PNG 누끼',bw:150,cut:1},
     'hero.chars':{r:'1/1',w:700,h:700,t:'배경 없는 PNG 누끼',bw:150,cut:1},
     cards:{r:'4/5',w:1080,h:1350,t:'세로 4:5',bw:300},
-    safe:{r:'4/5',w:1080,h:1350,t:'세로 4:5',bw:220},
     brands:{r:'142/193',w:900,h:1220,t:'세로 약 3:4',bw:220},
     story:{r:'4/3',w:1600,h:1200,t:'가로 4:3',bw:440}
   };
