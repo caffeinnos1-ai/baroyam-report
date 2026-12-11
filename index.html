@@ -41490,7 +41490,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const BP='https://erp.baroyam.com/brandpage/';   /* 저장소 brandpage/b2b-*.webp · 지우면 자사몰에서 사라짐 */
   /* 처음 문구 · 공급 조건·연락처는 회사가 정해 적을 자리(지금은 "상담 후 안내") */
   const DEF={
-    rev:9,
+    rev:10,
     link:{join:'/member/agreement.html',joinT:'회원 가입하기',cate:'',cateT:'사업자 상품 보러가기'},
     hero:{eyebrow:'사업자 회원 전용',title:'매장 메뉴를\n바로얌으로, 바로.',
       sub:'조리 인력 없이 데우기만 하면 누구나 같은 맛.\n카페·주점·무인매장까지 납품합니다.',
@@ -41505,7 +41505,8 @@ window.baroyamAsk=function(title,body,okText,opts){
       {num:'60',unit:'%',k:'재구매율',d:''}]},
     serve:{eyebrow:'IN STORE',title:'매장에서는\n이렇게 나가요',lead:'데워서 트레이에 담기만 하면 한 접시 메뉴가 돼요.',items:[
       {img:BP+'b2b-hand-pep.webp',t:'홀떡피자 페퍼로니',d:'전자레인지 2분 · 치즈가 쭉 늘어나는 간식 메뉴'},
-      {img:BP+'b2b-hand-bulgogi.webp',t:'홀떡피자 불고기',d:'든든한 한 끼로도, 안주로도'}]},
+      {img:BP+'b2b-hand-bulgogi.webp',t:'홀떡피자 불고기',d:'든든한 한 끼로도, 안주로도'},
+      {img:BP+'b2b-hand-cheese.webp',t:'오꾸밥 치즈',d:'반으로 가르면 치즈가 쭉 · 한 손 간식으로'}]},
     fits:{eyebrow:'FOR BUSINESS',title:'이런 사업장에\n잘 맞아요',lead:'',items:[
       {t:'카페·베이커리',d:'음료와 함께 낼 식사·간식'},
       {t:'주점·포차',d:'주방 인력 없이 늘리는 안주'},
@@ -41529,7 +41530,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       {q:'개인도 주문할 수 있나요?',a:'사업자 카테고리는 사업자 회원만 이용할 수 있어요. 개인 구매는 바로얌 쇼핑몰을 이용해 주세요.'}]},
     contact:{title:'사업자 인증하고\n공급가로 주문하세요',lead:'궁금한 점은 편하게 물어봐 주세요.',phone:'',kakao:'',form:'',email:'',hours:'평일 10:00 ~ 17:00',company:'카페이노스(주) · 바로얌',fab:'회원 가입하고 인증하기'}
   };
-  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름) → 4(일반 회원 가입 후 사업자등록증 인증 · 평일 24시간 안에 변경) → 5(이용 조건 칸 뺌) → 6(패키지 누끼 첫 화면 · 캐릭터 · 손 연출 · 음식 누끼) → 9(첫 화면 패키지 6개 · 닭 캐릭터 2개 더함) · 8(제품 칸 뺌 · 업종 온라인 셀러 → 회사 간식) · 7(숫자 칸 설명 뺌 · 누적 판매 4,000만+ 세기)
+  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름) → 4(일반 회원 가입 후 사업자등록증 인증 · 평일 24시간 안에 변경) → 5(이용 조건 칸 뺌) → 6(패키지 누끼 첫 화면 · 캐릭터 · 손 연출 · 음식 누끼) → 10(매장에서 칸에 오꾸밥 치즈 손 연출 더함 · 고친 칸 글은 남김) · 9(첫 화면 패키지 6개 · 닭 캐릭터 2개 더함) · 8(제품 칸 뺌 · 업종 온라인 셀러 → 회사 간식) · 7(숫자 칸 설명 뺌 · 누적 판매 4,000만+ 세기)
      · 옮길 때 남기는 것: 제품 목록 · 연락처 · 고른 첫 화면 사진 · 나머지는 새 기본 문구 */
   function migrate(old){
     const n=clone(DEF);
@@ -41537,6 +41538,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const c=old.contact||{}; ['phone','kakao','form','email','hours','company'].forEach(k=>{ if(c[k]) n.contact[k]=c[k]; });
     if(old.hero&&Array.isArray(old.hero.imgs)&&old.hero.imgs.some(u=>u&&!/cafe24img/.test(u))) n.hero.imgs=old.hero.imgs.slice(0,4).concat(DEF.hero.imgs.slice(4));   /* 9 · 5·6번 패키지는 새로 채움 */   /* 기본 사진 카드는 패키지 누끼로 바꿈 · 직접 올린 사진만 남김 */
     if(old.link) n.link=Object.assign(n.link,old.link);
+    if(old.serve&&Array.isArray(old.serve.items)&&old.serve.items.length){ n.serve=Object.assign({},old.serve,{items:old.serve.items.slice()}); if(!n.serve.items.some(x=>x&&/hand-cheese/.test(x.img||''))) n.serve.items.push(clone(DEF.serve.items[2])); }   /* 10 · 매장에서 칸은 고친 글을 남기고 치즈 손만 더함 */
     return n;
   }
   /* 칸 모양 · [경로, 이름, 종류(text|area|img)] · list = 여러 개 넣는 묶음 */
