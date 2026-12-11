@@ -41212,8 +41212,6 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .serve .it span { display:block; font-size:16px; line-height:1.65; opacity:.88; }
   #b2 .serve .it.r { text-align:right; }
   /* 제품 칸 위 크게 떠 있는 음식 */
-  #b2 .prods { position:relative; overflow:hidden; }
-  #b2 .prods .deco { width:92%; max-width:520px; margin:-30px -14% 10px auto; will-change:transform; filter:drop-shadow(0 30px 30px rgba(90,25,0,.35)); }
 
   /* 2. 엇갈려 흐르는 로고 띠 */
   #b2 .rib { position:relative; height:220px; overflow:hidden; margin:10px 0 0; }
@@ -41254,16 +41252,6 @@ window.baroyamAsk=function(title,body,okText,opts){
   #b2 .fits li span { display:block; font-size:14px; line-height:1.55; opacity:.85; }
 
   /* 7. 납품 가능한 제품 · 밝은 주황 바탕에 흰 카드 */
-  #b2 .prods { background:var(--o2); padding:96px 0 100px; }
-  #b2 .prods ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  #b2 .prods li > * { display:block; height:100%; background:#fff; color:var(--ink); border-radius:22px; overflow:hidden; text-decoration:none; }
-  #b2 .prods .pic img { width:100%; aspect-ratio:1/1; object-fit:cover; }
-  #b2 .prods .tx { padding:16px 16px 18px; }
-  #b2 .prods b { display:block; font-size:18px; font-weight:800; color:var(--o); margin:0 0 4px; }
-  #b2 .prods span { display:block; font-size:14px; color:#666; line-height:1.5; }
-  #b2 .prods .more { text-align:center; margin-top:28px; }
-  #b2 .prods .more small { display:block; margin-top:12px; font-size:13px; opacity:.85; }
-  #b2 .prods em { display:inline-block; font-style:normal; font-size:12px; font-weight:700; color:var(--o); background:#fff1e9; border-radius:999px; padding:4px 10px; margin-top:10px; }
 
   /* 9. 진행 절차 · 큰 번호가 세로로 이어짐 */
   #b2 .steps { padding:80px 0 60px; }
@@ -41324,7 +41312,6 @@ window.baroyamAsk=function(title,body,okText,opts){
     #b2 .card { top:calc(112px + var(--i,0)*16px); }
     #b2 .card h3 { font-size:26px; }
     #b2 .fits li { padding:18px 16px; } #b2 .fits li b { font-size:17px; }
-    #b2 .prods { padding:76px 0 80px; } #b2 .prods ul { gap:10px; }
     #b2 .steps li { grid-template-columns:64px 1fr; } #b2 .steps .n { width:50px; height:50px; font-size:18px; } #b2 .steps li::before { left:24px; top:54px; } #b2 .steps b { font-size:19px; margin-top:9px; }
     #b2 .faq summary { font-size:16px; }
     #b2 .cta { padding:76px 0 60px; } #b2 .cta .lg { width:100px; margin-bottom:34px; } #b2 .cta .tr span { width:40vw; } #b2 .cta .tr { gap:14px; }
@@ -41406,12 +41393,8 @@ window.baroyamAsk=function(title,body,okText,opts){
   if (fi.length) out += '<section class="fits"><div class="col">' + head(fits) + '<ul>' + fi.map(function (x, i) {
     return '<li class="up"><i>' + pad(i) + '</i><b>' + e(x.t) + '</b>' + (x.d ? '<span>' + br(x.d) + '</span>' : '') + '</li>';
   }).join('') + '</ul></div></section>';
-  /* 7. 제품 */
+  /* 7. 제품 · 칸은 뺌(12-11) · 사진은 마지막 칸에 흐르는 줄로만 씀 */
   var pi = A(pr.items).filter(function (x) { return x && (x.name || x.img); });
-  if (pi.length) out += '<section class="prods" id="b2-prods"><div class="col">' + (safe(pr.deco) ? '<img class="deco" src="' + e(safe(pr.deco)) + '" alt="" loading="lazy" decoding="async">' : '') + head(pr) + '<ul>' + pi.map(function (x) {
-    var u = safe(x.link), tg = u ? 'a' : 'div';
-    return '<li class="up"><' + tg + (u ? ' href="' + e(u) + '"' + ext(u) : '') + '><div class="pic">' + img(x.img) + '</div><div class="tx"><b>' + e(x.name) + '</b>' + (x.desc ? '<span>' + e(x.desc) + '</span>' : '') + (x.spec ? '<em>' + e(x.spec) + '</em>' : '') + '</div></' + tg + '></li>';
-  }).join('') + '</ul>' + (CATE ? '<div class="more up"><a class="pill w" href="' + e(CATE) + '"' + ext(CATE) + '>' + e(lk.cateT || '사업자 상품 보러가기') + ARR + '</a><small>사업자 인증을 마친 회원에게만 상품이 보여요</small></div>' : '') + '</div></section>';
   /* 9. 진행 절차 */
   var si = A(st.items).filter(function (x) { return x && x.t; });
   if (si.length) out += '<section class="steps" id="b2-steps"><div class="col">' + head(st) + '<ol>' + si.map(function (x, i) {
@@ -41497,7 +41480,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const BP='https://erp.baroyam.com/brandpage/';   /* 저장소 brandpage/b2b-*.webp · 지우면 자사몰에서 사라짐 */
   /* 처음 문구 · 공급 조건·연락처는 회사가 정해 적을 자리(지금은 "상담 후 안내") */
   const DEF={
-    rev:7,
+    rev:8,
     link:{join:'/member/agreement.html',joinT:'회원 가입하기',cate:'',cateT:'사업자 상품 보러가기'},
     hero:{eyebrow:'사업자 회원 전용',title:'매장 메뉴를\n바로얌으로, 바로.',
       sub:'조리 인력 없이 데우기만 하면 누구나 같은 맛.\n카페·주점·무인매장까지 납품합니다.',
@@ -41518,7 +41501,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       {t:'무인매장·편의점',d:'냉동고에 진열해 바로 판매'},
       {t:'캠핑장·숙박',d:'매점·객실용 간편식'},
       {t:'구내식당·급식',d:'간식·야식 메뉴로 묶음 공급'},
-      {t:'온라인 셀러',d:'오픈마켓·자사몰 판매용'}]},
+      {t:'회사 간식',d:'사무실 탕비실·간식 복지용'}]},
     products:{deco:BP+'b2b-pizza.webp',eyebrow:'LINE UP',title:'사업자 전용 제품',lead:'사업자 인증을 마치면 사업자 카테고리에서\n공급가로 바로 주문할 수 있어요.',items:[
       {name:'오꾸밥',desc:'오븐에 구운 주먹밥',spec:'규격 · 상담 후 안내',img:IMG+'20260922/e8329240a621ad8338ef49d14a0f0b47.png',link:''},
       {name:'홀떡피자',desc:'소떡 위에 올린 피자',spec:'규격 · 상담 후 안내',img:IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',link:''},
@@ -41535,7 +41518,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       {q:'개인도 주문할 수 있나요?',a:'사업자 카테고리는 사업자 회원만 이용할 수 있어요. 개인 구매는 바로얌 쇼핑몰을 이용해 주세요.'}]},
     contact:{title:'사업자 인증하고\n공급가로 주문하세요',lead:'궁금한 점은 편하게 물어봐 주세요.',phone:'',kakao:'',form:'',email:'',hours:'평일 10:00 ~ 17:00',company:'카페이노스(주) · 바로얌',fab:'회원 가입하고 인증하기'}
   };
-  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름) → 4(일반 회원 가입 후 사업자등록증 인증 · 평일 24시간 안에 변경) → 5(이용 조건 칸 뺌) → 6(패키지 누끼 첫 화면 · 캐릭터 · 손 연출 · 음식 누끼) → 7(숫자 칸 설명 뺌 · 누적 판매 4,000만+ 세기)
+  /* rev 1(12-10 기업형 흰 판) → 2(12-11 브랜드 페이지 결) → 3(12-11 사업자 회원 인증 → 사업자 카테고리 흐름) → 4(일반 회원 가입 후 사업자등록증 인증 · 평일 24시간 안에 변경) → 5(이용 조건 칸 뺌) → 6(패키지 누끼 첫 화면 · 캐릭터 · 손 연출 · 음식 누끼) → 8(제품 칸 뺌 · 업종 온라인 셀러 → 회사 간식) · 7(숫자 칸 설명 뺌 · 누적 판매 4,000만+ 세기)
      · 옮길 때 남기는 것: 제품 목록 · 연락처 · 고른 첫 화면 사진 · 나머지는 새 기본 문구 */
   function migrate(old){
     const n=clone(DEF);
@@ -41560,7 +41543,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       lf:[['img','손 연출 누끼 (배경 없는 PNG)','img'],['t','제목','area'],['d','설명','area']],blank:{img:'',t:'',d:''}},
     {k:'fits',t:'⑥ 이런 사업장에 맞아요',h:'반투명 칸 두 줄',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:10,name:'업종',
       lf:[['t','업종'],['d','한 줄 설명','area']],blank:{t:'',d:''}},
-    {k:'products',t:'⑦ 사업자 전용 제품',h:'밝은 주황 바탕 · 위에 크게 떠 있는 음식 누끼 · 정사각형 제품 카드 · 아래 사업자 상품 단추',f:[['deco','위에 떠 있는 음식 누끼 (비우면 숨김)','img'],['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:16,name:'제품',
+    {k:'products',t:'⑦ 제품 사진',h:'마지막 칸에 위아래로 엇갈려 흐르는 사진 · 정사각형',f:[],list:'items',max:16,name:'제품',
       lf:[['name','이름'],['desc','한 줄 설명'],['spec','규격·입수 (예: 1kg × 10입)'],['img','사진','img'],['link','누르면 갈 주소 (비우면 누르지 않음)']],blank:{name:'',desc:'',spec:'',img:'',link:''}},
     {k:'steps',t:'⑧ 이용 방법',h:'01 → 02 … 세로로 이어짐',f:[['eyebrow','머리글'],['title','제목','area'],['lead','설명','area']],list:'items',max:6,name:'단계',
       lf:[['t','단계 이름'],['d','설명','area']],blank:{t:'',d:''}},
@@ -41574,7 +41557,6 @@ window.baroyamAsk=function(title,body,okText,opts){
     'hero.imgs':{r:'3/4',w:900,h:1200,t:'배경 없는 PNG 누끼',bw:150,cut:1},
     'fill.char':{r:'1/1',w:700,h:700,t:'배경 없는 PNG 누끼',bw:180,cut:1},
     'serve.items.img':{r:'4/3',w:1100,h:800,t:'배경 없는 PNG 누끼',bw:300,cut:1},
-    'products.deco':{r:'2/1',w:1200,h:640,t:'배경 없는 PNG 누끼',bw:320,cut:1},
     products:{r:'1/1',w:900,h:900,t:'정사각형 1:1',bw:220}
   };
   const specOf=path=>SPEC[String(path).replace(/\.\d+/g,'')]||SPEC[String(path).split('.')[0]]||{r:'1/1',w:1200,h:1200,t:'',bw:300};
