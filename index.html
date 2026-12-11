@@ -6996,6 +6996,11 @@ window.BAROYAM_FONT=(function(){
   .bp-save.bad{color:var(--neg)}
   .bp-pv{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);height:calc(100vh - 230px);min-height:420px}
   .bp-pv iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+  /* 미리보기 모바일 / PC(12-11) · PC 는 1280px 화면을 칸 폭에 맞춰 줄여 보여 줌 · 미리보기 칸도 넓힘 */
+  .bp-dev .ui-tab{height:var(--ui-h-sm);padding:0 12px;font-size:12.5px}
+  .bp.pc{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+  .bp.pc .bp-pv{position:relative}
+  .bp.pc .bp-pv iframe{position:absolute;left:0;top:0;width:1280px;transform-origin:0 0}
   .bp-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .bp-pub{font-size:12px;color:var(--mute)}
   @media (max-width:1100px){ .bp{grid-template-columns:1fr} .bp-side{position:static} .bp-pv{height:620px} }
@@ -10978,7 +10983,7 @@ window.BAROYAM_FONT=(function(){
             <div class="bp">
               <div class="bp-form" id="bpForm"></div>
               <aside class="bp-side">
-                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="bpSave"></span><span class="pf-grow"></span><a class="ui-btn sm ghost" href="https://baroyam.com/brand-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
+                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="bpSave"></span><span class="pf-grow"></span><div class="ui-tabs bp-dev" aria-label="미리보기 크기"><button class="ui-tab" data-value="m">모바일</button><button class="ui-tab" data-value="pc">PC</button></div><a class="ui-btn sm ghost" href="https://baroyam.com/brand-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
                 <div class="bp-pv"><iframe id="bpFrame" title="브랜드 페이지 미리보기"></iframe></div>
                 <div class="bp-act">
                   <span class="bp-pub" id="bpPub"></span><span class="pf-grow"></span>
@@ -10996,7 +11001,7 @@ window.BAROYAM_FONT=(function(){
             <div class="bp b2">
               <div class="bp-form" id="b2Form"></div>
               <aside class="bp-side">
-                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="b2Save"></span><span class="pf-grow"></span><a class="ui-btn sm ghost" href="https://baroyam.com/B2B-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
+                <div class="bp-pv-hd"><strong>미리보기</strong><span class="bp-save" id="b2Save"></span><span class="pf-grow"></span><div class="ui-tabs bp-dev" aria-label="미리보기 크기"><button class="ui-tab" data-value="m">모바일</button><button class="ui-tab" data-value="pc">PC</button></div><a class="ui-btn sm ghost" href="https://baroyam.com/B2B-info.html" target="_blank" rel="noopener">지금 페이지 열기</a></div>
                 <div class="bp-pv"><iframe id="b2Frame" title="B2B 페이지 미리보기"></iframe></div>
                 <div class="bp-act">
                   <span class="bp-pub" id="b2Pub"></span><span class="pf-grow"></span>
@@ -41793,6 +41798,35 @@ window.baroyamAsk=function(title,body,okText,opts){
     setInterval(tryLoad,3000);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind); else bind();
+})();
+</script>
+<script>
+/* 브랜드 페이지·B2B 페이지 미리보기 모바일 / PC(12-11 사용자 요청) · 고른 것은 이 브라우저에 기억(baroyam_bp_dev) */
+(function(){
+  const KEY='baroyam_bp_dev', W=1280;
+  function fit(bp){
+    const pv=bp.querySelector('.bp-pv'), fr=pv&&pv.querySelector('iframe'); if(!fr) return;
+    if(!bp.classList.contains('pc')){ fr.style.transform=''; fr.style.height=''; return; }
+    const k=pv.clientWidth/W; if(!k) return;
+    fr.style.transform='scale('+k+')'; fr.style.height=(pv.clientHeight/k)+'px';
+  }
+  function init(){
+    let mode='m'; try{ mode=localStorage.getItem(KEY)==='pc'?'pc':'m'; }catch(e){}
+    const all=[...document.querySelectorAll('.bp-dev')];
+    all.forEach(box=>{
+      const bp=box.closest('.bp'); if(!bp) return;
+      box.querySelectorAll('.ui-tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.value===mode?'true':'false'));
+      bp.classList.toggle('pc',mode==='pc');
+      const set=v=>{ mode=v; try{ localStorage.setItem(KEY,v); }catch(e){}
+        all.forEach(b=>{ const o=b.closest('.bp'); if(!o) return; o.classList.toggle('pc',v==='pc');
+          b.querySelectorAll('.ui-tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.value===v?'true':'false')); fit(o); }); };
+      if(window.UI&&window.UI.tabs) window.UI.tabs(box,set);
+      else box.addEventListener('click',e=>{ const t=e.target.closest('.ui-tab'); if(t) set(t.dataset.value); });
+      const pv=bp.querySelector('.bp-pv'); if(pv&&window.ResizeObserver) new ResizeObserver(()=>fit(bp)).observe(pv);
+      fit(bp);
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
 </body>
