@@ -13881,16 +13881,38 @@ window.BAROYAM_FONT=(function(){
           <div class="profit-empty">아직 준비 중인 화면입니다.</div>
         </section>
       </div><!-- /view-quote -->
-      <!-- 콘텐츠제작 · 대시보드 자리만 있다(12-13 · 내용은 아직 비어 있다) -->
+      <!-- 콘텐츠제작 · 배너 위 단추 줄(배너제작 / 상세페이지제작 / 썸네일제작 · 12-13) · 내용은 아직 비어 있다 · 고른 단추는 baroyam_create_tab -->
       <div id="view-create" style="display:none">
+        <div class="hero-view-tabs" id="createTabs" role="tablist" aria-label="콘텐츠제작 화면">
+          <button type="button" class="hero-view-tab active" role="tab" data-create="banner" data-sub="자사몰·판매처·광고에 쓸 배너를 만들고 관리합니다.">배너제작</button>
+          <button type="button" class="hero-view-tab" role="tab" data-create="detail" data-sub="상품 상세페이지를 만들고 관리합니다.">상세페이지제작</button>
+          <button type="button" class="hero-view-tab" role="tab" data-create="thumb" data-sub="상품·영상 썸네일을 만들고 관리합니다.">썸네일제작</button>
+        </div>
         <section class="section" style="padding-top:0">
           <div class="plan-hero">
             <div class="ptag">마케팅 · 제작</div>
-            <div class="ptitle">콘텐츠제작</div>
-            <div class="psub">광고·SNS 에 쓸 콘텐츠를 만들고 관리합니다.</div>
+            <div class="ptitle" id="createTitle">배너제작</div>
+            <div class="psub" id="createSub">자사몰·판매처·광고에 쓸 배너를 만들고 관리합니다.</div>
           </div>
-          <div class="profit-empty" style="margin-top:22px">아직 준비 중인 화면입니다.</div>
+          <div data-create-pane="banner"><div class="profit-empty" style="margin-top:22px">배너제작 · 아직 준비 중인 화면입니다.</div></div>
+          <div data-create-pane="detail" hidden><div class="profit-empty" style="margin-top:22px">상세페이지제작 · 아직 준비 중인 화면입니다.</div></div>
+          <div data-create-pane="thumb" hidden><div class="profit-empty" style="margin-top:22px">썸네일제작 · 아직 준비 중인 화면입니다.</div></div>
         </section>
+        <script>
+        (function(){
+          const box=document.getElementById('createTabs'), LS='baroyam_create_tab';
+          function pick(b,keep){
+            box.querySelectorAll('.hero-view-tab').forEach(x=>x.classList.toggle('active',x===b));
+            document.querySelectorAll('#view-create [data-create-pane]').forEach(x=>{ x.hidden=x.dataset.createPane!==b.dataset.create; });
+            document.getElementById('createTitle').textContent=b.textContent;
+            document.getElementById('createSub').textContent=b.dataset.sub||'';
+            if(keep) try{ localStorage.setItem(LS,b.dataset.create); }catch(e){}
+          }
+          box.querySelectorAll('.hero-view-tab').forEach(b=>b.addEventListener('click',()=>pick(b,true)));
+          let t=''; try{ t=localStorage.getItem(LS)||''; }catch(e){}
+          const b=t&&box.querySelector('[data-create="'+t+'"]'); if(b) pick(b,false);
+        })();
+        </script>
       </div><!-- /view-create -->
       <!-- 브랜드전략실 · 브랜드(제품)마다 시장조사→제조→패키지→판매준비→출시→판매후관리 체크리스트로 진행도를 본다 ·
            목록은 app_settings 의 brand_strategy_v1 한 칸에 있고, 이 화면을 열 때 읽는다 -->
@@ -16466,7 +16488,7 @@ window.CsGuide=(function(){
     ['ops',1,'어드민 판매·재고','당일판매 · 재고현황','화면은 inventory_v1 · daily_sales_v1 을 읽기만 합니다. VPS 가 하루 몇 번 채우고, 모자라면 어드민 수집(크롬 확장)으로 채웁니다. 표시 이름·숨김·위험재고는 따로 저장.'],
     ['profit',1,'마진관리','마진표 · 원가표','원가표(profit_cost_v1)와 마진표(profit_calc_v1)를 바꾼 칸만 얹어 저장합니다. 고치기는 팀장·수정 권한 회원만.'],
     ['quote',1,'견적서','자리만 있음','아직 내용이 없습니다.'],
-    ['create',1,'콘텐츠제작','자리만 있음','아직 내용이 없습니다.'],
+    ['create',1,'콘텐츠제작','배너 · 상세페이지 · 썸네일','배너 위 단추로 배너제작 / 상세페이지제작 / 썸네일제작을 고릅니다. 아직 내용이 없습니다.'],
     ['shop',1,'쇼핑몰통합관리','판매처 상품·옵션 재고','판매처마다 상품·옵션의 설정된 재고와 판매상태를 보고 고칩니다. 카페24 는 VPS(cafe24_products.js)가 brand-files 의 shop/cafe24/ 에 목록을 쓰고, 반영은 shop/req → shop/res 로 주고받습니다.'],
     ['insta',1,'인스타콘텐츠','성과 · 일정 · 업로드','일정은 경로가 인스타인 프로젝트(projects 표 · 프로젝트 보드와 같은 일정 · 담당자·상태도 프로젝트 그대로 · 11-30 합침). 성과는 VPS 가 인스타그램 API 로 받아 채운 insta_insights_v1 을 읽기만 합니다(비어 있으면 예시 화면). 업로드는 파일을 brand-files 의 insta/up 에 올리고 insta_upload_v1 에 예약을 적으면, VPS(insta_publish.js · 2분마다)가 그 시각에 인스타그램에 올립니다. 쓰레드 업로드는 threads/up 과 threads_upload_v1 로 따로 적고 VPS(threads_publish.js · 2분마다)가 쓰레드에 올립니다.'],
     ['brand',1,'브랜드전략실','브랜드 · 출시 체크리스트','브랜드(brand_strategy_v1)·대표 이미지(brand_images_v1)·체크리스트 틀(brand_template_v1). 항목 파일은 brand-files, 드라이브 연동은 드라이브 색인을 빌려 씁니다.'],
