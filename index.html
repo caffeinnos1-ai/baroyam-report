@@ -7179,6 +7179,11 @@ window.BAROYAM_FONT=(function(){
   .rg-more summary{cursor:pointer;color:var(--mute);margin-bottom:10px}
   .rg-sec>.rg-hint:last-child{margin:12px 0 0}
   .rg-now{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--body)}
+  .rg-now.rg-wait{display:flex;align-items:center;gap:10px;background:var(--btn-soft);color:var(--btn-soft-ink)}
+  .rg-now.rg-wait b{font-weight:600}
+  .rg-spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--btn) 25%,transparent);border-top-color:var(--btn);animation:ivSpin .8s linear infinite}
+  .rg-skel{height:158px;border-radius:12px;background:linear-gradient(90deg,var(--line) 25%,color-mix(in srgb,var(--line) 40%,var(--paper)) 50%,var(--line) 75%);background-size:200% 100%;animation:gdShim 1.4s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){ .rg-spin,.rg-skel{animation:none} }
   .rg-cur{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
   .rg-cur a{position:relative;flex:none}
   .rg-cur a .rg-no{position:absolute;left:5px;top:5px;background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}   /* 상세 이미지 순서 번호(11-20 사용자 요청) */
@@ -39386,7 +39391,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     const nNew=live.filter(e=>e.t==='new'&&!e.rep).length, nRep=live.filter(e=>e.rep).length, nCut=L.filter(e=>e.cut).length;
     const moved=has&&!nNew&&!nRep&&!nCut&&live.map(e=>e.u).join('\n')!==c.adds.join('\n');
     let k=0;
-    return (has?'':c.busy?'<p class="rg-now">지금 카페24 추가 이미지를 받는 중… · 새 이미지는 먼저 넣어 두면 받은 뒤 그 뒤에 붙어요</p>'
+    const wait=!has&&!!c.busy;   /* 12-14 받는 동안 빈 칸처럼 보여 "이미지가 없나?" 당황하지 않게 · 도는 표시 + 흐린 자리 카드 */
+    return (has?'':wait?'<p class="rg-now rg-wait"><i class="rg-spin" aria-hidden="true"></i><span><b>지금 카페24 추가 이미지를 불러오는 중이에요</b> · 보통 10~30초 걸려요 · 새 이미지는 먼저 넣어 두면 받은 뒤 그 뒤에 붙어요</span></p>'
         :'<p class="rg-now">'+(c.err?'<span style="color:var(--neg)">지금 추가 이미지를 못 받았어요 · '+esc(c.err)+'</span>':'지금 카페24 추가 이미지를 받아야 보낼 수 있어요')+' <button type="button" class="ui-btn sm ghost" data-act="cur">다시 받기</button></p>')
       +'<div class="rg-dl rg-al" data-list="alist">'+L.map((e,i)=>{ const no=e.cut?0:++k;
         return '<div class="rg-dc'+(e.t==='new'?' new':'')+(e.cut?' cut':'')+'" data-di="'+i+'" title="'+(e.cut?'뺀 이미지 · ↺로 되돌려요':no+'번째 · 누르면 이 자리 이미지를 바꿔요 · 끌어서 순서')+'">'
@@ -39395,6 +39401,7 @@ window.baroyamAsk=function(title,body,okText,opts){
           +(e.t==='new'?'<em class="tag">'+(e.rep?'바꿈':'새')+'</em>':'')
           +(e.cut||e.rep?'<button type="button" class="x undo" data-aundo="'+i+'" title="되돌리기" aria-label="되돌리기">↺</button>':'<button type="button" class="x" data-arm="'+i+'" title="빼기" aria-label="'+no+'번째 빼기">✕</button>')
           +(e.cut?'':'<span class="rg-rep">바꾸기</span>')+'</div>'; }).join('')
+        +(wait?'<div class="rg-skel" aria-hidden="true"></div>'.repeat(3):'')
         +(live.length<AMAX?'<button type="button" class="rg-drop rg-dc-add" data-up="alist">'+UP_ICON+'<span>추가 이미지<br>넣기</span></button>':'')+'</div>'
       +(has?'<p class="rg-dsum rg-asum">지금 <b>'+c.adds.length+'장</b> → 보내면 <b>'+live.length+'장</b>'
         +(nNew||nRep||nCut?' ('+[nNew?'<b class="nw">새 '+nNew+'</b>':'',nRep?'<b class="nw">바꿈 '+nRep+'</b>':'',nCut?'뺌 '+nCut:''].filter(Boolean).join(' · ')+')':moved?' (순서만 바뀜)':' · 바뀐 것 없음')+'</p>':'')
