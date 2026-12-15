@@ -6854,7 +6854,8 @@ window.BAROYAM_FONT=(function(){
   .sh-table input[type=checkbox]{width:16px;height:16px;accent-color:var(--btn);cursor:pointer}
   .sh-prod{cursor:pointer}
   .sh-prod.ro{cursor:default}
-  .sh-table .ed{width:1%;padding-left:4px;padding-right:14px}
+  .sh-table .ed{width:1%;padding-left:4px;padding-right:14px;white-space:nowrap}
+  .sh-table .ed .sh-golink{margin-right:6px;vertical-align:middle;text-decoration:none}
   /* 12-10 상품 관리와 같은 분류 · 브랜드 묶음 줄 → 분류 묶음 줄 */
   .sh-tiers{margin:0 0 12px;gap:6px}
   .sh-tiers[hidden]{display:none}
@@ -38852,12 +38853,19 @@ window.baroyamAsk=function(title,body,okText,opts){
       return pr;
     })};
   }
+  /* 12-15 통합관리 줄마다 그 판매처 상품 페이지 바로가기 · 카페24 = 자사몰 상품 · 네이버 = 채널상품번호(main 주소가 우리 스토어로 넘겨 줌) */
+  const LINK_ICO='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  function shopLink(p){
+    const u=S.chan==='cafe24'&&p.no!=null?'https://baroyam.com/product/detail.html?product_no='+encodeURIComponent(p.no)
+      :S.chan==='naver'&&p.ch?'https://smartstore.naver.com/main/products/'+encodeURIComponent(p.ch):'';
+    return u?'<a class="ui-btn sm ghost icon sh-golink" href="'+u+'" target="_blank" rel="noopener" title="'+(S.chan==='cafe24'?'자사몰':'스마트스토어')+' 상품 페이지 열기" aria-label="상품 페이지 열기">'+LINK_ICO+'</a>':'';
+  }
   /* 12-10 네이버 실제 상품 · VPS naver_products.js 가 매시간 shop/naver/products.json = {prods:[{no,ch,name,price,disc,img,st}]} ·
      옵션·재고는 아직 받지 않아 상품 한 줄(상품 전체)만 보이고 고치지 못한다(ro) · 상품명·이미지·가격·상세는 편집 단추로 편집실에서 */
   const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
   function fromNaver(snap){
     return {at:Date.parse(snap.at)||Date.now(),prods:(snap.prods||[]).map(p=>{
-      const pr={id:'naver-'+p.no,no:p.no,brand:brandOf(p.name),name:plain(p.name),img:p.img,sell:p.st==='SALE'||p.st==='OUTOFSTOCK',ro:true,nst:p.st||''};
+      const pr={id:'naver-'+p.no,no:p.no,ch:p.ch,brand:brandOf(p.name),name:plain(p.name),img:p.img,sell:p.st==='SALE'||p.st==='OUTOFSTOCK',ro:true,nst:p.st||''};
       const qty=p.qty==null?null:p.qty;
       pr.opt=[{id:'naver-'+p.no+'-0',p:p.no,v:'0',par:pr,name:'상품 전체',price:p.disc||p.price||0,qty:qty||0,inv:qty!=null,ro:true,st:p.st==='SALE'?'on':p.st==='OUTOFSTOCK'?'out':'stop'}];
       return pr; })};
@@ -38972,7 +38980,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       h+='<tr class="sh-prod'+(open&&!p.ro?' open':'')+(pe?' is-dirty':'')+(p.ro?' ro':'')+'" data-p="'+p.id+'"><td class="ck">'+(p.ro?'':'<input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기">')+'</td>'
         +'<td class="nm"><div class="sh-pn"><span class="sh-tog"'+(p.ro?' style="visibility:hidden"':'')+'>▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+(p.ro?' · 옵션·재고는 아직 연동 전':' · 옵션 '+p.opt.length+'개')+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
         +'<td>'+(!prices.length?'-':pmin===pmax?won(pmin):won(pmin)+' ~')+'</td><td class="sh-sum-qty">'+(p.ro&&!vs.some(v=>v.inv)?'<span class="sh-noinv">-</span>':vs.some(v=>v.inv)?tot.toLocaleString('ko-KR')+'개':'<span class="sh-noinv">관리 안 함</span>')+'</td>'
-        +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+(p.ro?'':oSum)+'</td><td class="ed">'+(p.no!=null&&(S.chan==='cafe24'||S.chan==='naver')?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
+        +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+(p.ro?'':oSum)+'</td><td class="ed">'+shopLink(p)+(p.no!=null&&(S.chan==='cafe24'||S.chan==='naver')?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
       if(!open||p.ro) return;
       opts.forEach(o=>{
         const v=cur(o), e=S.edit[o.id];
@@ -39207,6 +39215,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         if(ck.dataset.selp){ const r=visible().find(x=>x.p.id===ck.dataset.selp); if(r) r.opts.forEach(o=>{ if(ck.checked) S.sel.add(o.id); else S.sel.delete(o.id); }); S.open.add(ck.dataset.selp); }
         paintBody(); paintDock(); return;
       }
+      if(e.target.closest('.sh-golink')) return;   /* 바로가기는 새 탭만 열고 줄을 펼치지 않음 */
       const ed=e.target.closest('[data-edit]');
       if(ed){ e.stopPropagation(); if(window.baroyamShopEdit) window.baroyamShopEdit.open(S.chan,ed.dataset.edit); return; }
       const pb=e.target.closest('[data-pst]');
