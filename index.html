@@ -3010,6 +3010,9 @@ window.BAROYAM_FONT=(function(){
   .ma-gv.g-bad{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
   /* 12-16 · 정밀성과 표 설정 창(톱니) */
   .ma-cfg{display:flex;flex-direction:column;gap:12px;padding:16px;overflow-y:auto}
+  .ma-cfg.is-inline{padding:0;overflow:visible;max-width:720px}
+  .ma-cfg.is-inline .ma-cfg-tabs{align-self:flex-start}
+  .ma-cfg.is-inline .ma-cfg-tabs .ui-tab{flex:none;padding:0 18px}
   .ma-cfg-head{display:flex;align-items:center;gap:10px}
   .ma-cfg-head b{font-size:15px;font-weight:600;color:var(--ink)}
   .ma-cfg-who{flex:1;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -10620,6 +10623,10 @@ window.BAROYAM_FONT=(function(){
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.1 5.6.8-4.05 3.95.96 5.6L12 16.4l-5.01 2.65.96-5.6L3.9 9.5l5.6-.8Z"/></svg>
               <span>브랜드전략실설정</span>
             </button>
+            <button class="mini-sb-item" type="button" data-settings-view="metaads" id="maSettingsTab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.2c0-3.6 1.9-6.7 4.3-6.7 2.9 0 4.7 4.2 6.2 6.6 1.4 2.3 2.6 3.9 4.1 3.9 1.6 0 2.4-1.6 2.4-3.6 0-3.4-1.8-6.9-4.3-6.9-2.2 0-3.9 2.6-5.6 5.3-1.6 2.6-3.1 5.1-4.8 5.1-1.4 0-2.3-1.4-2.3-3.7Z"/></svg>
+              <span>메타광고설정</span>
+            </button>
             <button class="mini-sb-item" type="button" data-settings-view="link" id="lkSettingsTab" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
               <span>연동설정</span>
@@ -10758,6 +10765,14 @@ window.BAROYAM_FONT=(function(){
             </section>
             <!-- 브랜드전략실 체크리스트 틀(단계·항목의 이름·순서·추가·삭제) · 모든 브랜드가 같이 쓴다 ·
                  모양은 메뉴얼가이드설정(mg-*)과 같다 -->
+            <!-- 메타광고설정(12-16 사용자 요청 · 메타광고관리 › 정밀성과 표의 칸 순서·보이기 · 목표 색) · 그리는 코드는 메타광고 스크립트(lcInit·lcPaint) · 저장 app_settings meta_list_cfg_v1 -->
+            <section class="settings-view" data-settings-panel="metaads" hidden>
+              <div class="ma-cfg is-inline" id="maCfgPane">
+                <div class="ma-cfg-head"><b>정밀성과 표</b><span class="ma-cfg-who"></span></div>
+                <div class="ui-tabs ma-cfg-tabs"><button class="ui-tab" data-value="cols">칸 순서 · 보이기</button><button class="ui-tab" data-value="goal">목표 색</button></div>
+                <div class="ma-cfg-body"></div>
+              </div>
+            </section>
             <section class="settings-view" data-settings-panel="brand" hidden>
               <div class="mg-manager">
                 <form class="member-add-form" id="bsStageAddForm">
@@ -12900,7 +12915,6 @@ window.BAROYAM_FONT=(function(){
               <div class="ma-levelbar">
                 <div class="ui-tabs ma-levels" id="maLevel"><button class="ui-tab" data-value="campaign">캠페인</button><button class="ui-tab" data-value="adset">세트</button><button class="ui-tab" data-value="asset">소재</button></div>
                 <div class="ma-listbar-end"><div class="ui-chips" id="maShow"></div>
-                  <button type="button" class="ui-btn sm soft icon" id="maCfgBtn" title="표 설정 · 칸 순서·보이기 · 목표 색" aria-label="표 설정" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
                   <button type="button" class="ui-btn sm soft icon ma-linkbtn" id="maLinkBtn" title="연동 리스트 · 소재를 마진표 상품(대표 ROAS)·드라이브 영상과 잇기" aria-label="연동 리스트"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
                 <button type="button" class="ui-btn primary sm" id="maUpBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>광고 업로드</button></div>
               </div>
@@ -24023,13 +24037,13 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       });
       if(!r){ if(db.saveNotice) db.saveNotice(LCFG_KEY,'failing'); return; }
       LCFG=Object.assign({order:null,hide:{},goal:{}},r);
-      const pop=document.getElementById('maCfgPop'); if(pop&&!pop.hidden){ const w=pop.querySelector('.ma-cfg-who'); if(w) w.textContent=lcWho(); }
+      const pop=document.getElementById('maCfgPane'); if(pop){ const w=pop.querySelector('.ma-cfg-who'); if(w) w.textContent=lcWho(); }
     },600);
   }
   const lcWho=()=>LCFG.at?'마지막 저장 '+String(LCFG.at).slice(5,16).replace('T',' ').replace('-','.')+(LCFG.by?' · '+LCFG.by:''):'아직 기본값';
   let lcTab='cols';
   function lcPaint(){
-    const pop=$('maCfgPop'); if(!pop) return;
+    const pop=$('maCfgPane'); if(!pop) return;
     const can=lcCan(), dis=can?'':' disabled', ord=lcOrder(), H=LCFG.hide||{};
     const strip='<div class="ma-cfg-strip" aria-label="표 머리 미리보기"><span class="fx">제품</span><span class="fx">이름</span>'+ord.map(k=>'<span class="'+(H[k]?'off':'')+'">'+LC_INFO[k][0]+'</span>').join('')+'<span class="fx">ROAS</span></div>';
     const cols='<div class="ma-cfg-list">'+ord.map((k,i)=>'<div class="ma-cfg-row'+(H[k]?' is-off':'')+'" data-k="'+k+'"'+(can?' draggable="true"':'')+'>'
@@ -24051,16 +24065,14 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const o=lcOrder(), i=o.indexOf(k), j=i+d; if(i<0||j<0||j>=o.length) return;
     [o[i],o[j]]=[o[j],o[i]]; LCFG.order=o; lcSave('order'); lcPaint(); if(acc()) paintList(acc());
   }
-  function lcOpen(btn){
-    let pop=$('maCfgPop');
-    if(!pop){
-      pop=document.createElement('div'); pop.id='maCfgPop'; pop.className='ui-pop ma-cfg'; pop.hidden=true; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','정밀성과 표 설정');
-      pop.innerHTML='<div class="ma-cfg-head"><b>표 설정</b><span class="ma-cfg-who"></span><button type="button" class="ui-btn sm ghost icon" data-lc-close aria-label="닫기">✕</button></div>'
-        +'<div class="ui-tabs ma-cfg-tabs"><button class="ui-tab" data-value="cols">칸 순서 · 보이기</button><button class="ui-tab" data-value="goal">목표 색</button></div><div class="ma-cfg-body"></div>';
-      document.body.appendChild(pop);
+  /* 12-16 사용자 요청으로 톱니 창 대신 관리자 설정 › 메타광고설정 탭에서 고친다 */
+  let lcInited=false;
+  function lcInit(){
+    const pop=$('maCfgPane'); if(!pop) return;
+    if(!lcInited){
+      lcInited=true;
       const T=window.UI.tabs(pop.querySelector('.ma-cfg-tabs'),v=>{ lcTab=v; lcPaint(); }); T.set(lcTab);
       pop.addEventListener('click',e=>{
-        if(e.target.closest('[data-lc-close]')){ lcClose(); return; }
         const mv=e.target.closest('[data-mv]'); if(mv){ lcMove(mv.closest('[data-k]').dataset.k,+mv.dataset.mv); return; }
         const hd=e.target.closest('[data-hide]'); if(hd&&lcCan()){ const k=hd.dataset.hide; LCFG.hide=Object.assign({},LCFG.hide); if(LCFG.hide[k]) delete LCFG.hide[k]; else LCFG.hide[k]=true; lcSave('hide:'+k); lcPaint(); if(acc()) paintList(acc()); return; }
         if(e.target.closest('[data-lc-reset]')){ LCFG.order=LC_MOVE.slice(); lcSave('order'); lcPaint(); if(acc()) paintList(acc()); }
@@ -24080,19 +24092,11 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
         const o=lcOrder().filter(k=>k!==drag), b=row.getBoundingClientRect(); let at=o.indexOf(row.dataset.k); if(row.dataset.k===drag) return;
         if(e.clientY>=b.top+b.height/2) at++; o.splice(at,0,drag); LCFG.order=o; drag=null; lcSave('order'); lcPaint(); if(acc()) paintList(acc()); });
       pop.addEventListener('dragend',()=>{ drag=null; pop.querySelectorAll('.ma-cfg-row').forEach(x=>x.classList.remove('is-drag','is-over-t','is-over-b')); });
-      document.addEventListener('mousedown',e=>{ const p=$('maCfgPop'); if(p&&!p.hidden&&!p.contains(e.target)&&!e.target.closest('#maCfgBtn')) lcClose(); });
-      document.addEventListener('keydown',e=>{ const p=$('maCfgPop'); if(e.key==='Escape'&&p&&!p.hidden) lcClose(); });
-      window.addEventListener('resize',()=>{ const p=$('maCfgPop'); if(p&&!p.hidden) lcPlace(); });
     }
-    pop.hidden=false; btn.setAttribute('aria-expanded','true'); lcPaint(); lcPlace();
-    if(!lcLoaded) lcLoad().then(()=>{ lcPaint(); if(acc()) paintList(acc()); });
+    lcPaint();
+    lcLoad().then(()=>{ lcPaint(); if(acc()) paintList(acc()); });
   }
-  function lcPlace(){
-    const pop=$('maCfgPop'), b=$('maCfgBtn').getBoundingClientRect(), w=Math.min(460,window.innerWidth-16);
-    pop.style.width=w+'px'; pop.style.left=Math.max(8,Math.min(b.right-w,window.innerWidth-w-8))+'px';
-    const top=b.bottom+8; pop.style.top=top+'px'; pop.style.maxHeight=Math.max(240,window.innerHeight-top-12)+'px';
-  }
-  function lcClose(){ const p=$('maCfgPop'); if(p) p.hidden=true; const b=$('maCfgBtn'); if(b) b.setAttribute('aria-expanded','false'); }
+  { const t=document.getElementById('maSettingsTab'); if(t) t.addEventListener('click',lcInit); }
   function paintLevelKpis(a){
     const I=(a.insights&&a.insights[range])||{};
     /* 고른 광고 세트(없으면 고른 캠페인)만 더한다 · 지난 기간 비교는 계정 전체 하루 값으로만 할 수 있어 고른 것이 있으면 하지 않는다 */
@@ -25755,7 +25759,6 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     window.UI.menu($('maBrand'),[{value:'',label:'전체 브랜드',sub:'캠페인 '+(a.campaigns||[]).length}].concat(list.map(b=>({value:b,label:b,sub:(sum[b]?'지출 '+short(sum[b],a.currency)+' · ':'')+'캠페인 '+n[b]}))),brand,v=>{ brand=v; limit=48; paintList(acc()); });
   });
   $('maLinkBtn').addEventListener('click',e=>{ e.stopPropagation(); openLinks(); });
-  $('maCfgBtn').addEventListener('click',e=>{ e.stopPropagation(); const p=$('maCfgPop'); if(p&&!p.hidden) lcClose(); else lcOpen(e.currentTarget); });
   $('maSortPick').addEventListener('click',e=>{
     e.stopPropagation();
     if(!window.UI||!window.UI.menu) return;
