@@ -3003,7 +3003,9 @@ window.BAROYAM_FONT=(function(){
   .ma-list #maBrand,.ma-list #maSortPick{width:168px;justify-content:space-between}
   .ma-list #maBrand .t,.ma-list #maSortPick .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ma-list .ma-table{table-layout:fixed;min-width:1100px}
-  .ma-list .ma-table th.ma-namecol{width:27%}
+  .ma-list .ma-table th.ma-namecol{width:25%}
+  /* 12-16 · 숫자 칸 사이를 고르게(CVR 칸을 더하며 · 오른쪽 맞춤 숫자가 붙어 보이지 않게 양옆 여백을 같게) */
+  .ma-list .ma-table th:not(.ma-namecol):not(.ma-brandcol):not(.ma-ckcol),.ma-list .ma-table td:not(.ma-namecol):not(.ma-brandcol):not(.ma-ckcol){padding-left:12px;padding-right:12px}
   .ma-list .ma-table th.ma-ckcol{width:40px}
   .ma-table th.ma-ckcol:first-child,.ma-table td.ma-ckcol:first-child{width:40px;min-width:40px;max-width:40px;padding:0 0 0 12px;text-align:left}
   .ma-table th.ma-namecol,.ma-table td.ma-namecol{text-align:left;padding-left:6px}
@@ -23670,7 +23672,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   const derive=x=>{
     x=x||{};
     const o={spend:x.spend||0,rev:x.rev||0,buy:x.buy||0,clicks:x.clicks||0,imp:x.imp||0,cart:x.cart||0};
-    o.roas=o.spend?o.rev/o.spend*100:null; o.cpa=o.buy?o.spend/o.buy:null; o.ctr=o.imp?o.clicks/o.imp*100:null; o.cpm=o.imp?o.spend/o.imp*1000:null; o.cpc=o.clicks?o.spend/o.clicks:null;
+    o.roas=o.spend?o.rev/o.spend*100:null; o.cpa=o.buy?o.spend/o.buy:null; o.ctr=o.imp?o.clicks/o.imp*100:null; o.cpm=o.imp?o.spend/o.imp*1000:null; o.cpc=o.clicks?o.spend/o.clicks:null; o.cvr=o.clicks?o.buy/o.clicks*100:null;
     return o;
   };
   function addUp(list){
@@ -23918,6 +23920,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     {k:'ctr',l:'CTR',f:v=>v==null?'-':v.toFixed(2)+'%'},
     {k:'cpc',l:'CPC',f:(v,c)=>v==null?'-':money(v,c)},
     {k:'cpa',l:'CPA',f:(v,c)=>v==null?'-':money(v,c)},
+    {k:'cvr',l:'CVR',f:v=>v==null?'-':v.toFixed(2)+'%'},  /* 12-16 · 전환율 = 구매 ÷ 링크 클릭 */
     {k:'roas',l:'ROAS',f:pct},
   ];
   function paintLevelKpis(a){
@@ -25121,7 +25124,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const used=Object.keys(B).concat(Object.keys(G),(a.adsets||[]).filter(x=>bOf[x.c]===br).map(x=>x.name)).join(' ');
     return {camp:C.name,live:live.length,nMsg,nAsset,fmts:[...fmts],lv,groups,missing,unused:MW_ANGLES.filter(x=>!used.includes(x))};
   }   /* 이름 → 묶을 브랜드 · 더 생기면 한 줄씩 */
-  const SORTS=[{value:'spend',label:'광고비 많은 순'},{value:'roas',label:'ROAS 높은 순'},{value:'buy',label:'구매 많은 순'},{value:'cpa',label:'CPA 높은 순'},{value:'ctr',label:'CTR 높은 순'},{value:'cpc',label:'CPC 높은 순'},{value:'rev',label:'매출 많은 순'}];
+  const SORTS=[{value:'spend',label:'광고비 많은 순'},{value:'roas',label:'ROAS 높은 순'},{value:'buy',label:'구매 많은 순'},{value:'cpa',label:'CPA 높은 순'},{value:'ctr',label:'CTR 높은 순'},{value:'cpc',label:'CPC 높은 순'},{value:'cvr',label:'CVR 높은 순'},{value:'rev',label:'매출 많은 순'}];
 
   /* ---------- 광고 업로드 창(10-29 사용자 요청 · 대시보드 화면 대신 업로드 단추를 누르면 뜨는 단계별 창 · 10-30 메타 등록 연동) ----------
      ① 집행 방식(신규 집행·세트 추가·세트 복사·소재 추가 · 캠페인을 고르면 브랜드가 정해짐 · 신규는 브랜드를 고름 · 타겟·소구점) →
