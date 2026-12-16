@@ -139,6 +139,7 @@ window.BAROYAM_DB=(function(){
   }
   async function saveSetting(key,value){
     if(!key) return false;
+    forgetSetting(key);
     if(!(await ensureSession())) return false;
     try{
       const c=await client();
@@ -195,14 +196,33 @@ window.BAROYAM_DB=(function(){
   /* 설정 한 칸만 읽는다 · 드라이브 색인처럼 큰 덩어리를 그 화면을 열 때만 불러올 때 쓴다 */
   /* strict 이면 "칸이 없다"(null)와 "읽지 못했다"(오류를 던진다)를 가른다 ·
      읽은 값 위에 고쳐서 다시 저장하는 곳은, 못 읽은 것을 빈 목록으로 알고 덮어쓰면 안 된다 */
+  /* 데이터 전송량 줄이기(12-16) · 화면 곳곳이 1분마다 같은 칸을 다시 읽어, 바뀌지 않은 큰 덩어리
+     (메타광고 1MB, 손익계산 200KB 등)를 창마다 계속 받다가 Supabase 무료 한도(egress)를 넘겨 서비스가 막혔다 ·
+     한 번 받은 칸은 값과 updated_at 을 기억해 두고, 다음에는 updated_at 만 물어 같으면 기억한 값을 준다 ·
+     모든 쓰기(화면·VPS 스크립트·드라이브 색인)가 updated_at 을 새로 적으므로 바뀐 것은 놓치지 않는다 ·
+     부르는 쪽이 받은 값을 고쳐 써도 기억한 값이 바뀌지 않게 늘 사본을 준다 */
+  const settingCache=new Map();
+  const cloneVal=function(v){ if(v==null||typeof v!=='object') return v; try{ return structuredClone(v); }catch(e){ return JSON.parse(JSON.stringify(v)); } };
+  const forgetSetting=function(key){ settingCache.delete(key); };
   async function loadSetting(key,strict){
     if(!key) return null;
     if(!(await ensureSession())){ if(strict) throw new Error('로그인되지 않았습니다'); return null; }
     try{
       const c=await client();
-      const r=await c.from('app_settings').select('value').eq('key',key).limit(1);
+      const hit=settingCache.get(key);
+      if(hit){
+        const h=await c.from('app_settings').select('updated_at').eq('key',key).limit(1);
+        if(h.error){ console.error(h.error); if(strict) throw h.error; return null; }
+        const row=h.data&&h.data[0];
+        if(!row){ forgetSetting(key); return null; }
+        if(row.updated_at&&row.updated_at===hit.at) return cloneVal(hit.value);
+      }
+      const r=await c.from('app_settings').select('value,updated_at').eq('key',key).limit(1);
       if(r.error){ console.error(r.error); if(strict) throw r.error; return null; }
-      return (r.data&&r.data[0])?r.data[0].value:null;
+      const row=r.data&&r.data[0];
+      if(!row){ forgetSetting(key); return null; }
+      if(row.updated_at) settingCache.set(key,{at:row.updated_at,value:row.value});
+      return cloneVal(row.value);
     }catch(err){ console.error(err); if(strict) throw err; return null; }
   }
   /* ---------- 덮어쓰지 않는 저장 (app_settings 한 칸) ----------
@@ -212,6 +232,7 @@ window.BAROYAM_DB=(function(){
      (updated_at 이 달라져 0행이 바뀌면) 다시 읽어 얹는다 · 실패하면 null */
   async function saveMerged(key,fn){
     if(!key) return null;
+    forgetSetting(key);
     if(!(await ensureSession())) return null;
     try{
       const c=await client();
@@ -242,6 +263,7 @@ window.BAROYAM_DB=(function(){
      version 이 비었으면 "서버에 아직 없는 칸"으로 보고 새로 만든다 · 로그인/연결 실패는 null */
   async function saveIfVersion(key,value,version){
     if(!key) return null;
+    forgetSetting(key);
     if(!(await ensureSession())) return null;
     try{
       const c=await client();
