@@ -24022,6 +24022,9 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     ctr:['CTR','링크 클릭 ÷ 노출'],cpc:['CPC','광고비 ÷ 링크 클릭'],cpm:['CPM','노출 1,000번에 쓴 돈'],cpa:['CPA','광고비 ÷ 구매'],cvr:['CVR','구매 ÷ 링크 클릭']};
   const GOAL_K={ctr:{hi:true,u:'%'},cpc:{hi:false,u:'원'},cpm:{hi:false,u:'원'},cpa:{hi:false,u:'원'},cvr:{hi:true,u:'%'}};
   let LCFG={order:null,hide:{},goal:{}}, lcLoaded=false;
+  /* 이 브라우저 사본으로 첫 화면부터 색·순서를 그린다(서버본은 화면을 열 때 읽어 바뀌었으면 다시 그림 · 12-16 색이 늦게 칠해지던 것) */
+  try{ const c=JSON.parse(localStorage.getItem('baroyam_ma_lcfg')||'null'); if(c&&typeof c==='object') LCFG=Object.assign({order:null,hide:{},goal:{}},c); }catch(e){}
+  const lcKeep=()=>{ try{ localStorage.setItem('baroyam_ma_lcfg',JSON.stringify({order:LCFG.order,hide:LCFG.hide,goal:LCFG.goal,at:LCFG.at,by:LCFG.by})); }catch(e){} };
   function lcOrder(){
     const o=(LCFG.order||[]).filter((k,i,a)=>LC_MOVE.includes(k)&&a.indexOf(k)===i);
     LC_MOVE.forEach((k,i)=>{ if(o.includes(k)) return;   /* 설정에 없는 새 칸은 기본 순서의 바로 앞 칸 뒤에 */
@@ -24041,7 +24044,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   }
   async function lcLoad(){
     const db=window.BAROYAM_DB; if(!db||!db.loadSetting) return;
-    try{ let v=await db.loadSetting(LCFG_KEY,true); if(typeof v==='string') v=JSON.parse(v); if(v&&typeof v==='object') LCFG=Object.assign({order:null,hide:{},goal:{}},v); lcLoaded=true; }catch(e){ console.error(e); }
+    try{ let v=await db.loadSetting(LCFG_KEY,true); if(typeof v==='string') v=JSON.parse(v); if(v&&typeof v==='object'){ LCFG=Object.assign({order:null,hide:{},goal:{}},v); lcKeep(); } lcLoaded=true; }catch(e){ console.error(e); }
   }
   let lcTimer=null, lcDirty={};
   function lcSave(part){   /* part = 'order' | 'hide:<칸>' | 'goal:<칸>' · 0.6초 모아 바꾼 것만 얹는다 */
@@ -24060,7 +24063,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
         out.at=new Date().toISOString(); out.by=me; return out;
       });
       if(!r){ if(db.saveNotice) db.saveNotice(LCFG_KEY,'failing'); return; }
-      LCFG=Object.assign({order:null,hide:{},goal:{}},r);
+      LCFG=Object.assign({order:null,hide:{},goal:{}},r); lcKeep();
       const pop=document.getElementById('maCfgPane'); if(pop){ const w=pop.querySelector('.ma-cfg-who'); if(w) w.textContent=lcWho(); }
     },600);
   }
@@ -24724,7 +24727,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     linkBox.hidden=false;
     loadDrive();   /* 드라이브 영상 목록은 창을 열 때 미리 읽어 둔다(영상 고르기를 누를 때 기다리지 않게) */
     linkBox.querySelector('.ma-link-list').innerHTML='<div class="ma-empty">불러오는 중…</div>';
-    await Promise.all([loadProfit(),loadLinks(),lcLoad()]);
+    await Promise.all([loadProfit(),loadLinks()]);
     paintLinks();
   }
 
@@ -26298,7 +26301,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   $('maPull').addEventListener('click',pull);
 
   paintTab();
-  window.baroyamMetaAds={open(){ load(); if(!linksLoaded) Promise.all([loadLinks(),loadProfit()]).then(()=>{ if(acc()&&tab!=='daily') paintList(acc()); }); }};
+  window.baroyamMetaAds={open(){ load(); if(!lcLoaded) lcLoad().then(()=>{ if(acc()&&tab!=='daily') paintList(acc()); }); if(!linksLoaded) Promise.all([loadLinks(),loadProfit()]).then(()=>{ if(acc()&&tab!=='daily') paintList(acc()); }); }};
 })();
 
 /* ===== 인스타콘텐츠 › 성과 =====
