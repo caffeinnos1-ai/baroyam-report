@@ -3003,7 +3003,7 @@ window.BAROYAM_FONT=(function(){
   .ma-list #maBrand,.ma-list #maSortPick{width:168px;justify-content:space-between}
   .ma-list #maBrand .t,.ma-list #maSortPick .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ma-list .ma-table{table-layout:fixed;min-width:1100px}
-  .ma-list .ma-table th.ma-namecol{width:30%}
+  .ma-list .ma-table th.ma-namecol{width:27%}
   .ma-list .ma-table th.ma-ckcol{width:40px}
   .ma-table th.ma-ckcol:first-child,.ma-table td.ma-ckcol:first-child{width:40px;min-width:40px;max-width:40px;padding:0 0 0 12px;text-align:left}
   .ma-table th.ma-namecol,.ma-table td.ma-namecol{text-align:left;padding-left:6px}
@@ -23661,7 +23661,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   const derive=x=>{
     x=x||{};
     const o={spend:x.spend||0,rev:x.rev||0,buy:x.buy||0,clicks:x.clicks||0,imp:x.imp||0,cart:x.cart||0};
-    o.roas=o.spend?o.rev/o.spend*100:null; o.cpa=o.buy?o.spend/o.buy:null; o.ctr=o.imp?o.clicks/o.imp*100:null; o.cpm=o.imp?o.spend/o.imp*1000:null;
+    o.roas=o.spend?o.rev/o.spend*100:null; o.cpa=o.buy?o.spend/o.buy:null; o.ctr=o.imp?o.clicks/o.imp*100:null; o.cpm=o.imp?o.spend/o.imp*1000:null; o.cpc=o.clicks?o.spend/o.clicks:null;
     return o;
   };
   function addUp(list){
@@ -23901,12 +23901,13 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   const stCls=st=>st==='ACTIVE'?' is-on':/DISAPPROVED|WITH_ISSUES/.test(st||'')?' is-bad':'';
   const stTxt=st=>({ACTIVE:'게재 중',PAUSED:'꺼짐',CAMPAIGN_PAUSED:'캠페인 꺼짐',ADSET_PAUSED:'세트 꺼짐',ARCHIVED:'보관됨',DELETED:'삭제됨',DISAPPROVED:'승인 거부',WITH_ISSUES:'문제 있음',IN_PROCESS:'처리 중',PENDING_REVIEW:'검토 중'}[st]||st||'');
   const kindTxt=k=>k==='video'?'영상':k==='image'?'이미지':'소재';
-  /* 정밀성과 목록 칸 · 광고비·구매·매출·CTR·CPA·ROAS 여섯 칸만(사용자 요청 10-20 · 링크 클릭·CPM·노출은 소재 팝업에서 봄) */
+  /* 정밀성과 목록 칸 · 광고비·구매·매출·CTR·CPC·CPA·ROAS(사용자 요청 10-20 · CPC 는 12-16 더함 · CPC = 광고비 ÷ 링크 클릭 · CPM·노출은 소재 팝업에서 봄) */
   const COLS=[
     {k:'spend',l:'광고비',f:(v,c)=>money(v,c)},
     {k:'buy',l:'구매',f:v=>int(v)},
     {k:'rev',l:'매출',f:(v,c)=>money(v,c)},
     {k:'ctr',l:'CTR',f:v=>v==null?'-':v.toFixed(2)+'%'},
+    {k:'cpc',l:'CPC',f:(v,c)=>v==null?'-':money(v,c)},
     {k:'cpa',l:'CPA',f:(v,c)=>v==null?'-':money(v,c)},
     {k:'roas',l:'ROAS',f:pct},
   ];
@@ -25111,7 +25112,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const used=Object.keys(B).concat(Object.keys(G),(a.adsets||[]).filter(x=>bOf[x.c]===br).map(x=>x.name)).join(' ');
     return {camp:C.name,live:live.length,nMsg,nAsset,fmts:[...fmts],lv,groups,missing,unused:MW_ANGLES.filter(x=>!used.includes(x))};
   }   /* 이름 → 묶을 브랜드 · 더 생기면 한 줄씩 */
-  const SORTS=[{value:'spend',label:'광고비 많은 순'},{value:'roas',label:'ROAS 높은 순'},{value:'buy',label:'구매 많은 순'},{value:'cpa',label:'CPA 높은 순'},{value:'ctr',label:'CTR 높은 순'},{value:'rev',label:'매출 많은 순'}];
+  const SORTS=[{value:'spend',label:'광고비 많은 순'},{value:'roas',label:'ROAS 높은 순'},{value:'buy',label:'구매 많은 순'},{value:'cpa',label:'CPA 높은 순'},{value:'ctr',label:'CTR 높은 순'},{value:'cpc',label:'CPC 높은 순'},{value:'rev',label:'매출 많은 순'}];
 
   /* ---------- 광고 업로드 창(10-29 사용자 요청 · 대시보드 화면 대신 업로드 단추를 누르면 뜨는 단계별 창 · 10-30 메타 등록 연동) ----------
      ① 집행 방식(신규 집행·세트 추가·세트 복사·소재 추가 · 캠페인을 고르면 브랜드가 정해짐 · 신규는 브랜드를 고름 · 타겟·소구점) →
