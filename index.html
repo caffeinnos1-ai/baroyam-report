@@ -5386,6 +5386,7 @@ window.BAROYAM_FONT=(function(){
   .cs-when{margin-left:auto;font-size:12.5px;color:var(--mute)}
   .cs-when.warn{color:var(--warn)}
   /* 자사몰 판매현황 지금 새로 받기 · 배너 오른쪽(계정 카드 자리 · 12-16 사용자 요청) */
+  .plan-hero #csLive .at{min-width:5ch;text-align:center}
   .plan-hero #csLive{position:absolute;right:48px;top:50%;transform:translateY(-50%);margin:0}
   .plan-hero #csLive:active{transform:translateY(calc(-50% + 1px))}
   @media (max-width:1280px){ .plan-hero #csLive{right:32px} }
@@ -33489,9 +33490,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   }
   async function liveFetch(){
     const b=$('csLive'); if(!b||liveBusy) return;
-    liveBusy=true; b.classList.remove('done'); b.classList.add('busy'); b.disabled=true;
-    const lb=b.querySelector('.lb'), say=t=>{ if(lb) lb.textContent=t; };
-    say('받는 중…');
+    liveBusy=true; b.classList.remove('done'); b.classList.add('busy'); b.setAttribute('aria-busy','true');
+    /* 글자는 바꾸지 않는다 · 바꾸면 단추 폭이 달라짐(12-16 사용자 지적) · 받는 중은 도는 아이콘·빛으로만 보임 */
     let msg='', ok=false;
     try{
       const DB=window.BAROYAM_DB;
@@ -33508,9 +33508,9 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
       ok=!!(r&&r.state==='done'); msg=(r&&r.message)||'시간이 오래 걸려 멈췄어요';
       if(ok){ st.months={}; await paint(); }
     }catch(e){ msg=e.message; }
-    liveBusy=false; b.disabled=false; b.classList.remove('busy');
-    if(ok){ b.classList.add('done'); say('업데이트됨'); setTimeout(()=>{ if(!liveBusy) say('지금 업데이트'); },4000); }
-    else { say('지금 업데이트'); alert('자사몰 판매현황 · '+msg); }
+    liveBusy=false; b.removeAttribute('aria-busy'); b.classList.remove('busy');
+    if(ok) b.classList.add('done');
+    else { alert('자사몰 판매현황 · '+msg); }
     liveAt();
   }
   (function(){ const b=$('csLive'); if(b) b.addEventListener('click',liveFetch); })();
