@@ -39690,7 +39690,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const nvOf=x=>{ const n=linkNo(x,'naver'); return n&&NVP?NVP.find(p=>String(p.no)===String(n))||null:null; };
   const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
   /* "무엇을 수정하시겠습니까?" · 판매처에서 칸 하나로 바뀌어 잘 안 깨지는 것만(옵션·재고·판매상태는 상품·옵션 재고 탭) · 열쇠는 서버 fields 이름 */
-  const WHATX=x=>stOnly(x)?WHAT.filter(w=>w[0]==='detail'):nvOnly(x)?WHAT.map(w=>w[0]==='name'?['name','상품명','스마트스토어 상품명']:w[0]==='main'?['main','대표 이미지','목록에 보이는 이미지']:w):WHAT;   /* 스마트스토어만 고칠 때는 카테고리·추가 이미지가 없다 */
+  const WHATX=x=>stOnly(x)?WHAT.filter(w=>w[0]==='price'||w[0]==='detail').map(w=>w[0]==='price'?['price','판매가','고객이 내는 값']:w):nvOnly(x)?WHAT.map(w=>w[0]==='name'?['name','상품명','스마트스토어 상품명']:w[0]==='main'?['main','대표 이미지','목록에 보이는 이미지']:w):WHAT;   /* 스마트스토어만 고칠 때는 카테고리·추가 이미지가 없다 */
   const WHAT=[['name','상품명·카테고리','카페24 카테고리도 여기서'],['main','대표·추가 이미지','목록 이미지 + 아래 세부(추가) 이미지'],['price','판매가','정가도 함께 바꿀 수 있어요'],['detail','상세페이지','이미지 순서 바꾸기·빼기·넣기']];   /* 순서 = 화면에 열리는 순서(11-20 사용자 요청 · 12-01 상세페이지를 4번으로) */   /* 한 줄 설명은 11-20 사용자 요청으로 뺌(서버는 summary 를 받을 수 있게 둠) */
   const hasDetail=x=>(isLinked(x)?(x.dlist||[]).length:(x.detail||[]).length)>0||!!String(x.top||'').trim();
   /* 연결된 상품의 상세 목록 · [{t:'old',u:카페24 주소}|{t:'new',p:Storage 경로}] · 처음엔 지금 카페24 상세 이미지 순서 그대로 */
@@ -40117,7 +40117,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(reg||nvo||sto){   /* 판매처에 연결된 상품 · "무엇을 수정하시겠습니까?"에서 고른 칸만 보이고 그것만 보낸다 · 12-10 스마트스토어만 이어진 상품도 */
       if(!CUR[K0]||(reg&&!CUR[K0].busy&&!CUR[K0].err&&!('adds' in CUR[K0]))) loadCur();   /* 카테고리·추가 이미지 없이 받아 둔 옛 값도 다시 받음 */
       const w=x.what||{}, c=CUR[K0]||{}, WL=WHATX(x);
-      const now=(t)=>reg?'<p class="rg-now">지금 카페24 · '+(c.busy?'받는 중…':c.err?'<span style="color:var(--neg)">'+esc(c.err)+'</span>':t)+'</p>':'';
+      const now=(t)=>reg||sto?'<p class="rg-now">지금 '+(reg?'카페24':'11번가')+' · '+(c.busy?'받는 중…':c.err?'<span style="color:var(--neg)">'+esc(c.err)+'</span>':t)+'</p>':'';
       const n=k=>WL.findIndex(z=>z[0]===k)+1;   /* 체크란 번호 = 아래 칸 번호 */
       const nvp=nvOf(x), nvNow=k=>!linkNo(x,'naver')?'':'<p class="rg-now">지금 스마트스토어 · '+(!nvp?'받는 중…':k==='name'?esc(nvp.name):won(nvp.disc)+(nvp.price>nvp.disc?' <span style="color:var(--mute)">(판매가 '+won(nvp.price)+' − 즉시할인 '+won(nvp.price-nvp.disc)+')</span>':''))+'</p>';
       if(linkNo(x,'naver')&&!nvp) loadNv();
@@ -40125,7 +40125,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       let h='<div class="rg-head card"><h3>'+esc(x.name||'이름 없는 상품')+'</h3><span class="rg-badge"><img src="'+(reg?'logos/cafe24.png':sto?'logos/11st.png':'logos/naver.png')+'" alt="">'+(reg?'카페24 #'+esc(reg):sto?'11번가 #'+esc(linkNo(x,'11st')):'네이버 #'+esc(linkNo(x,'naver')))+'</span><span class="rg-save" id="rgSave"></span></div>'
         +'<section class="rg-sec"><h4>무엇을 수정하시겠습니까?<span>체크한 것만 아래에 열리고, 그것만 판매처에 보냅니다</span></h4><div class="rg-what">'
         +WL.map(([k,l,d],i)=>'<label class="rg-link'+(w[k]?' on':'')+'"><input type="checkbox" data-what="'+k+'"'+(w[k]?' checked':'')+'><i class="rg-no">'+(i+1)+'</i><span><b>'+l+'</b><em>'+d+'</em></span></label>').join('')+'</div>'
-        +'<p class="rg-hint">옵션·재고·판매상태는 <b>통합관리</b> 탭에서 고칩니다 · '+(reg?'카페24 상품번호 '+esc(reg):sto?'11번가 상품번호 '+esc(linkNo(x,'11st'))+' · 11번가에만 보냅니다 · 11번가는 지금 상세페이지만 고쳐요':'스마트스토어 원상품번호 '+esc(linkNo(x,'naver'))+' · 스마트스토어에만 보냅니다')+'</p></section>';
+        +'<p class="rg-hint">옵션·재고·판매상태는 <b>통합관리</b> 탭에서 고칩니다 · '+(reg?'카페24 상품번호 '+esc(reg):sto?'11번가 상품번호 '+esc(linkNo(x,'11st'))+' · 11번가에만 보냅니다 · 상품명·대표 이미지는 11번가가 칸 하나만 바꾸는 길을 주지 않아 셀러오피스에서 고쳐요':'스마트스토어 원상품번호 '+esc(linkNo(x,'naver'))+' · 스마트스토어에만 보냅니다')+'</p></section>';
       if((w.name||w.main)&&initCA(x)) touch(x.id);
       if(w.name) h+=sec('name',now(c.name!=null?esc(c.name):'—')+nvNow('name')+'<div class="rg-grid">'+field('새 상품명','name',x,{w:'w3',req:true,em:'<span id="rgNameN">'+String(x.name||'').length+'</span>/'+(nvo?100:250)})+'</div>'
         +(nvo?'':'<div class="rg-sub" style="margin-top:14px"><b>카테고리</b><span>카페24 분류 · 바꾸면 그대로 맞춰요(스마트스토어는 그대로)</span>'+(catsChg(x)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="ecatreset">처음 상태로</button>':'')+'</div>'
@@ -40140,8 +40140,8 @@ window.baroyamAsk=function(title,body,okText,opts){
         +'</div>'
         +(nvo?'':'<div class="rg-sub" style="margin-top:18px"><b>추가(세부) 이미지</b><span>상품 사진 옆에 넘겨 보는 이미지 · '+AMAX+'장까지 · 카페24만</span>'+(addsChg(x)||(x.alist||[]).some(e=>e.cut)?'<span class="pf-grow"></span><button type="button" class="ui-btn sm ghost" data-act="areset">처음 상태로</button>':'')+'</div>'
         +aHtml(x,c)),nvo?'스마트스토어 대표 이미지만 바뀌어요':'대표 이미지는 목록·작은 이미지도 카페24가 다시 만듦');
-      if(w.price) h+=sec('price',now(c.price!=null?'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):''):'—')+nvNow('price')+'<div class="rg-grid">'
-        +field('새 판매가','price',x,{won:true,req:true,ph:'0',hint:linkNo(x,'naver')?'고객이 내는 값 · 스마트스토어는 즉시할인을 그대로 두고 이 값에 맞춰요':''})+field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'})+'</div>');
+      if(w.price) h+=sec('price',now(c.price!=null?(sto?'고객이 내는 값 '+won(c.price)+(c.coupon&&c.coupon.on?' <span style="color:var(--mute)">(판매가 '+won(c.sale)+' − 즉시할인 '+(c.coupon.unit==='01'?won(c.coupon.amt):c.coupon.amt+'%')+')</span>':''):'판매가 '+won(c.price)+(c.retail?' · 정가 '+won(c.retail):'')):'—')+nvNow('price')+'<div class="rg-grid">'
+        +field('새 판매가','price',x,{won:true,req:true,ph:'0',hint:sto?'고객이 내는 값 · 11번가 즉시할인(정액)이 걸려 있으면 할인은 그대로 두고 이 값에 맞춰요':linkNo(x,'naver')?'고객이 내는 값 · 스마트스토어는 즉시할인을 그대로 두고 이 값에 맞춰요':''})+(sto?'':field('새 정가','retail',x,{won:true,ph:'비우면 그대로',hint:'할인 전 값 · 비우면 바꾸지 않아요'}))+'</div>');
       if(w.detail) h+=sec('detail',dlistBody(x),'지금 '+baseName(x)+' 상세에서 순서를 바꾸고, 빼고, 새 이미지를 원하는 자리에 넣습니다');
       m.innerHTML=h;
       paintSave(); fillThumbs(m); return;
@@ -40217,7 +40217,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     try{
       const name=await upload('shop/req',{v:1,kind:'getdetail',chan:bc,no,by:meName(),at:new Date().toISOString()});
       const r=await waitRes(name,null,120e3);
-      if(bc==='11st') CUR[K0]=r.state==='done'?{imgs:r.imgs||[],text:'',blk:r.blk&&typeof r.blk==='object'?r.blk:{}}:{err:r.message};
+      if(bc==='11st'){ CUR[K0]=r.state==='done'?{imgs:r.imgs||[],text:'',blk:r.blk&&typeof r.blk==='object'?r.blk:{},price:r.price,sale:r.sale,coupon:r.coupon||null}:{err:r.message};
+        const y=Object.values(ITEMS).find(z=>z&&!z.del&&stOnly(z)&&String(linkNo(z,'11st'))===String(no));
+        if(r.state==='done'&&y&&!y.filled){ y.filled=true; if(r.price) y.price=String(r.price); if(!y._mem) touch(y.id); paintSide(); }
+      }
       else if(nv){ CUR[K0]=r.state==='done'?{imgs:r.imgs||[],text:'',name:r.name,price:r.price,image:r.image||''}:{err:r.message};   /* 스마트스토어 price = 고객이 내는 값 */
         const y=Object.values(ITEMS).find(z=>z&&!z.del&&z.src==='naver'&&!linkNo(z,'cafe24')&&String(linkNo(z,'naver'))===String(no));
         if(r.state==='done'&&y&&!y.filled){ y.filled=true; if(r.name) y.name=r.name; if(r.price) y.price=String(r.price); if(r.image) y.img=r.image; if(dirty.has(y.id)) touch(y.id); paintList(); paintSide(); }
@@ -40378,7 +40381,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const res=[];
       for(const l of chs){
         const f2=Object.assign({},fields); if(l.id!=='cafe24'){ delete f2.cats; delete f2.adds; }   /* 카테고리·추가 이미지는 카페24만 */
-        if(l.id==='11st') Object.keys(f2).forEach(k=>{ if(k!=='detail') delete f2[k]; });   /* 11번가는 지금 상세만 */
+        if(l.id==='11st') Object.keys(f2).forEach(k=>{ if(k!=='detail'&&k!=='price') delete f2[k]; });   /* 11번가는 지금 판매가·상세만(정가 없음) */
         if(!Object.keys(f2).length){ res.push({l,r:{state:'done',message:l.name+' · 바꿀 칸이 없어 건너뜀'}}); continue; }
         const name=await upload('shop/req',{v:1,kind:'edit',chan:l.id,by:meName(),at:new Date().toISOString(),targets:[linkNo(x,l.id)],fields:f2});
         const r=await waitRes(name,m=>note(l.name+' · '+m,'run'),6*60e3);
