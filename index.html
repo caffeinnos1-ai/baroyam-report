@@ -40214,6 +40214,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     }
     const L=x.dlist, olds=L.filter(e=>e.t==='old').length, news=L.length-olds, cut=c&&c.imgs?c.imgs.filter(u=>!L.some(e=>e.u===u)).length:0;
     return '<div class="rg-dtools"><span class="rg-dsum">모두 <b>'+L.length+'장</b> · 기존 '+olds+(news?' · <b class="nw">새 '+news+'</b>':'')+(cut?' · 뺀 것 '+cut:'')+'</span><span class="pf-grow"></span>'
+        +(c&&c.imgs&&c.imgs.length?'<button type="button" class="ui-btn sm ghost" data-act="dcopy" title="지금 '+bn+'에 등록된 상세 이미지 '+c.imgs.length+'장을 &lt;img src&gt; 줄로 복사 · 디자인 편집 HTML 칸에 붙여넣기">이미지 소스 복사</button>':'')
         +'<button type="button" class="ui-btn sm ghost" data-act="dreset" title="지금 '+bn+' 상세 순서로 처음부터 다시">처음 상태로</button>'
         +'<button type="button" class="ui-btn sm ghost" data-act="cur" title="'+bn+'에서 지금 상세를 다시 받아 확인">'+bn+' 다시 받기</button></div>'
       +'<p class="rg-hint" style="margin:0 0 10px">번호를 바꾸거나 끌어서 순서를 바꾸고, ✕로 뺍니다 · 컴퓨터의 이미지 파일을 어떤 이미지 위에 끌어다 놓으면 그 앞 자리에 들어가요.</p>'
@@ -40619,6 +40620,13 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(b.dataset.delg!=null){ x.groups.splice(+b.dataset.delg,1); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.delv){ const [gi,vi]=b.dataset.delv.split('|').map(Number); x.groups[gi].values.splice(vi,1); touch(x.id); paintMain(); paintSide(); return; }
       if(b.dataset.voff!=null){ const k=b.dataset.voff; const v=(x.vars=x.vars||{})[k]=Object.assign({},x.vars[k]); v.off=!v.off; touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='dcopy'){   /* 12-17 지금 등록된 상세 이미지를 <img src> 줄로 복사(편집 중 순서가 아니라 판매처에 올라가 있는 그대로) */
+        const c=CUR[curK(x)], L=(c&&c.imgs)||[]; if(!L.length) return;
+        const txt=L.map(u=>'<img src="'+u+'">').join('\n'), done=()=>{ b.textContent='복사됨 ✓ '+L.length+'장'; setTimeout(()=>{ b.textContent='이미지 소스 복사'; },1600); };
+        if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(done,()=>note('복사하지 못했어요 · 다시 눌러 주세요','bad'));
+        else { const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); done(); }catch(e){} t.remove(); }
+        return;
+      }
       if(a==='dreset'){
         if((x.dlist||[]).some(e=>e.t==='new')&&!confirm('넣은 새 이미지와 바꾼 순서를 버리고 지금 카페24 상세 순서로 돌아갈까요?')) return;
         if(initD(x,true)){ touch(x.id); paintMain(); paintSide(); } else loadCur(); return;
