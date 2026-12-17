@@ -7459,6 +7459,7 @@ window.BAROYAM_FONT=(function(){
   .rg-al .rg-dc-add{height:128px!important}
   .rg-dc.cut .th{opacity:.35;filter:grayscale(1)}
   .rg-dc .tag.cutt{background:var(--mute)}
+  .rg-dc .tag.gif{background:var(--btn-soft);color:var(--btn-soft-ink)}
   .rg-dnum{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:600;font-style:normal;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .rg-asum{margin:12px 0 0}
   .rg-drop{all:unset;box-sizing:border-box;width:110px;height:110px;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mute);cursor:pointer;text-align:center;line-height:1.4;transition:border-color .12s,background .12s}
@@ -40182,7 +40183,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         const y=Object.values(ITEMS).find(z=>z&&!z.del&&z.src==='naver'&&!linkNo(z,'cafe24')&&String(linkNo(z,'naver'))===String(no));
         if(r.state==='done'&&y&&!y.filled){ y.filled=true; if(r.name) y.name=r.name; if(r.price) y.price=String(r.price); if(r.image) y.img=r.image; if(dirty.has(y.id)) touch(y.id); paintList(); paintSide(); }
       }else
-      CUR[K0]=r.state==='done'?{imgs:r.imgs||[],text:r.text||'',name:r.name,price:r.price,retail:r.retail,summary:r.summary||'',image:r.image||'',cats:Array.isArray(r.cats)?r.cats:[],adds:Array.isArray(r.adds)?r.adds:[]}:{err:r.message};
+      CUR[K0]=r.state==='done'?{imgs:r.imgs||[],text:r.text||'',name:r.name,price:r.price,retail:r.retail,summary:r.summary||'',image:r.image||'',cats:Array.isArray(r.cats)?r.cats:[],adds:Array.isArray(r.adds)?r.adds:[],blk:r.blk&&typeof r.blk==='object'?r.blk:{}}:{err:r.message};
       /* 불러온 상품은 처음 한 번 지금 값으로 칸을 채운다(고칠 때 처음부터 적지 않게) */
       const y=Object.values(ITEMS).find(z=>z&&!z.del&&z.src==='cafe24'&&String(linkNo(z,'cafe24'))===String(no));
       if(r.state==='done'&&y&&!y.filled){
@@ -40212,6 +40213,11 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(!initD(x)) return '<p class="rg-now">지금 '+bn+' 상세를 받으면 여기서 고칠 수 있어요 <button type="button" class="ui-btn sm ghost" data-act="cur">불러오기</button></p>';
       touch(x.id);
     }
+    if(c&&c.blk){   /* 12-17 예전에 따로 세던 에디봇 겹친 GIF 줄은 뺀다(바닥 이미지 한 장이 묶음째 들고 감) */
+      const bv=Object.values(c.blk), n0=x.dlist.length;
+      x.dlist=x.dlist.filter(e=>!(e.t==='old'&&!c.blk[e.u]&&bv.some(h=>h.includes(e.u))));
+      if(x.dlist.length!==n0) touch(x.id);
+    }
     const L=x.dlist, olds=L.filter(e=>e.t==='old').length, news=L.length-olds, cut=c&&c.imgs?c.imgs.filter(u=>!L.some(e=>e.u===u)).length:0;
     return '<div class="rg-dtools"><span class="rg-dsum">모두 <b>'+L.length+'장</b> · 기존 '+olds+(news?' · <b class="nw">새 '+news+'</b>':'')+(cut?' · 뺀 것 '+cut:'')+'</span><span class="pf-grow"></span>'
         +(c&&c.imgs&&c.imgs.length?'<button type="button" class="ui-btn sm ghost" data-act="dcopy" title="지금 '+bn+'에 등록된 상세 이미지 '+c.imgs.length+'장을 가운데 정렬 &lt;img src&gt; 줄로 복사 · 디자인 편집 HTML 칸에 붙여넣기">이미지 소스 복사</button>':'')
@@ -40221,7 +40227,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       +'<div class="rg-dl">'+L.map((e,i)=>'<div class="rg-dc'+(e.t==='new'?' new':'')+'" data-di="'+i+'">'
           +'<span class="th"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'></span>'
           +'<input class="rg-dno" type="number" min="1" max="'+L.length+'" value="'+(i+1)+'" data-dno="'+i+'" title="번호를 바꾸면 그 자리로 옮겨요" aria-label="'+(i+1)+'번째 · 순서 바꾸기">'
-          +(e.t==='new'?'<em class="tag">새</em>':'')
+          +(e.t==='new'?'<em class="tag">새</em>':(c&&c.blk&&c.blk[e.u]?'<em class="tag gif" title="에디봇이 첫 장면 위에 GIF 를 겹쳐 둔 이미지 · 한 장으로 셈 · 보내도 움직임은 그대로">GIF</em>':''))
           +'<button type="button" class="x" data-drm="'+i+'" aria-label="'+(i+1)+'번째 빼기" title="빼기">✕</button></div>').join('')
         +(L.length<DMAX?'<button type="button" class="rg-drop rg-dc-add" data-up="dlist">'+UP_ICON+'<span>맨 끝에<br>넣기</span></button>':'')+'</div>'
       +'<div class="rg-dtools"><span class="rg-lab2">새 이미지를</span><input class="ui-field sm rg-pos" id="rgPos" type="number" min="1" max="'+(L.length+1)+'" placeholder="'+(L.length+1)+'">'
@@ -40622,7 +40628,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(b.dataset.voff!=null){ const k=b.dataset.voff; const v=(x.vars=x.vars||{})[k]=Object.assign({},x.vars[k]); v.off=!v.off; touch(x.id); paintMain(); paintSide(); return; }
       if(a==='dcopy'){   /* 12-17 지금 등록된 상세 이미지를 <img src> 줄로 복사(편집 중 순서가 아니라 판매처에 올라가 있는 그대로) */
         const c=CUR[curK(x)], L=(c&&c.imgs)||[]; if(!L.length) return;
-        const txt='<div style="text-align:center;">\n'+L.map(u=>'<img src="'+u+'" style="display:block;margin:0 auto;max-width:100%;">').join('\n')+'\n</div>', done=()=>{ b.textContent='복사됨 ✓ '+L.length+'장'; setTimeout(()=>{ b.textContent='이미지 소스 복사'; },1600); };
+        const B=c.blk||{}, txt='<div style="text-align:center;">\n'+L.map(u=>B[u]?'<div style="width:860px;max-width:100%;margin:0 auto;text-align:left;">'+B[u]+'</div>':'<img src="'+u+'" style="display:block;margin:0 auto;max-width:100%;">').join('\n')+'\n</div>', done=()=>{ b.textContent='복사됨 ✓ '+L.length+'장'; setTimeout(()=>{ b.textContent='이미지 소스 복사'; },1600); };
         if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(done,()=>note('복사하지 못했어요 · 다시 눌러 주세요','bad'));
         else { const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); done(); }catch(e){} t.remove(); }
         return;
