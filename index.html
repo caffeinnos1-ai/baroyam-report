@@ -4959,7 +4959,11 @@ window.BAROYAM_FONT=(function(){
     color:var(--btn-soft-ink);background:var(--btn-soft)}
   .pf-rate.is-up{color:var(--mute);background:var(--chip-flat,var(--line))}
   .pf-rate-none{color:var(--mute)}
-  #pfItemTable .c-brand{width:150px}#pfItemTable .c-num{width:130px}#pfItemTable .c-box{width:100px}
+  #pfItemTable .c-brand{width:150px}#pfItemTable .c-num{width:130px}#pfItemTable .c-box{width:100px}#pfItemTable .c-size{width:190px}
+  .pf-size{display:flex;align-items:center;gap:2px}
+  .pf-size input.ui-field{flex:1 1 0;min-width:0;text-align:center;padding-left:2px;padding-right:2px}
+  .pf-size>i{font-style:normal;color:var(--mute);font-size:12.5px;flex:none}
+  #pfItemAdd .pf-af .pf-size input.ui-field{width:auto;flex:1 1 0;padding:0 4px;text-align:center}
   #pfShipTable .c-num,#pfChanTable .c-num{width:120px}
   .pf-add{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px;border-top:1px dashed var(--line)}
   .pf-add .ui-field{flex:1 1 120px;min-width:0}
@@ -13396,6 +13400,7 @@ window.BAROYAM_FONT=(function(){
                   <datalist id="pfBrandList"></datalist>
                   <label class="pf-af wide"><span>상품명</span><input class="ui-field sm" name="name" maxlength="60" placeholder="예: 홀떡피자 1팩" required></label>
                   <label class="pf-af"><span>박스입수량</span><span class="pf-won"><input class="ui-field sm pf-num" name="box" inputmode="numeric" placeholder="0"><i>개</i></span></label>
+                  <div class="pf-af"><span>박스 가로 / 세로 / 높이 (cm)</span><span class="pf-size"><input class="ui-field sm pf-num" name="bw" inputmode="decimal" placeholder="가로" aria-label="박스 가로(cm)"><i>/</i><input class="ui-field sm pf-num" name="bd" inputmode="decimal" placeholder="세로" aria-label="박스 세로(cm)"><i>/</i><input class="ui-field sm pf-num" name="bh" inputmode="decimal" placeholder="높이" aria-label="박스 높이(cm)"></span></div>
                   <label class="pf-af"><span>개당 원가</span><span class="pf-won"><input class="ui-field sm pf-num" name="cost" inputmode="numeric" placeholder="0" required><i>원</i></span></label>
                   <label class="pf-af"><span>개당 소비자가</span><span class="pf-won"><input class="ui-field sm pf-num" name="price" inputmode="numeric" placeholder="0"><i>원</i></span></label>
                   <label class="pf-af"><span>1팩 대표가격</span><span class="pf-won"><input class="ui-field sm pf-num" name="rep" inputmode="numeric" placeholder="0"><i>원</i></span></label>
@@ -28228,16 +28233,17 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const q=itemQ.trim().toLowerCase();
     const list=all.filter(i=>(!brandF||brandOf(i)===brandF)&&(!q||(i.name+' '+i.brand).toLowerCase().indexOf(q)>=0))
       .sort((a,b)=>(brandOf(a).localeCompare(brandOf(b),'ko'))||((a.ord||0)-(b.ord||0)));
-    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-box r">박스입수량</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th class="c-num r">1팩 대표가격</th><th class="c-rate">할인률</th><th></th></tr></thead><tbody>'
+    $('pfItemTable').innerHTML='<thead><tr><th class="c-brand">브랜드</th><th>상품명</th><th class="c-box r">박스입수량</th><th class="c-size">박스 가로 / 세로 / 높이 (cm)</th><th class="c-num r">개당 원가</th><th class="c-num r">개당 소비자가</th><th class="c-num r">1팩 대표가격</th><th class="c-rate">할인률</th><th></th></tr></thead><tbody>'
       +(list.map(i=>'<tr data-id="'+esc(i.id)+'"><td class="c-brand"><input class="ui-field sm" data-k="brand" list="pfBrandList" maxlength="30" value="'+esc(i.brand||'')+'"></td>'
         +'<td><input class="ui-field sm" data-k="name" maxlength="60" value="'+esc(i.name||'')+'"></td>'
         +'<td class="c-box"><input class="ui-field sm pf-num" data-k="box" data-n inputmode="numeric" value="'+esc(comma(i.box))+'"></td>'
+        +'<td class="c-size"><span class="pf-size">'+['bw','bd','bh'].map((k,n)=>'<input class="ui-field sm pf-num" data-k="'+k+'" data-n inputmode="decimal" placeholder="'+['가로','세로','높이'][n]+'" aria-label="박스 '+['가로','세로','높이'][n]+'(cm)" value="'+esc(comma(i[k]))+'">').join('<i>/</i>')+'</span></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="cost" data-n inputmode="numeric" value="'+esc(comma(i.cost))+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="price" data-n inputmode="numeric" value="'+esc(comma(i.price))+'"></td>'
         +'<td class="c-num"><input class="ui-field sm pf-num" data-k="rep" data-n inputmode="numeric" value="'+esc(comma(i.rep))+'"></td>'
         +'<td class="c-rate" data-rate>'+repRate(i)+'</td>'
         +'<td class="act"><button type="button" class="ui-btn sm ghost icon" data-del aria-label="삭제">✕</button></td></tr>').join('')
-        ||'<tr class="pf-none"><td colspan="8">'+(all.length?'찾는 상품이 없습니다':'위 + 상품 추가로 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
+        ||'<tr class="pf-none"><td colspan="9">'+(all.length?'찾는 상품이 없습니다':'위 + 상품 추가로 상품을 넣어 주세요 (예: 홀떡 · 홀떡피자 1팩 · 1,300 · 4,300)')+'</td></tr>')+'</tbody>';
     /* move · 판매처는 ▲▼ 로 순서를 바꾼다(마진 계산기 아래 판매처 탭 순서가 된다) */
     const small=(id,arr,k,lbl,unit,move)=>{
       $(id).innerHTML='<thead><tr><th>'+lbl+'</th>'+(k?'<th class="c-num r">'+unit+'</th>':'')+'<th></th></tr></thead><tbody>'
@@ -28311,7 +28317,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       const first=f.querySelector('input[name="name"]'); if(first) first.focus();
     });
   }
-  wireAdd('pfItemAdd','items',f=>{ const cost=num(f.elements.cost.value); if(cost==null) return null; return {brand:f.elements.brand.value.trim(),name:f.elements.name.value.trim(),cost,price:num(f.elements.price.value),rep:num(f.elements.rep.value),box:num(f.elements.box.value)}; });
+  wireAdd('pfItemAdd','items',f=>{ const cost=num(f.elements.cost.value); if(cost==null) return null; return {brand:f.elements.brand.value.trim(),name:f.elements.name.value.trim(),cost,price:num(f.elements.price.value),rep:num(f.elements.rep.value),box:num(f.elements.box.value),bw:num(f.elements.bw.value),bd:num(f.elements.bd.value),bh:num(f.elements.bh.value)}; });
   /* 상품 추가 칸 펼치기·접기(12-04) · 펼치면 브랜드 칸으로, Esc 로 닫힘 · 추가한 뒤에도 열어 두어 이어서 넣는다 */
   function itemAddOpen(on){
     const f=$('pfItemAdd'), b=$('pfItemAddOpen'); f.hidden=!on; b.setAttribute('aria-expanded',on?'true':'false');
