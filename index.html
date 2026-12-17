@@ -7155,6 +7155,21 @@ window.BAROYAM_FONT=(function(){
   .sh-cs-need b{color:var(--ink);font-weight:600}
 
   /* 쇼핑몰관리 확인 창 · 브라우저 confirm 대신 */
+  .sh-done .sh-ask-card{max-width:420px}
+  .sh-done-hd{text-align:center;padding:26px 24px 8px}
+  .sh-done-hd .ic{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;margin-bottom:12px}
+  .sh-done-hd .ic.ok{background:var(--pos-soft);color:var(--pos)}
+  .sh-done-hd .ic.bad{background:var(--warn-soft);color:var(--warn)}
+  .sh-done-hd h3{margin:0;font-size:18px;font-weight:600;color:var(--ink)}
+  .sh-done-hd p{margin:6px 0 0;font-size:13px;color:var(--body);line-height:1.5}
+  .sh-done-rows{display:grid;gap:6px;padding:8px 24px 4px}
+  .sh-done-rows>div{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);min-width:0}
+  .sh-done-rows img{width:18px;height:18px;border-radius:4px;flex:none}
+  .sh-done-rows b{font-weight:500;color:var(--ink);flex:none}
+  .sh-done-rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-done-rows .bad span{color:var(--warn)}
+  .sh-done .sh-ask-ft{justify-content:center;flex-wrap:wrap}
+  .sh-done .sh-ask-ft a.ui-btn{text-decoration:none}
   .sh-ask{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(20,18,16,.38);animation:shAskIn .15s ease}
   .sh-ask[hidden]{display:none}
   @keyframes shAskIn{from{opacity:0}to{opacity:1}}
@@ -39351,8 +39366,27 @@ window.baroyamAsk=function(title,body,okText,opts){
     });
   }
   const TIP=t=>'<div class="sh-ask-tip"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>'+t+'</span></div>';
+  /* 12-17 보내기 끝 알림 · 가운데 작은 창에 결과만 알리고 바로 닫는다(기다리지 않음 · 다른 작업을 막지 않게) ·
+     doneDlg({bad,title,sub,rows:[{logo,name,msg,bad}],links:[{label,url}]}) · 링크 단추는 새 탭으로 열고 창을 닫는다 · Enter·Esc·바깥 누르기 = 확인 */
+  function doneDlg(o){
+    let el=$('shDone');
+    if(!el){ el=document.createElement('div'); el.id='shDone'; el.className='sh-ask sh-done'; el.hidden=true; document.body.appendChild(el); }
+    const ic=o.bad?'<span class="ic bad"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></span>'
+      :'<span class="ic ok"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+    el.innerHTML='<div class="sh-ask-card" role="alertdialog" aria-modal="true" aria-labelledby="shDoneT">'
+      +'<div class="sh-done-hd">'+ic+'<h3 id="shDoneT">'+esc(o.title)+'</h3>'+(o.sub?'<p>'+esc(o.sub)+'</p>':'')+'</div>'
+      +((o.rows||[]).length?'<div class="sh-done-rows">'+o.rows.map(r=>'<div class="'+(r.bad?'bad':'')+'">'+(r.logo?'<img src="'+r.logo+'" alt="">':'')+'<b>'+esc(r.name)+'</b><span>'+esc(r.msg)+'</span></div>').join('')+'</div>':'')
+      +'<div class="sh-ask-ft">'+(o.links||[]).map((l,i)=>'<a class="ui-btn soft" href="'+esc(l.url)+'" target="_blank" rel="noopener" data-a="l'+i+'">'+esc(l.label)+'</a>').join('')
+      +'<button type="button" class="ui-btn primary" data-a="ok">'+(o.bad?'확인':'알겠습니다')+'</button></div></div>';
+    el.hidden=false;
+    const close=()=>{ el.hidden=true; el.onclick=null; document.removeEventListener('keydown',key,true); };
+    const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); close(); } else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.tagName==='A')){ e.preventDefault(); close(); } };
+    el.onclick=e=>{ const b=e.target.closest('[data-a]'); if(b){ if(b.dataset.a==='ok') close(); else setTimeout(close,0); } else if(e.target===el) close(); };
+    document.addEventListener('keydown',key,true);
+    setTimeout(()=>{ const b=el.querySelector('[data-a="ok"]'); if(b) b.focus(); },30);
+  }
   /* 상품 등록 화면(아래 스크립트)이 같은 확인 창·목록 다시 읽기를 빌려 쓴다 */
-  window.baroyamShopKit={ask,TIP,reload:()=>loadCafe24(),show:q=>{ const t=document.querySelector('#shopTabs [data-shop="stock"]'); if(t) t.click(); S.chan='cafe24'; S.state='all'; S.brand=''; $('shBrand').textContent='브랜드 전체 ▾'; S.q=q||''; $('shQ').value=S.q; paint(); }};
+  window.baroyamShopKit={ask,TIP,doneDlg,reload:()=>loadCafe24(),show:q=>{ const t=document.querySelector('#shopTabs [data-shop="stock"]'); if(t) t.click(); S.chan='cafe24'; S.state='all'; S.brand=''; $('shBrand').textContent='브랜드 전체 ▾'; S.q=q||''; $('shQ').value=S.q; paint(); }};
 
   /* 알림 줄 · kind: ok / bad / run(진행 중 · 저절로 안 사라짐) */
   function note(t,kind,box){
@@ -39405,7 +39439,9 @@ window.baroyamAsk=function(title,body,okText,opts){
         if(S.chan==='11st') await loadSt11(); else await loadCafe24();
         const skip=(r.skip||[]).map(x=>x.label+' · '+x.why).join(' / '), fail=(r.fail||[]).map(x=>x.label+' · '+x.why).join(' / ');
         note(r.message+(skip?' · 건너뜀: '+skip:'')+(fail?' · 실패: '+fail:''),fail||skip?'bad':'ok');
-      }else note('반영하지 못했어요 · '+r.message,'bad');
+        doneDlg({bad:!!(fail||skip),title:CN+'에 반영했습니다',sub:r.message,
+          rows:(r.skip||[]).map(x=>({name:x.label,msg:'건너뜀 · '+x.why,bad:true})).concat((r.fail||[]).map(x=>({name:x.label,msg:'실패 · '+x.why,bad:true}))).slice(0,8)});
+      }else{ note('반영하지 못했어요 · '+r.message,'bad'); doneDlg({bad:true,title:'반영하지 못했어요',sub:r.message}); }
     }catch(e){ note('반영하지 못했어요 · '+e.message,'bad'); }
     busy=false; paintDock();
   }
@@ -39692,6 +39728,13 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   let NVAT='';
   const nvOf=x=>{ const n=linkNo(x,'naver'); return n&&NVP?NVP.find(p=>String(p.no)===String(n))||null:null; };
+  /* 12-17 보내기 끝 알림 창의 '수정한 페이지 보기' 주소 */
+  function pageUrl(x,ch){ const n=linkNo(x,ch); if(!n) return '';
+    if(ch==='cafe24') return 'https://baroyam.com/product/detail.html?product_no='+encodeURIComponent(n);
+    if(ch==='11st') return 'https://www.11st.co.kr/products/'+encodeURIComponent(n);
+    if(ch==='naver'){ const v=nvOf(x); return v&&v.ch?'https://smartstore.naver.com/main/products/'+encodeURIComponent(v.ch):''; }
+    return ''; }
+  function doneLinks(x,chs){ const L=chs.map(c=>({label:(chs.length>1?(CHNM[c]||'카페24')+' ':'')+'수정한 페이지 보기',url:pageUrl(x,c)})).filter(l=>l.url); return L; }
   const NVST={SALE:'판매중',OUTOFSTOCK:'품절',SUSPENSION:'판매중지',WAIT:'판매대기',CLOSE:'판매종료',PROHIBITION:'판매금지'};
   /* "무엇을 수정하시겠습니까?" · 판매처에서 칸 하나로 바뀌어 잘 안 깨지는 것만(옵션·재고·판매상태는 상품·옵션 재고 탭) · 열쇠는 서버 fields 이름 */
   const WHATX=x=>stOnly(x)?WHAT.filter(w=>w[0]==='price'||w[0]==='detail').map(w=>w[0]==='price'?['price','판매가','고객이 내는 값']:w):nvOnly(x)?WHAT.map(w=>w[0]==='name'?['name','상품명','스마트스토어 상품명']:w[0]==='main'?['main','대표 이미지','목록에 보이는 이미지']:w):WHAT;   /* 스마트스토어만 고칠 때는 카테고리·추가 이미지가 없다 */
@@ -40423,7 +40466,12 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(K.reload&&(keys.includes('name')||keys.includes('price'))) K.reload();
       const bad=res.some(z=>z.r.state!=='done'||(z.r.fail||[]).length);
       note(res.map(z=>z.r.state==='done'?z.r.message+((z.r.fail||[]).length?' · '+z.r.fail.map(f=>'#'+f.no+' '+f.why).join(' / '):''):z.l.name+' 못 보냄 · '+z.r.message).join('  |  '),bad?'bad':'ok');
-    }catch(e){ note('보내지 못했어요 · '+(e.message||e),'bad'); }
+      const okCh=res.filter(z=>z.r.state==='done'&&!(z.r.fail||[]).length).map(z=>z.l.id);
+      if(K.doneDlg) K.doneDlg({bad,title:bad?(okCh.length?'일부만 전송했어요':'전송하지 못했어요'):'전송을 완료했습니다',sub:(ITEMS[id]&&ITEMS[id].name)||'',
+        rows:res.map(z=>{ const f=z.r.state==='done'&&(z.r.fail||[]).length; return {logo:CHLOGO[z.l.id],name:z.l.name,bad:z.r.state!=='done'||f,
+          msg:z.r.state!=='done'?'못 보냄 · '+z.r.message:f?z.r.fail.map(q=>q.why).join(' / '):keys.map(WNAME).join('·')+' 바뀜'}; }),
+        links:doneLinks(ITEMS[id],okCh)});
+    }catch(e){ note('보내지 못했어요 · '+(e.message||e),'bad'); const K2=KIT(); if(K2.doneDlg) K2.doneDlg({bad:true,title:'전송하지 못했어요',sub:e.message||String(e)}); }
     busy[id]=false; if(cur===id) paint();
   }
   async function undoDetail(i){
@@ -40444,7 +40492,8 @@ window.baroyamAsk=function(title,body,okText,opts){
         touch(id); await flush(); if(ch0==='naver'){ loadNv(true); delete CUR['nv:'+r0.no]; } else if(ch0==='11st') delete CUR['st:'+r0.no]; else delete CUR[r0.no];
         if(K.reload) K.reload();
         note(r.message,'ok');
-      }else note('되돌리지 못했어요 · '+r.message,'bad');
+        if(K.doneDlg) K.doneDlg({title:'되돌리기를 완료했습니다',sub:r.message,links:doneLinks(ITEMS[id],[ch0])});
+      }else{ note('되돌리지 못했어요 · '+r.message,'bad'); if(K.doneDlg) K.doneDlg({bad:true,title:'되돌리지 못했어요',sub:r.message}); }
     }catch(e){ note('되돌리지 못했어요 · '+(e.message||e),'bad'); }
     busy[id]=false; if(cur===id) paint();
   }
@@ -40531,7 +40580,9 @@ window.baroyamAsk=function(title,body,okText,opts){
         touch(id); await flush();
         if(K.reload) K.reload();
         note(r.message,(r.warn||[]).length?'bad':'ok');
-      }else note('등록하지 못했어요 · '+r.message,'bad');
+        if(K.doneDlg) K.doneDlg({bad:!!(r.warn||[]).length,title:'카페24에 등록했습니다',sub:(r.warn||[]).length?'상품은 만들어졌지만 확인할 것이 있어요 · 진열 안 함·판매안함으로 올라갔어요':'진열 안 함·판매안함으로 올라갔어요 · 카페24에서 확인 후 켜 주세요',
+          rows:(r.warn||[]).slice(0,6).map(w=>({name:'주의',msg:w,bad:true})),links:[{label:'등록한 페이지 보기',url:'https://baroyam.com/product/detail.html?product_no='+encodeURIComponent(r.no)}]});
+      }else{ note('등록하지 못했어요 · '+r.message,'bad'); if(K.doneDlg) K.doneDlg({bad:true,title:'등록하지 못했어요',sub:r.message}); }
     }catch(e){ note('등록하지 못했어요 · '+(e.message||e),'bad'); }
     busy[id]=false; if(cur===id){ paintMain(); paintSide(); } paintList();
   }
