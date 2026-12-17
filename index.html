@@ -7294,6 +7294,10 @@ window.BAROYAM_FONT=(function(){
   .rg-more summary{cursor:pointer;color:var(--mute);margin-bottom:10px}
   .rg-sec>.rg-hint:last-child{margin:12px 0 0}
   .rg-now{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--body)}
+  .rg-stale{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+  .rg-stale b{font-weight:600;color:var(--warn)}
+  .rg-stale>span:not(.act){flex:1 1 320px;font-size:13px;color:var(--body)}
+  .rg-stale .act{display:flex;gap:6px}
   .rg-now.rg-wait{display:flex;align-items:center;gap:10px;background:var(--btn-soft);color:var(--btn-soft-ink)}
   .rg-now.rg-wait b{font-weight:600}
   .rg-spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--btn) 25%,transparent);border-top-color:var(--btn);animation:ivSpin .8s linear infinite}
@@ -39695,7 +39699,23 @@ window.baroyamAsk=function(title,body,okText,opts){
   const hasDetail=x=>(isLinked(x)?(x.dlist||[]).length:(x.detail||[]).length)>0||!!String(x.top||'').trim();
   /* 연결된 상품의 상세 목록 · [{t:'old',u:카페24 주소}|{t:'new',p:Storage 경로}] · 처음엔 지금 카페24 상세 이미지 순서 그대로 */
   const DMAX=60;
-  function initD(x,force){ const c=CUR[curK(x)]; if(!c||!c.imgs) return false; if(x.dlist&&!force) return false; x.dlist=c.imgs.map(u=>({t:'old',u})); return true; }
+  function initD(x,force){ const c=CUR[curK(x)]; if(!c||!c.imgs) return false; if(x.dlist&&!force) return false; x.dlist=c.imgs.map(u=>({t:'old',u})); x.dFrom=dSig(c.imgs); return true; }
+  /* 12-17 상세 자동 최신화 · x.dFrom = 편집 목록을 만들 때의 판매처 상세(이미지 주소 순서) ·
+     판매처 상세가 그사이 바뀌었으면(카페24 화면·다른 창에서 고침) 손대지 않은 목록은 조용히 새로 만들고, 손댄 목록은 알리고 보내기를 막는다 */
+  const dSig=a=>(a||[]).join('\n');
+  const dTouched=x=>(x.dlist||[]).some(e=>e.t==='new')||dSig((x.dlist||[]).filter(e=>e.t==='old').map(e=>e.u))!==String(x.dFrom||'');
+  function dStale(x){ const c=CUR[curK(x)]; return !!(x&&x.dlist&&c&&c.imgs&&!c.busy&&!c.err&&dSig(c.imgs)!==String(x.dFrom==null?'':x.dFrom)); }
+  function dSync(x){   /* 돌려주는 값 = 목록을 새로 만들었는지 */
+    const c=CUR[curK(x)]; if(!x||!x.dlist||!c||!c.imgs||c.busy||c.err) return false;
+    const sig=dSig(c.imgs);
+    if(x.dFrom==null){   /* 이 기능 전에 만든 목록 · 판매처 상세와 같으면 그대로 기준으로 삼는다 */
+      if(!x.dlist.some(e=>e.t==='new')&&dSig(x.dlist.map(e=>e.u))===sig){ x.dFrom=sig; return true; }
+      return false;
+    }
+    if(x.dFrom===sig) return false;
+    if(!dTouched(x)){ x.dlist=c.imgs.map(u=>({t:'old',u})); x.dFrom=sig; return true; }
+    return false;
+  }
   /* 12-04 카테고리(x.catsNew · 분류 번호)·추가 이미지(x.alist = [{t:'old',u}|{t:'new',p}]) · 처음엔 지금 카페24 값 그대로 */
   const AMAX=20;
   /* 12-09 x.cFrom·x.aFrom = 칸을 맞춘 때의 카페24 값 · 카페24 값이 바뀌면(다른 곳에서 고침·예전에 빈 값으로 받음) 새 값 위에 이 창이 고친 것(뺀 것·넣은 것)만 다시 얹는다 */
@@ -40043,6 +40063,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const t=document.querySelector('#shopTabs [data-shop="register"]'); if(t) t.click();
     fromStock=true; lch=chan==='naver'?'naver':chan==='11st'?'11st':'cafe24';
     if(lch==='naver'){ await loadNv(); openNv(no); } else if(lch==='11st') await openSt(no); else { await loadC24(); openC24(no); }
+    { const k=curK(it()), c0=k&&CUR[k]; if(c0&&!c0.busy&&(!c0.at||Date.now()-c0.at>60e3)){ delete CUR[k]; paintMain(); } }   /* 12-17 열 때마다 최신 상세(1분 안에 받은 것은 그대로) */
     window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'});
   }};
   function backStock(){ fromStock=false; const t=document.querySelector('#shopTabs [data-shop="stock"]'); if(t) t.click(); }
@@ -40115,7 +40136,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const reg=x.reg&&x.reg.cafe24&&x.reg.cafe24.no, nvo=nvOnly(x), K0=curK(x);
     const sto=stOnly(x);
     if(reg||nvo||sto){   /* 판매처에 연결된 상품 · "무엇을 수정하시겠습니까?"에서 고른 칸만 보이고 그것만 보낸다 · 12-10 스마트스토어만 이어진 상품도 */
-      if(!CUR[K0]||(reg&&!CUR[K0].busy&&!CUR[K0].err&&!('adds' in CUR[K0]))) loadCur();   /* 카테고리·추가 이미지 없이 받아 둔 옛 값도 다시 받음 */
+      if(!CUR[K0]||(reg&&!CUR[K0].busy&&!CUR[K0].err&&!('adds' in CUR[K0]))||(!CUR[K0].busy&&CUR[K0].at&&Date.now()-CUR[K0].at>5*60e3)) loadCur();   /* 12-17 받은 지 5분 지나면 저절로 다시 받음 */   /* 카테고리·추가 이미지 없이 받아 둔 옛 값도 다시 받음 */
       const w=x.what||{}, c=CUR[K0]||{}, WL=WHATX(x);
       const now=(t)=>reg||sto?'<p class="rg-now">지금 '+(reg?'카페24':'11번가')+' · '+(c.busy?'받는 중…':c.err?'<span style="color:var(--neg)">'+esc(c.err)+'</span>':t)+'</p>':'';
       const n=k=>WL.findIndex(z=>z[0]===k)+1;   /* 체크란 번호 = 아래 칸 번호 */
@@ -40234,6 +40255,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         if(!y._mem) touch(y.id); paintList(); paintSide();
       }
     }catch(e){ CUR[K0]={err:e.message||String(e)}; }
+    if(CUR[K0]) CUR[K0].at=Date.now();
     const a=document.activeElement;   /* 적는 중이면 그 칸을 지킨다 */
     if(curK(it())===K0&&!(a&&$('rgMain').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))) paintMain();
   }
@@ -40260,12 +40282,15 @@ window.baroyamAsk=function(title,body,okText,opts){
       x.dlist=x.dlist.filter(e=>!(e.t==='old'&&!c.blk[e.u]&&bv.some(h=>h.includes(e.u))));
       if(x.dlist.length!==n0) touch(x.id);
     }
+    if(dSync(x)) touch(x.id);
+    const stale=dStale(x)?'<div class="rg-stale"><b>'+bn+' 상세가 그사이 바뀌었어요</b><span>'+(x.dFrom==null?'이 편집 목록은 예전에 만든 것이라 지금 '+bn+' 상세와 다릅니다.':'이 편집 목록을 만든 뒤 '+bn+'(또는 다른 창)에서 상세가 바뀌었습니다.')+' 이대로 보내면 바뀐 내용이 이 목록으로 덮어써져요.</span>'
+      +'<span class="act"><button type="button" class="ui-btn sm primary" data-act="dresync">최신 상세로 다시 맞추기</button><button type="button" class="ui-btn sm ghost" data-act="dkeep" title="지금 '+bn+' 상세를 덮어써도 된다고 보고 이 목록을 그대로 씁니다">내 편집 그대로 쓰기</button></span></div>':'';
     const L=x.dlist, olds=L.filter(e=>e.t==='old').length, news=L.length-olds, cut=c&&c.imgs?c.imgs.filter(u=>!L.some(e=>e.u===u)).length:0;
     return '<div class="rg-dtools"><span class="rg-dsum">모두 <b>'+L.length+'장</b> · 기존 '+olds+(news?' · <b class="nw">새 '+news+'</b>':'')+(cut?' · 뺀 것 '+cut:'')+'</span><span class="pf-grow"></span>'
         +(c&&c.imgs&&c.imgs.length?'<button type="button" class="ui-btn sm ghost" data-act="dcopy" title="지금 '+bn+'에 등록된 상세 이미지 '+c.imgs.length+'장을 가운데 정렬 &lt;img src&gt; 줄로 복사 · 디자인 편집 HTML 칸에 붙여넣기">이미지 소스 복사</button>':'')
         +'<button type="button" class="ui-btn sm ghost" data-act="dreset" title="지금 '+bn+' 상세 순서로 처음부터 다시">처음 상태로</button>'
         +'<button type="button" class="ui-btn sm ghost" data-act="cur" title="'+bn+'에서 지금 상세를 다시 받아 확인">'+bn+' 다시 받기</button></div>'
-      +'<p class="rg-hint" style="margin:0 0 10px">번호를 바꾸거나 끌어서 순서를 바꾸고, ✕로 뺍니다 · 컴퓨터의 이미지 파일을 어떤 이미지 위에 끌어다 놓으면 그 앞 자리에 들어가요.</p>'
+      +stale+'<p class="rg-hint" style="margin:0 0 10px">번호를 바꾸거나 끌어서 순서를 바꾸고, ✕로 뺍니다 · 컴퓨터의 이미지 파일을 어떤 이미지 위에 끌어다 놓으면 그 앞 자리에 들어가요.</p>'
       +'<div class="rg-dl">'+L.map((e,i)=>'<div class="rg-dc'+(e.t==='new'?' new':'')+'" data-di="'+i+'">'
           +'<span class="th"'+(e.t==='old'?' style="background-image:url(&quot;'+esc(e.u)+'&quot;)"':' data-img="'+esc(e.p)+'"')+'></span>'
           +'<input class="rg-dno" type="number" min="1" max="'+L.length+'" value="'+(i+1)+'" data-dno="'+i+'" title="번호를 바꾸면 그 자리로 옮겨요" aria-label="'+(i+1)+'번째 · 순서 바꾸기">'
@@ -40322,6 +40347,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     const m=[];
     whatKeys(x).forEach(k=>{
       if(k==='detail'&&!hasDetail(x)) m.push('상세 이미지');
+      if(k==='detail'&&isLinked(x)&&dStale(x)) m.push('바뀐 '+baseName(x)+' 상세 확인(최신으로 맞추기 또는 그대로 쓰기)');
       if(k==='name'&&!String(x.name||'').trim()) m.push('새 상품명');
       if(k==='price'&&!(num(x.price)>0)) m.push('새 판매가');
       if(k==='main'&&!x.main&&!addsChg(x)) m.push('새 대표 이미지 또는 바꾼 추가 이미지');
@@ -40388,6 +40414,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         res.push({l,r});
         if(r.state==='done'){ const y=ITEMS[id]; y.hist=(y.hist||[]).concat((r.ok||[]).map(o=>({at:new Date().toISOString(),by:meName(),chan:l.id,no:o.no,backup:o.backup,keys}))).slice(-10); touch(id); }
       }
+      if(keys.includes('detail')&&res.some(z=>z.r.state==='done'&&!(z.r.fail||[]).length)){ const y=ITEMS[id]; delete y.dlist; delete y.dFrom; touch(id); }   /* 12-17 보낸 뒤에는 새 상세로 목록을 다시 만든다 */
       await flush();
       const no=linkNo(ITEMS[id],'cafe24'); if(no) delete CUR[no];
       if(res.some(z=>z.l.id==='cafe24'&&z.r.state==='done')){ const y=ITEMS[id]; delete y.catsNew; delete y.alist; delete y.aPend; delete y.cFrom; delete y.aFrom; touch(id); await flush(); }   /* 다음에 열 때 새 카페24 값으로 다시 시작 */
@@ -40413,6 +40440,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(r.state==='done'){
         const y=ITEMS[id]; y.hist=(y.hist||[]).concat([{at:new Date().toISOString(),by:meName(),chan:ch0,no:r0.no,backup:r.backup,keys:r.keys||r0.keys,undo:true}]).slice(-10);
         if(ch0==='cafe24'){ delete y.catsNew; delete y.alist; delete y.aPend; delete y.cFrom; delete y.aFrom; }
+        if((r.keys||r0.keys||['detail']).includes('detail')){ delete y.dlist; delete y.dFrom; }
         touch(id); await flush(); if(ch0==='naver'){ loadNv(true); delete CUR['nv:'+r0.no]; } else if(ch0==='11st') delete CUR['st:'+r0.no]; else delete CUR[r0.no];
         if(K.reload) K.reload();
         note(r.message,'ok');
@@ -40677,6 +40705,10 @@ window.baroyamAsk=function(title,body,okText,opts){
         else { const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); done(); }catch(e){} t.remove(); }
         return;
       }
+      if(a==='dresync'){ const c=CUR[curK(x)]; if(!c||!c.imgs) return;
+        if(dTouched(x)&&!confirm('넣은 새 이미지와 바꾼 순서를 버리고 지금 '+baseName(x)+' 상세로 다시 맞출까요?')) return;
+        initD(x,true); touch(x.id); paintMain(); paintSide(); return; }
+      if(a==='dkeep'){ const c=CUR[curK(x)]; if(!c||!c.imgs) return; x.dFrom=dSig(c.imgs); touch(x.id); paintMain(); paintSide(); return; }
       if(a==='dreset'){
         if((x.dlist||[]).some(e=>e.t==='new')&&!confirm('넣은 새 이미지와 바꾼 순서를 버리고 지금 카페24 상세 순서로 돌아갈까요?')) return;
         if(initD(x,true)){ touch(x.id); paintMain(); paintSide(); } else loadCur(); return;
