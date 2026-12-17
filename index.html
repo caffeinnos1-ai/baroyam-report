@@ -39167,12 +39167,13 @@ window.baroyamAsk=function(title,body,okText,opts){
       return pr; })};
   }
   /* 12-17 11번가 실제 상품 · VPS st11_products.js 가 매시간 shop/st11/products.json = {prods:[{no,name,price,img,st,stNm,cat,opts:[{v,name,add,qty,sold,st}]}]} ·
-     지금은 보기만(p.view) · 옵션·재고까지 펼쳐 보지만 고치지 못한다 · 11번가 상품 판매상태 103 판매중 · 104 품절 · 105 판매중지 등은 stNm 그대로 */
+     옵션 재고·상품 판매중지/해제는 고침(12-17 · push 가 VPS st11_products.js 로) · 11번가 상품 판매상태 103 판매중 · 104 품절 · 105 판매중지 등은 stNm 그대로 */
   function fromSt11(snap){
     return {at:Date.parse(snap.at)||Date.now(),prods:(snap.prods||[]).map(p=>{
       const on=p.st==='103', out=/품절/.test(p.stNm||'');
-      const pr={id:'11st-'+p.no,no:p.no,brand:brandOf(p.name),name:plain(p.name),img:p.img,sell:on||out,view:true,stTxt:p.stNm||p.st||'-',stCls:on?'on':out?'out':'stop'};
-      pr.opt=(p.opts||[]).map(o=>({id:'11st-'+p.no+'-'+o.v,p:p.no,v:o.v,par:pr,name:plain(o.name),price:(p.price||0)+(o.add||0),qty:o.qty||0,inv:true,ro:true,st:o.st==='02'||!o.qty?'out':o.st&&o.st!=='01'?'stop':'on'}));   /* 옵션 01 판매중 · 02 품절 */
+      /* 12-17 판매중(103) ↔ 전시중지(105)만 여기서 바꾼다(그 밖 상태는 보기만 · view) · 옵션은 재고만 고침(판매상태는 보기만 fix) · 옵션 고르기 상자 없음 */
+      const pr={id:'11st-'+p.no,no:p.no,brand:brandOf(p.name),name:plain(p.name),img:p.img,sell:on,view:!(on||p.st==='105'),nosel:true,stTxt:p.stNm||p.st||'-',stCls:on?'on':out?'out':'stop'};
+      pr.opt=(p.opts||[]).map(o=>({id:'11st-'+p.no+'-'+o.v,p:p.no,v:o.v,par:pr,name:plain(o.name),price:(p.price||0)+(o.add||0),qty:o.qty||0,inv:true,fix:true,nosel:true,st:o.st==='02'||!o.qty?'out':o.st&&o.st!=='01'?'stop':'on'}));   /* 옵션 01 판매중 · 02 품절 */
       if(!pr.opt.length) pr.opt=[{id:'11st-'+p.no+'-0',p:p.no,v:'0',par:pr,name:'상품 전체',price:p.price||0,qty:0,inv:false,ro:true,st:on?'on':'stop'}];
       return pr; })};
   }
@@ -39279,15 +39280,16 @@ window.baroyamAsk=function(title,body,okText,opts){
       const allSel=opts.every(o=>S.sel.has(o.id));
       const pe=S.pedit[p.id], pOn=psell(p);
       /* 상품 줄 알약 = 상품 단위 판매상태만(카페24 상품 목록과 같은 값) · 옵션 상태는 섞지 않고 아래 작은 글로 따로(11-20 사용자 혼동) */
+      const pLbl=on=>S.chan==='11st'?(on?'판매중':'전시중지'):'상품 '+(on?'판매함':'판매안함');
       const pPill=p.view?'<span class="sh-st '+p.stCls+'" style="cursor:default" title="11번가 판매상태 · 지금은 보기만 돼요">'+esc(p.stTxt)+'</span>':p.ro?'<span class="sh-st '+(p.nst==='SALE'?'on':p.nst==='OUTOFSTOCK'?'out':'stop')+'" style="cursor:default" title="스마트스토어 판매상태 · 아직 여기서 바꾸지 못해요">'+esc(NVST[p.nst]||p.nst||'-')+'</span>'
-        :'<button type="button" class="sh-st '+(pOn?'on':'stop')+'" data-pst="'+p.id+'" title="상품 전체 판매상태(카페24 상품 목록) · 눌러서 바꾸기">상품 '+(pOn?'판매함':'판매안함')+'</button>';
+        :'<button type="button" class="sh-st '+(pOn?'on':'stop')+'" data-pst="'+p.id+'" title="상품 전체 판매상태 · 눌러서 바꾸기">'+pLbl(pOn)+'</button>';
       const oOff=vs.filter(v=>!v.pstop&&v.st==='stop').length, oOut=vs.filter(v=>!v.pstop&&isOut(v)).length;
       const oSum=pOn&&(oOff||oOut)?'<span class="sh-osum">옵션 '+[oOff?oOff+'개 판매안함':'',oOut?oOut+'개 품절':''].filter(Boolean).join(' · ')+'</span>':'';
       const thumb=p.img?'<img class="sh-thumb" src="'+esc(p.img)+'" alt="" loading="lazy">':'<span class="sh-thumb">'+esc(p.brand.slice(0,1))+'</span>';
-      h+='<tr class="sh-prod'+(open&&!p.ro?' open':'')+(pe?' is-dirty':'')+(p.ro?' ro':'')+'" data-p="'+p.id+'"><td class="ck">'+(p.ro||p.view?'':'<input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기">')+'</td>'
-        +'<td class="nm"><div class="sh-pn"><span class="sh-tog"'+(p.ro?' style="visibility:hidden"':'')+'>▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+(p.ro?' · 옵션·재고는 아직 연동 전':' · 옵션 '+p.opt.length+'개'+(p.view?' · 보기만':''))+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
+      h+='<tr class="sh-prod'+(open&&!p.ro?' open':'')+(pe?' is-dirty':'')+(p.ro?' ro':'')+'" data-p="'+p.id+'"><td class="ck">'+(p.ro||p.view||p.nosel?'':'<input type="checkbox" data-selp="'+p.id+'"'+(allSel?' checked':'')+' aria-label="이 상품 옵션 모두 고르기">')+'</td>'
+        +'<td class="nm"><div class="sh-pn"><span class="sh-tog"'+(p.ro?' style="visibility:hidden"':'')+'>▸</span>'+thumb+'<span><strong>'+esc(p.name)+'</strong><em>'+esc(r.br)+(p.ro?' · 옵션·재고는 아직 연동 전':' · 옵션 '+p.opt.length+'개'+(p.view?' · 보기만':'')+(p.nosel&&!p.view?' · 재고만 고침':''))+(opts.length<p.opt.length?' 중 <b class="sh-hit">'+opts.length+'개 해당</b>':'')+'</em></span></div></td>'
         +'<td>'+(!prices.length?'-':pmin===pmax?won(pmin):won(pmin)+' ~')+'</td><td class="sh-sum-qty">'+(p.ro&&!vs.some(v=>v.inv)?'<span class="sh-noinv">-</span>':vs.some(v=>v.inv)?tot.toLocaleString('ko-KR')+'개':'<span class="sh-noinv">관리 안 함</span>')+'</td>'
-        +'<td>'+pPill+(pe?'<span class="sh-was">상품 '+(p.sell!==false?'판매함':'판매안함')+'</span>':'')+(p.ro?'':oSum)+'</td><td class="ed">'+shopLink(p)+(p.no!=null&&(S.chan==='cafe24'||S.chan==='naver')?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
+        +'<td>'+pPill+(pe?'<span class="sh-was">'+pLbl(p.sell!==false)+'</span>':'')+(p.ro?'':oSum)+'</td><td class="ed">'+shopLink(p)+(p.no!=null&&(S.chan==='cafe24'||S.chan==='naver')?'<button type="button" class="ui-btn sm soft" data-edit="'+esc(p.no)+'" title="상품명·이미지·가격·상세페이지 고치기">편집</button>':'')+'</td></tr>';
       if(!open||p.ro) return;
       opts.forEach(o=>{
         const v=cur(o), e=S.edit[o.id];
@@ -39296,10 +39298,10 @@ window.baroyamAsk=function(title,body,okText,opts){
           ?'<input class="sh-qty'+cls+'" type="number" min="0" inputmode="numeric" value="'+v.qty+'" data-qty="'+o.id+'" aria-label="설정된 재고">'+(e&&'qty' in e?'<span class="sh-was">'+o.qty+'개</span>':'')
           :'<span class="sh-noinv" title="판매처에서 재고 관리를 끈 옵션이라 숫자와 상관없이 팔립니다">재고 관리 안 함</span>';
         const st=isOut(v)?'out':v.st;
-        h+='<tr class="sh-opt'+(e?' is-dirty':'')+'" data-o="'+o.id+'"><td class="ck">'+(o.ro?'':'<input type="checkbox" data-sel="'+o.id+'"'+(S.sel.has(o.id)?' checked':'')+' aria-label="옵션 고르기">')+'</td>'
+        h+='<tr class="sh-opt'+(e?' is-dirty':'')+'" data-o="'+o.id+'"><td class="ck">'+(o.ro||o.nosel?'':'<input type="checkbox" data-sel="'+o.id+'"'+(S.sel.has(o.id)?' checked':'')+' aria-label="옵션 고르기">')+'</td>'
           +'<td class="nm">'+esc(o.name)+'</td><td>'+won(v.price)+'</td>'
           +'<td>'+qtyCell+'</td>'
-          +'<td>'+(o.ro?'<span class="sh-st '+st+'" style="cursor:default">'+ST[st]+'</span>':v.pstop?'<span class="sh-st stop" style="cursor:default" title="상품이 판매안함이라 옵션도 팔리지 않아요 · 상품 줄에서 바꿔요">상품 판매안함</span>':stPill(st,'data-stb="'+o.id+'" title="눌러서 판매상태 바꾸기"'))+(e&&'st' in e?'<span class="sh-was">'+ST[o.st]+'</span>':'')+'</td><td class="ed"></td></tr>';
+          +'<td>'+(o.ro||o.fix?'<span class="sh-st '+st+'" style="cursor:default"'+(o.fix?' title="옵션 판매상태는 판매처에서 바꿔요 · 재고 0 이면 품절"':'')+'>'+ST[st]+'</span>':v.pstop?'<span class="sh-st stop" style="cursor:default" title="상품이 판매안함이라 옵션도 팔리지 않아요 · 상품 줄에서 바꿔요">상품 판매안함</span>':stPill(st,'data-stb="'+o.id+'" title="눌러서 판매상태 바꾸기"'))+(e&&'st' in e?'<span class="sh-was">'+ST[o.st]+'</span>':'')+'</td><td class="ed"></td></tr>';
       });
     });
     $('shBody').innerHTML=h;
@@ -39381,20 +39383,22 @@ window.baroyamAsk=function(title,body,okText,opts){
       const parts=[];
       if(c.qty) parts.push('<span>재고 '+c.qty.from+'개 → <b>'+c.qty.to+'개</b></span>');
       if(c.sell) parts.push('<span>옵션만 '+pill(c.sell.from,c.sell.from?'판매중':'판매안함')+' → '+pill(c.sell.to,c.sell.to?'판매중':'판매안함')+'</span>');
-      if(c.prod) parts.push('<span>상품 '+pill(c.prod.from,c.prod.from?'판매함':'판매안함')+' → '+pill(c.prod.to,c.prod.to?'판매함':'판매안함')+'</span>');
+      if(c.prod) parts.push(S.chan==='11st'?'<span>'+pill(c.prod.from,c.prod.from?'판매중':'전시중지')+' → '+pill(c.prod.to,c.prod.to?'판매중':'전시중지')+'</span>':'<span>상품 '+pill(c.prod.from,c.prod.from?'판매함':'판매안함')+' → '+pill(c.prod.to,c.prod.to?'판매함':'판매안함')+'</span>');
       return '<div class="sh-ask-row"><div class="sh-ask-nm"><strong title="'+esc(prod)+'">'+esc(prod)+'</strong><em title="'+esc(opt)+'">'+esc(opt)+'</em></div><div class="sh-ask-chg">'+parts.join('')+'</div></div>';
     }).join('');
-    const go=await ask({logo:'logos/cafe24.png',title:'카페24에 반영할까요?',sub:ch.length+'개를 바로 바꿉니다',ok:'반영하기',
+    const CN=S.chan==='11st'?'11번가':'카페24';
+    const go=await ask({logo:S.chan==='11st'?'logos/11st.png':'logos/cafe24.png',title:CN+'에 반영할까요?',sub:ch.length+'개를 바로 바꿉니다',ok:'반영하기',
       html:'<div class="sh-ask-list">'+rows+(ch.length>30?'<div class="sh-ask-more">… 외 '+(ch.length-30)+'개</div>':'')+'</div>'
         +(ch.some(c=>c.sell&&!c.sell.to)?TIP('<b>옵션만</b> 판매안함으로 바꾸면 카페24 상품 목록에는 계속 <b>판매함</b>으로 보입니다(상품 상세의 옵션에서만 꺼짐). 상품을 통째로 내리려면 상품 줄의 판매상태를 바꿔 주세요.'):'')
-        +TIP('그사이 주문으로 카페24 재고가 바뀐 옵션은 덮어쓰지 않고 건너뜁니다. 1분 안팎 걸려요.')});
+        +(S.chan==='11st'&&ch.some(c=>c.prod&&!c.prod.to)?TIP('<b>전시중지</b>하면 11번가에서 상품이 바로 안 보입니다. 다시 <b>판매중</b>으로 바꾸면 돌아와요.'):'')
+        +TIP('그사이 주문으로 '+CN+' 재고가 바뀐 옵션은 덮어쓰지 않고 건너뜁니다. 1분 안팎 걸려요.')});
     if(!go) return;
-    busy=true; paintDock(); note('카페24에 보내는 중…','run');
+    busy=true; paintDock(); note(CN+'에 보내는 중…','run');
     try{
       const name=await upload('shop/req',{v:1,kind:'push',chan:S.chan,by:meName(),at:new Date().toISOString(),changes:ch});
       const r=await waitRes(name,m=>note(m,'run'));
       if(r.state==='done'){
-        await loadCafe24();
+        if(S.chan==='11st') await loadSt11(); else await loadCafe24();
         const skip=(r.skip||[]).map(x=>x.label+' · '+x.why).join(' / '), fail=(r.fail||[]).map(x=>x.label+' · '+x.why).join(' / ');
         note(r.message+(skip?' · 건너뜀: '+skip:'')+(fail?' · 실패: '+fail:''),fail||skip?'bad':'ok');
       }else note('반영하지 못했어요 · '+r.message,'bad');
