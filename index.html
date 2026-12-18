@@ -6836,6 +6836,41 @@ window.BAROYAM_FONT=(function(){
   .tb-mail-btn svg{width:22px;height:22px;display:block}
   .tb-erp-drive{color:var(--ink);cursor:pointer;padding:0}
   .tb-erp-drive svg{width:20px;height:20px}
+  .tb-erp-drive[aria-pressed="true"]{background:var(--btn-soft);border-color:var(--btn);color:var(--btn-soft-ink)}
+  /* 바로얌 드라이브 떠 있는 창 */
+  .bdp{position:fixed;z-index:900;top:64px;right:20px;width:400px;height:min(720px,calc(100vh - 84px));display:flex;flex-direction:column;
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden;resize:both;min-width:300px;min-height:320px}
+  .bdp[hidden]{display:none}
+  .bdp-head{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);cursor:move;user-select:none;color:var(--ink)}
+  .bdp-head>svg{width:18px;height:18px;flex:none}
+  .bdp-head b{font-weight:600;font-size:14px}
+  .bdp-tip{flex:1;min-width:0;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bdp-bar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .bdp-co{align-self:flex-start;max-width:100%;overflow-x:auto}
+  .bdp-q{width:100%}
+  .bdp-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .bdp-brand{height:var(--ui-h-sm);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bdp-note{padding:8px 12px;font-size:12.5px;color:var(--body);background:var(--btn-soft);border-bottom:1px solid var(--line)}
+  .bdp-note[hidden]{display:none}
+  .bdp-list{flex:1;min-height:0;overflow:auto;padding:12px}
+  .bdp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+  .bdp-it{display:flex;flex-direction:column;gap:5px;cursor:grab;border-radius:10px;padding:4px;border:1.5px solid transparent}
+  .bdp-it:hover{background:var(--btn-soft)}
+  .bdp-it.on{border-color:var(--btn);background:var(--btn-soft)}
+  .bdp-it:active{cursor:grabbing}
+  .bdp-th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--bg);display:grid;place-items:center}
+  .bdp-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .bdp-th i{font-style:normal;font-size:11px;color:var(--mute)}
+  .bdp-th em{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff}
+  .bdp-th s{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;text-decoration:none;
+    background:var(--btn);color:#fff;font-size:12px}
+  .bdp-it.on .bdp-th s{display:grid}
+  .bdp-nm{font-size:11.5px;color:var(--body);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+  .bdp-empty{padding:40px 10px;text-align:center;color:var(--mute);font-size:13px}
+  .bdp-more{margin-top:12px}
+  .bdp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+  .bdp-foot [hidden]{display:none}
+  @media (max-width:700px){ .bdp{left:8px!important;right:8px!important;top:auto!important;bottom:8px;width:auto!important;height:70vh!important;resize:none} }
 
   /* 최상단 바 · 로그인 프로필 · 누르면 계정 정보 / 관리자 모드 / 로그아웃 메뉴가 열린다 */
   .tb-profile{position:relative;margin-left:6px;padding-left:14px;border-left:1px solid var(--sb-line)}
@@ -10945,9 +10980,9 @@ window.BAROYAM_FONT=(function(){
         <div class="tb-search-res" id="tbSearchRes" role="listbox" hidden></div>
       </div>
       <div class="tb-mail">
-        <!-- ERP 드라이브 화면 · 사이드바 드라이브 메뉴와 같은 아이콘 · 이 탭에서 연다 (사용자 요청) -->
+        <!-- 바로얌 드라이브 떠 있는 창 · 사이드바 드라이브 메뉴와 같은 아이콘 · 사진을 끌어 편집실에 놓는다 (사용자 요청) -->
         <button class="tb-mail-btn tb-erp-drive" type="button" title="바로얌 드라이브 (ERP)" aria-label="바로얌 드라이브 열기"
-                onclick="var b=document.getElementById('sbDriveBtn'); if(b) b.click();">
+                aria-pressed="false" onclick="if(window.baroyamDrivePanel) baroyamDrivePanel.toggle(); else { var b=document.getElementById('sbDriveBtn'); if(b) b.click(); }">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8 21 19.4H3Z"/><path d="M12 3.8v9.1M12 12.9 3.9 19.1M12 12.9l8.1 6.2"/></svg>
         </button>
         <!-- 구글드라이브 ★바로얌 / 01.★제품별_자산 폴더를 새 탭으로 (사용자 요청) -->
@@ -36765,6 +36800,201 @@ window.baroyamAsk=function(title,body,okText,opts){
 })();
 </script>
 <script>
+/* ===== 바로얌 드라이브 떠 있는 창 (12-18 사용자 요청) =====
+   맨 위 줄 세모 단추를 누르면 드라이브 화면으로 가지 않고, 지금 화면 위에 드라이브 창이 뜬다 ·
+   창의 사진을 끌어 쇼핑몰통합관리 편집실의 대표·추가·상세 이미지 자리에 놓으면 그 사진이 들어간다 ·
+   색인은 드라이브 화면의 것을 빌려 쓰고(window.baroyamDriveIndex), 놓을 때 구글 권한으로 원본을 받아 File 로 넘긴다(window.baroyamDriveFiles) ·
+   끌 때 넘기는 값은 'application/x-baroyam-drive' = JSON [{id,name,ext}] · 누르면 고르기(여럿 고른 채 끌면 모두) · 두 번 누르면 드라이브에서 열기 */
+(function(){
+  const T='application/x-baroyam-drive';
+  const POS='baroyam_bdp_pos_v1';
+  const 회사이름={바로얌:'디자인',카페이노스:'매장',메타광고:'메타광고',유튜브:'유튜브'};
+  const 회사순서=['바로얌','카페이노스','메타광고','유튜브'];
+  const IMG=/^(jpe?g|png|webp|gif)$/i, VID=/^(mp4|mov|m4v|webm)$/i;
+  const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4',webm:'video/webm'};
+  const PAGE=60;
+  const S={rows:null,loading:false,err:'',co:'바로얌',fmt:'img',q:'',brand:'',limit:PAGE,pick:new Map()};
+  let box=null;
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
+
+  function build(){
+    box=document.createElement('section');
+    box.id='bdp'; box.className='bdp'; box.hidden=true; box.setAttribute('role','dialog'); box.setAttribute('aria-label','바로얌 드라이브');
+    box.innerHTML=
+      '<header class="bdp-head" data-move>'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8 21 19.4H3Z"/><path d="M12 3.8v9.1M12 12.9 3.9 19.1M12 12.9l8.1 6.2"/></svg>'
+      + '<b>바로얌 드라이브</b><span class="bdp-tip">사진을 끌어 편집실에 놓으세요</span>'
+      + '<button type="button" class="ui-btn sm ghost" data-go title="드라이브 화면으로">전체 화면</button>'
+      + '<button type="button" class="ui-btn sm icon ghost" data-x aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+      + '</header>'
+      + '<div class="bdp-bar">'
+      + '<div class="ui-tabs bdp-co">'+회사순서.map(c=>'<button type="button" class="ui-tab" data-value="'+c+'"'+(c===S.co?' aria-selected="true"':'')+'>'+회사이름[c]+'</button>').join('')+'</div>'
+      + '<input class="ui-field bdp-q" type="search" placeholder="파일명·브랜드·종류로 찾기" autocomplete="off">'
+      + '<div class="bdp-row"><div class="ui-chips bdp-fmt">'
+      +   [['img','사진'],['vid','영상'],['all','전체']].map(f=>'<button type="button" class="ui-chip" data-fmt="'+f[0]+'" aria-pressed="'+(f[0]===S.fmt)+'">'+f[1]+'</button>').join('')
+      + '</div><button type="button" class="ui-field bdp-brand" data-brand>브랜드 전체 ▾</button></div>'
+      + '</div>'
+      + '<div class="bdp-note" hidden></div>'
+      + '<div class="bdp-list" aria-live="polite"></div>'
+      + '<footer class="bdp-foot"><span class="bdp-cnt"></span><button type="button" class="ui-btn sm ghost" data-clear hidden>고르기 해제</button></footer>';
+    document.body.appendChild(box);
+    try{ const p=JSON.parse(localStorage.getItem(POS)||'null'); if(p) place(p.x,p.y,p.w,p.h); }catch(e){}
+    if(window.UI&&UI.tabs) UI.tabs(box.querySelector('.bdp-co'),v=>{ S.co=v; S.brand=''; S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; });
+    let tm=null;
+    box.querySelector('.bdp-q').addEventListener('input',function(){ const v=this.value; clearTimeout(tm); tm=setTimeout(()=>{ S.q=v; S.limit=PAGE; paint(); },160); });
+    box.addEventListener('click',onClick);
+    box.addEventListener('dblclick',e=>{ const c=e.target.closest('.bdp-it'); if(c) window.open('https://drive.google.com/file/d/'+encodeURIComponent(c.dataset.id)+'/view','_blank','noopener'); });
+    box.addEventListener('dragstart',onDragStart);
+    box.addEventListener('dragend',()=>{ document.body.classList.remove('bdp-dragging'); });
+    /* 머리를 끌어 창 옮기기 */
+    box.querySelector('[data-move]').addEventListener('pointerdown',function(e){
+      if(e.button!==0||e.target.closest('button')) return;
+      const r=box.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top;
+      this.setPointerCapture(e.pointerId);
+      const mv=ev=>place(ev.clientX-dx,ev.clientY-dy);
+      const up=()=>{ this.removeEventListener('pointermove',mv); this.removeEventListener('pointerup',up); save(); };
+      this.addEventListener('pointermove',mv); this.addEventListener('pointerup',up);
+    });
+    /* 크기를 바꾸면 기억 */
+    if(window.ResizeObserver){ let st=null; new ResizeObserver(()=>{ clearTimeout(st); st=setTimeout(save,300); }).observe(box); }
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!box.hidden&&box.contains(document.activeElement)) close(); });
+  }
+  function place(x,y,w,h){
+    if(w) box.style.width=Math.max(300,Math.min(w,innerWidth-20))+'px';
+    if(h) box.style.height=Math.max(320,Math.min(h,innerHeight-20))+'px';
+    const W=box.offsetWidth||380, H=box.offsetHeight||500;
+    if(x==null) return;
+    box.style.left=Math.max(6,Math.min(x,innerWidth-W-6))+'px';
+    box.style.top=Math.max(6,Math.min(y,innerHeight-60))+'px';
+    box.style.right='auto';
+  }
+  function save(){
+    if(!box||box.hidden) return;
+    const r=box.getBoundingClientRect();
+    try{ localStorage.setItem(POS,JSON.stringify({x:box.style.left?r.left:null,y:box.style.left?r.top:null,w:r.width,h:r.height})); }catch(e){}
+  }
+  function onClick(e){
+    if(e.target.closest('[data-x]')){ close(); return; }
+    if(e.target.closest('[data-go]')){ const b=document.getElementById('sbDriveBtn'); close(); if(b) b.click(); return; }
+    if(e.target.closest('[data-clear]')){ S.pick.clear(); paintPick(); return; }
+    if(e.target.closest('[data-more]')){ S.limit+=PAGE; paint(); return; }
+    if(e.target.closest('[data-retry]')){ tokenWarm(true); S.err=''; if(!S.rows) load(); else paint(); return; }
+    const f=e.target.closest('[data-fmt]');
+    if(f){ S.fmt=f.dataset.fmt; S.limit=PAGE; box.querySelectorAll('[data-fmt]').forEach(c=>c.setAttribute('aria-pressed',String(c===f))); paint(); return; }
+    const b=e.target.closest('[data-brand]');
+    if(b&&window.UI&&UI.menu){
+      const n={}; base().forEach(r=>{ const k=r.brand||''; n[k]=(n[k]||0)+1; });
+      const opts=[{value:'',label:'브랜드 전체',sub:String(base().length)}].concat(Object.keys(n).filter(Boolean).sort((a,c)=>n[c]-n[a]).map(k=>({value:k,label:k,sub:String(n[k])})));
+      UI.menu(b,opts,S.brand,v=>{ S.brand=v||''; S.limit=PAGE; paint(); });
+      return;
+    }
+    const it=e.target.closest('.bdp-it');
+    if(it){
+      const r=(S.rows||[]).find(x=>x.id===it.dataset.id); if(!r) return;
+      if(S.pick.has(r.id)) S.pick.delete(r.id); else S.pick.set(r.id,r);
+      paintPick();
+    }
+  }
+  function onDragStart(e){
+    const it=e.target.closest&&e.target.closest('.bdp-it'); if(!it){ return; }
+    const r=(S.rows||[]).find(x=>x.id===it.dataset.id); if(!r){ e.preventDefault(); return; }
+    const list=(S.pick.has(r.id)&&S.pick.size>1)?Array.from(S.pick.values()):[r];
+    const data=list.map(x=>({id:x.id,name:x.name,ext:x.ext}));
+    try{
+      e.dataTransfer.effectAllowed='copy';
+      e.dataTransfer.setData(T,JSON.stringify(data));
+      e.dataTransfer.setData('text/plain',list.map(x=>x.name).join('\n'));
+    }catch(_){}
+    document.body.classList.add('bdp-dragging');
+    /* 끄는 동안 원본을 미리 받아 둔다 · 놓은 뒤 기다림을 줄임 */
+    if(window.baroyamGoogleToken&&window.baroyamGoogleToken.saved()) data.forEach(x=>{ fetchBlob(x).catch(()=>{}); });
+    else note('구글 권한이 만료됐어요 · <button type="button" class="ui-btn sm soft" data-retry>권한 다시 받기</button> 를 누른 뒤 다시 끌어 주세요');
+  }
+  function note(h){ const n=box.querySelector('.bdp-note'); n.innerHTML=h||''; n.hidden=!h; }
+  function tokenWarm(force){
+    const G=window.baroyamGoogleToken; if(!G) return;
+    if(force||!G.saved()) G().then(()=>note(''),err=>note(esc(err.message)+' · <button type="button" class="ui-btn sm soft" data-retry>다시</button>'));
+  }
+  async function load(){
+    if(S.loading||!window.baroyamDriveIndex) return;
+    S.loading=true; paint();
+    try{ S.rows=await window.baroyamDriveIndex(); S.err=''; }
+    catch(e){ console.error(e); S.err=e.message||'드라이브 목록을 읽지 못했어요'; }
+    S.loading=false; paint();
+  }
+  function base(){
+    return (S.rows||[]).filter(r=>r.company===S.co&&(S.fmt==='all'||(S.fmt==='img'?IMG.test(r.ext||''):VID.test(r.ext||''))));
+  }
+  function rowsNow(){
+    const ws=String(S.q||'').toLowerCase().split(/\s+/).filter(Boolean);
+    return base().filter(r=>{
+      if(S.brand&&r.brand!==S.brand) return false;
+      if(!ws.length) return true;
+      const t=(r.name+' '+r.path+' '+r.brand+' '+r.product+' '+r.kind).toLowerCase();
+      return ws.every(w=>t.indexOf(w)>=0);
+    }).sort((a,c)=>String(c.date).localeCompare(String(a.date)));
+  }
+  function paint(){
+    if(!box) return;
+    const L=box.querySelector('.bdp-list');
+    box.querySelector('[data-brand]').textContent=(S.brand||'브랜드 전체')+' ▾';
+    if(S.loading&&!S.rows){ L.innerHTML='<div class="bdp-empty">드라이브 목록을 읽는 중…</div>'; box.querySelector('.bdp-cnt').textContent=''; return; }
+    if(S.err&&!S.rows){ L.innerHTML='<div class="bdp-empty">'+esc(S.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button></div>'; return; }
+    const all=rowsNow(), show=all.slice(0,S.limit);
+    L.innerHTML=show.length?('<div class="bdp-grid">'+show.map(r=>{
+      const img=IMG.test(r.ext||''), vid=VID.test(r.ext||'');
+      return '<div class="bdp-it'+(S.pick.has(r.id)?' on':'')+'" data-id="'+esc(r.id)+'" draggable="true" title="'+esc(r.name+'\n'+r.path)+'">'
+        + '<span class="bdp-th">'+(r.thumb||img||vid?'<img src="'+thumb(r.id)+'" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()">':'')
+        + '<i>'+esc(String(r.ext||'').toUpperCase())+'</i>'+(vid?'<em>영상</em>':'')+'<s aria-hidden="true">✓</s></span>'
+        + '<span class="bdp-nm">'+esc(r.name)+'</span></div>';
+    }).join('')+'</div>'+(all.length>show.length?'<button type="button" class="ui-btn sm soft block bdp-more" data-more>더 보기 ('+(all.length-show.length)+')</button>':''))
+      :'<div class="bdp-empty">'+(S.rows?'맞는 파일이 없어요':'')+'</div>';
+    box.querySelector('.bdp-cnt').textContent=all.length+'개';
+    paintPick();
+  }
+  function paintPick(){
+    box.querySelectorAll('.bdp-it').forEach(x=>x.classList.toggle('on',S.pick.has(x.dataset.id)));
+    const c=box.querySelector('[data-clear]'); c.hidden=!S.pick.size; c.textContent=S.pick.size+'개 고름 · 해제';
+  }
+  function open(){
+    if(!box) build();
+    box.hidden=false;
+    tokenWarm(false);   /* 클릭 안에서 불러야 허락 창이 막히지 않는다 */
+    if(!S.rows) load(); else paint();
+    const b=document.querySelector('.tb-erp-drive'); if(b) b.setAttribute('aria-pressed','true');
+  }
+  function close(){ if(!box) return; save(); box.hidden=true; const b=document.querySelector('.tb-erp-drive'); if(b) b.setAttribute('aria-pressed','false'); }
+
+  /* 원본 받기 · 같은 파일은 몇 분 기억 */
+  const BL=new Map();
+  function fetchBlob(x){
+    const had=BL.get(x.id); if(had&&Date.now()-had.at<6e5) return had.p;
+    const p=(async function(){
+      const G=window.baroyamGoogleToken; if(!G) throw new Error('구글 권한이 없어요');
+      const tok=await G();
+      const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(x.id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+tok}});
+      if(res.status===401) G.clear();
+      if(!res.ok) throw new Error('드라이브에서 받지 못했어요('+res.status+') · '+x.name);
+      const b=await res.blob();
+      const ext=String(x.ext||'').toLowerCase();
+      return new File([b],x.name||('drive.'+ext),{type:MIME[ext]||b.type||'application/octet-stream'});
+    })();
+    p.catch(()=>BL.delete(x.id));
+    BL.set(x.id,{at:Date.now(),p});
+    if(BL.size>40) BL.delete(BL.keys().next().value);
+    return p;
+  }
+  window.baroyamDrivePanel={open,close,toggle(){ if(box&&!box.hidden) close(); else open(); },type:T};
+  /* 놓는 쪽이 부른다 · 끈 값(JSON) → File 들 */
+  window.baroyamDriveFiles=async function(json){
+    let list=[]; try{ list=JSON.parse(json||'[]'); }catch(e){}
+    return Promise.all((list||[]).filter(x=>x&&x.id).map(fetchBlob));
+  };
+  window.baroyamDriveDrag=e=>!!(e&&e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],T)>=0);
+})();
+</script>
+<script>
 /* ===== 계정관리 화면 =====
    구역(쇼핑몰 라인·운영관리·카페이노스매장, 더 만들 수 있다)마다 상자를 두고 계정을 모은다.
    목록은 app_settings 의 accounts_v1 한 칸 · 여럿이 같이 고치므로 저장할 때마다 최신본을 다시 읽어
@@ -40835,8 +41065,10 @@ window.baroyamAsk=function(title,body,okText,opts){
     main.addEventListener('dragover',e=>{
       if(!it()) return;
       const card=e.target.closest('.rg-dc,.rg-dc-add'), d=e.target.closest('.rg-drop,.rg-mainpick');
-      if(dragFrom==null&&!isFiles(e)) return;
+      const dv=window.baroyamDriveDrag&&window.baroyamDriveDrag(e);   /* 바로얌 드라이브 창에서 끈 사진 */
+      if(dragFrom==null&&!isFiles(e)&&!dv) return;
       if(dragFrom!=null&&!card) return;
+      if(dv) e.dataTransfer.dropEffect='copy';
       e.preventDefault(); clearOver(); const t=card||d; if(t) t.classList.add('over');
     });
     main.addEventListener('dragleave',e=>{ if(!main.contains(e.relatedTarget)) clearOver(); });
@@ -40844,10 +41076,20 @@ window.baroyamAsk=function(title,body,okText,opts){
       const x=it(); if(!x) return;
       const card=e.target.closest('.rg-dc'), add=e.target.closest('.rg-dc-add');
       if(dragFrom!=null){ e.preventDefault(); clearOver(); const to=card?+card.dataset.di:x.dlist.length; const from=dragFrom; dragFrom=null; moveD(x.dlist,from,from<to?to-1:to); touch(x.id); paintMain(); return; }
-      if(!e.dataTransfer||!e.dataTransfer.files.length) return; e.preventDefault(); clearOver();
-      if(card||add){ const k=(card||add).parentElement.dataset.list||'dlist'; addFiles(k,e.dataTransfer.files,card?+card.dataset.di:null); return; }
+      const dv=window.baroyamDriveDrag&&window.baroyamDriveDrag(e);
+      if(!dv&&(!e.dataTransfer||!e.dataTransfer.files.length)) return; e.preventDefault(); clearOver();
       const d=e.target.closest('[data-up]');
-      addFiles(d?d.dataset.up:(!x.main&&!isLinked(x)?'main':isLinked(x)?'dlist':'detail'),e.dataTransfer.files);
+      const kind=(card||add)?((card||add).parentElement.dataset.list||'dlist'):(d?d.dataset.up:(!x.main&&!isLinked(x)?'main':isLinked(x)?'dlist':'detail'));
+      const pos=(card||add)&&card?+card.dataset.di:null;
+      if(dv){
+        /* 바로얌 드라이브 창에서 끈 사진 · 구글 권한으로 원본을 받아 파일처럼 넣는다 */
+        const json=e.dataTransfer.getData(window.baroyamDrivePanel.type);
+        note('바로얌 드라이브에서 받는 중…','run');
+        window.baroyamDriveFiles(json).then(files=>{ if(files.length) addFiles(kind,files,pos); else note('받을 파일이 없어요','bad'); })
+          .catch(err=>{ console.error(err); note(err.message||'드라이브에서 받지 못했어요','bad'); });
+        return;
+      }
+      addFiles(kind,e.dataTransfer.files,pos);
     });
     /* 상세 이미지 끌어서 순서 바꾸기(12-01 사용자 요청) · 브라우저 끌기 대신 포인터로 · 끄는 동안 다른 이미지가 바로 자리를 비켜 주고, 놓으면 그 순서로 저장 */
     let pd=null;
