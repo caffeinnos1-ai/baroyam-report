@@ -36117,7 +36117,7 @@ window.baroyamAsk=function(title,body,okText,opts){
      최근에 올린 폴더는 이 브라우저에 기억한다 · 올린 파일은 drive_assets_v1 에 그 줄만 얹어(saveMerged) 바로 화면에 보인다 ·
      올리려면 드라이브 쓰기 권한(drive)이 필요해 처음 한 번 허락 창이 다시 뜬다 */
   const 최근열쇠='baroyam_drive_up_recent';
-  const 업={회사:'바로얌', 파일:[], 길:[], 하위:{}, 사전:null, 중:false, 열림:false, 차례:0, 끝:null};   /* 끝 · 다른 화면이 부른 업로드면 올린 파일을 받을 함수 */
+  const 업={회사:'바로얌', 파일:[], 길:[], 바닥:0, 하위:{}, 사전:null, 중:false, 열림:false, 차례:0, 끝:null};   /* 끝 · 다른 화면이 부른 업로드면 올린 파일을 받을 함수 */
   let 회사탭손=null, 폴더차례=0;
   const 폴더그림='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>';
   const 올림그림='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>';
@@ -36271,7 +36271,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       const 빼기=e.target.closest('[data-rm]');
       if(빼기){ 업.파일.splice(Number(빼기.dataset.rm),1); 파일그리기(); 추천그리기(); return; }
       const 마디=e.target.closest('[data-crumb]');
-      if(마디){ 업.길=업.길.slice(0,Number(마디.dataset.crumb)+1); 폴더그리기(); return; }
+      if(마디){ 업.길=업.길.slice(0,Math.max(Number(마디.dataset.crumb),업.바닥||0)+1); 폴더그리기(); return; }
       const 폴=e.target.closest('[data-folder]');
       if(폴){
         const 지금=업.길[업.길.length-1];
@@ -36325,18 +36325,19 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(차례!==업.차례) return;
       const 뿌리=뿌리들(회사값)[0];
       if(!뿌리) throw new Error(탭이름(회사값)+' 드라이브 폴더가 분류 사전에 없어요');
-      /* 처음 위치 · 최근에 올린 곳 → 바로얌은 ★제품별_자산 */
-      업.길=[뿌리];
+      /* 처음 위치 · 최근에 올린 곳 → 디자인(바로얌)은 늘 ★제품별_자산 안에서 시작하고 그 위(★바로얌)로는 올라가지 않는다(사용자 요청) */
+      업.길=[뿌리]; 업.바닥=0;
       const 처음=최근목록()[0]||'';
-      if(!처음&&회사값==='바로얌'){
-        const 제품=(await 하위폴더(뿌리.id).catch(function(){ return []; })).find(function(f){ return 제품자산폴더.test(f.name.trim()); });
+      let 제품=null;
+      if(회사값==='바로얌'){
+        제품=(await 하위폴더(뿌리.id).catch(function(){ return []; })).find(function(f){ return 제품자산폴더.test(f.name.trim()); })||null;
         if(차례!==업.차례) return;
-        if(제품) 업.길=[뿌리,제품];
+        if(제품){ 업.길=[뿌리,제품]; 업.바닥=1; }
       }
       if(처음){
         const 길=await 경로찾기(처음).catch(function(){ return null; });
         if(차례!==업.차례) return;
-        if(길) 업.길=길;
+        if(길&&(!제품||(길[1]&&길[1].id===제품.id))) 업.길=길;
       }
       폴더그리기();
     }catch(err){
@@ -36413,7 +36414,8 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   async function 폴더그리기(){
     const 차례=++폴더차례, 길=업.길;
-    $('drvUpCrumb').innerHTML=길.map(function(f,i){ return '<button type="button" data-crumb="'+i+'">'+안전(f.name)+'</button>'; }).join('<i>›</i>');
+    const 바닥=(업.바닥&&길.length>업.바닥)?업.바닥:0;   /* 디자인은 ★바로얌 칸을 감춤 */
+    $('drvUpCrumb').innerHTML=길.map(function(f,i){ return i<바닥?'':'<button type="button" data-crumb="'+i+'">'+안전(f.name)+'</button>'; }).filter(Boolean).join('<i>›</i>');
     $('drvUpNew').hidden=true;
     파일그리기(); 추천그리기();
     if(!길.length) return;
