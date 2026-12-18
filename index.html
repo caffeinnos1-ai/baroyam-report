@@ -5052,6 +5052,9 @@ window.BAROYAM_FONT=(function(){
     -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px)}
   .pf-sheetbar .hero-view-tabs{padding:10px 28px;flex-wrap:wrap}
   .pf-sheetbar .hero-view-tab .n{margin-left:6px;font-weight:600;opacity:.7}
+  /* 테스트 탭 · 점선 테두리로 연습장임을 알림 · 고르면 옆에 계산법 쇼핑몰 고르기 */
+  .pf-sheetbar .hero-view-tab.is-test:not(.active){border-style:dashed}
+  .pf-sheetbar .pf-test-pick{align-self:center;width:auto;max-width:220px}
   /* 원가 계산 창 */
   .settings-panel.pf-mix{max-width:720px;height:min(720px,88vh)}
   .pf-mix-top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 22px 10px}
@@ -27309,7 +27312,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       units+=q+f; paid+=q; cost+=(q+f)*(num(it.cost)||0); auto+=q*(num(it.price)||0);
     });
     /* 판매처는 보이는 탭과 같게(chanOf) · 판매처가 빈 옛 줄·지운 판매처 줄은 첫 판매처 탭에 보이므로 그 판매처 수수료·계산법으로 계산 */
-    const chId=r.g?chanOf(r):r.chan, ch=c&&chId?c.chans[chId]:null, pr=c&&r.prime?c.ship[r.prime]:null;
+    const chId=ruleChan(r.g?chanOf(r):r.chan), ch=c&&chId?c.chans[chId]:null, pr=c&&r.prime?c.ship[r.prime]:null;
     const price=num(r.price)!=null?num(r.price):(auto||null);
     const sale=num(r.sale), ship=num(r.ship)||0;
     const rate=num(r.rate)!=null?num(r.rate):(ch?num(ch.rate):null);
@@ -27412,8 +27415,14 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
   /* 판매처는 거르기가 아니라 따로 나뉜 공간(10-07 사용자: "자사몰·쿠팡·스마트스토어 따로 · 판매처 필터 NO") ·
      아래 탭에서 늘 한 판매처가 골라져 있고, 그 판매처의 상품·옵션만 보인다 · 판매처가 비어 있던 옛 줄은 첫 판매처로 본다 */
   const firstChan=()=>(live(COST.data.chans)[0]||{}).id||'';
-  const curChan=()=>{ if(!chanF||!COST.data.chans[chanF]||COST.data.chans[chanF].del) chanF=firstChan(); return chanF; };
-  const chanOf=r=>(r.chan&&COST.data.chans[r.chan]&&!COST.data.chans[r.chan].del)?r.chan:firstChan();
+  /* 테스트 탭(12-18 사용자 요청) · 판매처 탭 맨 끝의 연습장 · 상품·옵션은 chan:'test' 로 따로 두고,
+     계산법(수수료·부가세·ROAS 보정)은 아래 줄에서 고른 쇼핑몰 것을 빌려 쓴다(profit_calc_v1.testChan) */
+  const TEST='test';
+  const realChan=id=>!!(id&&COST.data.chans[id]&&!COST.data.chans[id].del);
+  const testRule=()=>{ const t=B()&&B().testChan; return realChan(t)?t:firstChan(); };
+  const ruleChan=id=>id===TEST?testRule():id;
+  const curChan=()=>{ if(chanF===TEST&&firstChan()) return TEST; if(!realChan(chanF)) chanF=firstChan(); return chanF; };
+  const chanOf=r=>r.chan===TEST?TEST:realChan(r.chan)?r.chan:firstChan();
   const rowOk=r=>{
     if(chanOf(r)!==curChan()) return false;
     if(adOnly&&!isAd(r)) return false;
@@ -27441,7 +27450,10 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     /* 탭 숫자 = 그 판매처의 상품 수 */
     const n=id=>prods.filter(g=>g.chan?g.chan===id:rows.some(r=>r.g===g.id&&chanOf(r)===id)).length;
     $('pfChanTabs').innerHTML=chans.map(c=>'<button type="button" class="hero-view-tab'+(c.id===chanF?' active':'')+'" role="tab" data-value="'+esc(c.id)+'" aria-selected="'+(c.id===chanF?'true':'false')+'">'
-      +esc(c.name)+' <span class="n">'+n(c.id)+'</span></button>').join('');
+      +esc(c.name)+' <span class="n">'+n(c.id)+'</span></button>').join('')
+      +(chans.length?'<button type="button" class="hero-view-tab is-test'+(chanF===TEST?' active':'')+'" role="tab" data-value="'+TEST+'" aria-selected="'+(chanF===TEST?'true':'false')+'" title="연습용 · 아무 쇼핑몰 계산법으로 계산해 봅니다">테스트 <span class="n">'+n(TEST)+'</span></button>'
+        +(chanF===TEST?'<button type="button" class="ui-field sm pf-test-pick" id="pfTestPick" aria-haspopup="listbox" title="테스트에서 쓸 쇼핑몰 계산법">'
+          +'<span class="t">계산법 · '+esc((COST.data.chans[testRule()]||{}).name||'쇼핑몰')+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>':''):'');
     paintTone();
     placeBar();
   }
@@ -27450,7 +27462,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
      판매처 색(--naver 등)은 다크 모드 값이 따로 있어 그대로 따라간다 */
   function paintTone(){
     const pane=view.querySelector('[data-pf-pane="calc"]'); if(!pane) return;
-    const c=COST.data.chans[curChan()], nm=((c&&c.name)||'').replace(/\s/g,'').toLowerCase();
+    const isT=curChan()===TEST, c=COST.data.chans[ruleChan(curChan())], nm=((c&&c.name)||'').replace(/\s/g,'').toLowerCase();
     const tone=/네이버|스마트스토어|naver|smartstore/.test(nm)?'naver':/쿠팡|coupang/.test(nm)?'coupang'
       :/톡딜|카카오|talk|kakao/.test(nm)?'talk':/11번가|11st/.test(nm)?'st11':'';
     [pane,view].forEach(el=>{ if(tone) el.dataset.tone=tone; else delete el.dataset.tone; });
@@ -27459,7 +27471,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     $('pfRuleOpenSub').textContent=c?ruleText(c):'';
     $('pfRuleOpen').disabled=!c;
     /* 배너 제목 · 판매처 이름을 붙인다(톡딜마진표 · 쿠팡마진표 · 10-28 사용자 요청) · 다른 탭을 보고 있으면 그 탭 제목을 건드리지 않는다 */
-    const tt=$('profitViewTitle'); if(tt&&!pane.hidden) tt.textContent=(c&&c.name?c.name.trim():'')+'마진표';
+    const tt=$('profitViewTitle'); if(tt&&!pane.hidden) tt.textContent=isT?'테스트마진표 · '+((c&&c.name)||'').trim():(c&&c.name?c.name.trim():'')+'마진표';
     /* 배너 제목 왼쪽 로고 · 그림은 퀵링크 로고(logos/*.png) · 자사몰은 사이드바 바로얌 로고 · 모르는 판매처는 로고 없음 */
     const logo=$('pfChanLogo'); if(!logo) return;
     const own=document.querySelector('.sb-logo');
@@ -27482,9 +27494,19 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     tabs.style.paddingLeft=Math.max(16,x-m.left)+'px';
   }
   addEventListener('resize',placeBar);
-  $('pfRuleOpen').addEventListener('click',()=>{ const id=curChan(); if(id) openRule(id); });
+  $('pfRuleOpen').addEventListener('click',()=>{ const id=ruleChan(curChan()); if(id) openRule(id); });
   if(window.ResizeObserver){ const ro=new ResizeObserver(placeBar); ro.observe(view.closest('.main')||view); }
   $('pfChanTabs').addEventListener('click',e=>{
+    const pk=e.target.closest('#pfTestPick');
+    if(pk){
+      e.stopPropagation();
+      window.UI.menu(pk,live(COST.data.chans).map(c=>({value:c.id,label:c.name||'판매처'})),testRule(),v=>{
+        if(!v||v===testRule()) return;
+        if(!canEdit()){ return; }
+        B().testChan=v; CALC.mark(); paintCalc();
+      });
+      return;
+    }
     const t=e.target.closest('.hero-view-tab'); if(!t) return;
     chanF=t.dataset.value; try{ localStorage.setItem('baroyam_profit_chan',chanF); }catch(err){}
     paintCalc();
@@ -27548,7 +27570,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     put('mrate',pct(v.mrate),' key hi'+(v.mrate!=null&&v.mrate<0?' neg':''));
     put('roas',v.margin==null?'–':(v.roas==null?'적자':pct(v.roas,0)),' key hi'+(v.margin!=null&&v.roas==null?' neg':''));
     put('settle',won(v.settle));
-    const ch=COST.data.chans[chanOf(r)]; if(ch){
+    const ch=COST.data.chans[ruleChan(chanOf(r))]; if(ch){
       const R=ruleOf(ch), fT=tr.querySelector('[data-o="fee"]'), vT=tr.querySelector('[data-o="vat"]');
       if(fT&&num(man.fee)==null) fT.title='판매가 × 수수료율'+(R.shipRate?' + 배송비 × '+comma(R.shipRate)+'%':'')+(R.feeVat?' · 부가세 10% 더함':'')+' · 두 번 눌러 직접 고치기';
       const rT=tr.querySelector('[data-o="roas"]');
@@ -27787,7 +27809,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       if(b.dataset.act==='prod'){
         e.stopPropagation();
         /* 상품 메뉴 · 복제(같은 판매처) · 다른 판매처로 복제 · 삭제 */
-        const others=live(COST.data.chans).filter(c=>c.id!==curChan());
+        const others=live(COST.data.chans).filter(c=>c.id!==curChan()).concat(curChan()===TEST?[]:[{id:TEST,name:'테스트'}]);
         const opts=[{value:'dup',label:'상품 복제'}].concat(others.map(c=>({value:'to:'+c.id,label:c.name+'에 복제'})),[{value:'del',label:'상품 삭제'}]);
         window.UI.menu(b,opts,'',v=>{
           if(v!=='del'){ dupProd(p.g,v==='dup'?curChan():v.slice(3)); return; }
