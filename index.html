@@ -6850,6 +6850,18 @@ window.BAROYAM_FONT=(function(){
   .bdp-tip{flex:1;min-width:0;font-size:12px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bdp-bar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
   .bdp-co{align-self:flex-start;max-width:100%;overflow-x:auto}
+  .bdp-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .bdp-row .bdp-fmt{flex:1;min-width:0}
+  .bdp-sort{flex:none}
+  .bdp-sort .ui-tab{height:var(--ui-h-sm);padding:0 12px;font-size:12.5px}
+  .bdp.anim{transition:width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1)}
+  .bdp.anim .bdp-grid{transition:opacity .2s}
+  .bdp-bigbtn{position:relative}
+  .bdp-bigbtn svg{position:absolute;inset:0;margin:auto;width:17px;height:17px;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .25s}
+  .bdp-bigbtn .i-col{opacity:0;transform:rotate(-90deg) scale(.6)}
+  .bdp.big .bdp-bigbtn .i-exp{opacity:0;transform:rotate(90deg) scale(.6)}
+  .bdp.big .bdp-bigbtn .i-col{opacity:1;transform:none}
+  .bdp-bigbtn:active svg{transform:scale(.82)}
   .bdp-q{width:100%}
   .bdp-note{padding:8px 12px;font-size:12.5px;color:var(--body);background:var(--btn-soft);border-bottom:1px solid var(--line)}
   .bdp-note[hidden]{display:none}
@@ -36834,7 +36846,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const IMG=/^(jpe?g|png|webp|gif)$/i, VID=/^(mp4|mov|m4v|webm)$/i, IMGX=IMG, VIDX=VID;
   const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4',webm:'video/webm'};
   const PAGE=60;
-  const S={rows:null,loading:false,err:'',co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map()};
+  const S={rows:null,loading:false,err:'',co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map(),sort:(function(){ try{ return localStorage.getItem('baroyam_bdp_sort')==='old'?'old':'new'; }catch(e){ return 'new'; } })()};
   let box=null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
@@ -36846,20 +36858,22 @@ window.baroyamAsk=function(title,body,okText,opts){
       '<header class="bdp-head" data-move>'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8 21 19.4H3Z"/><path d="M12 3.8v9.1M12 12.9 3.9 19.1M12 12.9l8.1 6.2"/></svg>'
       + '<b>바로얌 드라이브</b><span class="bdp-tip">사진을 끌어 올릴 곳에 놓으세요</span>'
-      + '<button type="button" class="ui-btn sm ghost" data-big title="창을 크게">탭 늘리기</button>'
+      + '<button type="button" class="ui-btn sm icon ghost bdp-bigbtn" data-big title="탭 늘리기" aria-label="탭 늘리기"><svg class="i-exp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-col" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>'
       + '<button type="button" class="ui-btn sm icon ghost" data-x aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
       + '</header>'
       + '<div class="bdp-bar">'
       + '<div class="ui-tabs bdp-co">'+회사순서.map(c=>'<button type="button" class="ui-tab" data-value="'+c+'"'+(c===S.co?' aria-selected="true"':'')+'>'+회사이름[c]+'</button>').join('')+'</div>'
       + '<input class="ui-field bdp-q" type="search" placeholder="파일명·브랜드·종류로 찾기" autocomplete="off">'
-      + '<div class="ui-chips bdp-fmt"></div>'
+      + '<div class="bdp-row"><div class="ui-chips bdp-fmt"></div>'
+      + '<div class="ui-tabs bdp-sort"><button type="button" class="ui-tab" data-value="new"'+(S.sort==='old'?'':' aria-selected="true"')+'>최신순</button><button type="button" class="ui-tab" data-value="old"'+(S.sort==='old'?' aria-selected="true"':'')+'>오래된순</button></div></div>'
       + '</div>'
       + '<div class="bdp-note" hidden></div>'
       + '<div class="bdp-list" aria-live="polite"></div>'
       + '<footer class="bdp-foot"><span class="bdp-cnt"></span><button type="button" class="ui-btn sm ghost" data-clear hidden>고르기 해제</button></footer>';
     document.body.appendChild(box);
-    try{ const p=JSON.parse(localStorage.getItem(POS)||'null'); if(p){ place(p.x,p.y,p.w,p.h); if(p.big) setBig(true,p.sw,p.sh); } }catch(e){}
+    try{ const p=JSON.parse(localStorage.getItem(POS)||'null'); if(p){ place(p.x,p.y,p.w,p.h); if(p.big) setBig(true,p.sw,p.sh,true); } }catch(e){}
     if(window.UI&&UI.tabs) UI.tabs(box.querySelector('.bdp-co'),v=>{ S.co=v; S.brand=''; S.limit=PAGE; S.pick.clear(); paint(); box.querySelector('.bdp-list').scrollTop=0; });
+    if(window.UI&&UI.tabs) UI.tabs(box.querySelector('.bdp-sort'),v=>{ S.sort=v; try{ localStorage.setItem('baroyam_bdp_sort',v); }catch(e){} S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; });
     let tm=null;
     box.querySelector('.bdp-q').addEventListener('input',function(){ const v=this.value; clearTimeout(tm); tm=setTimeout(()=>{ S.q=v; S.limit=PAGE; paint(); },160); });
     box.addEventListener('click',onClick);
@@ -36885,13 +36899,15 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   /* 탭 늘리기 · 창을 화면 가득 가깝게 키우고 다시 누르면 전 크기로 */
   let big=false, small=null;
-  function setBig(on,sw,sh){
+  function setBig(on,sw,sh,still){
     big=!!on;
+    /* 부드럽게 커지고 줄어든다 · 손으로 크기를 바꿀 때는 끄려고 잠깐만 켠다 */
+    if(!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.add('anim'); clearTimeout(box._anim); box._anim=setTimeout(()=>box.classList.remove('anim'),460); }
     if(big){ small=small||{w:sw||box.offsetWidth,h:sh||box.offsetHeight}; box.style.width=Math.min(1280,innerWidth-40)+'px'; box.style.height=(innerHeight-84)+'px';
       const r=box.getBoundingClientRect(); if(r.right>innerWidth-6||box.style.left) place(Math.min(r.left,innerWidth-box.offsetWidth-20),Math.min(r.top,64)); }
     else if(small){ box.style.width=small.w+'px'; box.style.height=small.h+'px'; small=null; place(parseFloat(box.style.left)||null,parseFloat(box.style.top)||64); }
     box.classList.toggle('big',big);
-    const b=box.querySelector('[data-big]'); if(b) b.textContent=big?'탭 줄이기':'탭 늘리기';
+    const b=box.querySelector('[data-big]'); if(b){ const t=big?'탭 줄이기':'탭 늘리기'; b.title=t; b.setAttribute('aria-label',t); }
     save();
   }
   function place(x,y,w,h){
@@ -37010,7 +37026,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(!ws.length) return true;
       const t=(r.name+' '+r.path+' '+r.brand+' '+r.product+' '+r.kind).toLowerCase();
       return ws.every(w=>t.indexOf(w)>=0);
-    }).sort((a,c)=>String(c.date).localeCompare(String(a.date)));
+    }).sort((a,c)=>S.sort==='old'?String(a.date).localeCompare(String(c.date)):String(c.date).localeCompare(String(a.date)));
   }
   function paint(){
     if(!box) return;
