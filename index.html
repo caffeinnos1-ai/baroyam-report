@@ -36808,12 +36808,20 @@ window.baroyamAsk=function(title,body,okText,opts){
 (function(){
   const T='application/x-baroyam-drive';
   const POS='baroyam_bdp_pos_v1';
-  const 회사이름={바로얌:'디자인',카페이노스:'매장',메타광고:'메타광고',유튜브:'유튜브'};
-  const 회사순서=['바로얌','카페이노스','메타광고','유튜브'];
-  const IMG=/^(jpe?g|png|webp|gif)$/i, VID=/^(mp4|mov|m4v|webm)$/i;
+  /* 12-18 사용자 요청 · 매장·유튜브는 빼고 디자인 → 쇼핑몰, 메타광고 → 광고소재 · 탭마다 아래 칩으로 한 번 더 가른다 ·
+     공지사항은 따로 정한 종류가 없어 이름·폴더에 '공지'가 든 사진 */
+  const 회사이름={바로얌:'쇼핑몰',메타광고:'광고소재'};
+  const 회사순서=['바로얌','메타광고'];
+  const 갈래={
+    바로얌:[['rep','대표이미지',r=>r.kind==='대표이미지'&&IMGX.test(r.ext||'')],
+           ['det','상세페이지',r=>r.kind==='상세페이지'&&IMGX.test(r.ext||'')],
+           ['ntc','공지사항',r=>/공지/.test(r.name+' '+r.path)&&IMGX.test(r.ext||'')]],
+    메타광고:[['vid','영상소재',r=>VIDX.test(r.ext||'')],['img','이미지소재',r=>IMGX.test(r.ext||'')]]
+  };
+  const IMG=/^(jpe?g|png|webp|gif)$/i, VID=/^(mp4|mov|m4v|webm)$/i, IMGX=IMG, VIDX=VID;
   const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4',webm:'video/webm'};
   const PAGE=60;
-  const S={rows:null,loading:false,err:'',co:'바로얌',fmt:'img',q:'',brand:'',limit:PAGE,pick:new Map()};
+  const S={rows:null,loading:false,err:'',co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map()};
   let box=null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
@@ -36831,16 +36839,14 @@ window.baroyamAsk=function(title,body,okText,opts){
       + '<div class="bdp-bar">'
       + '<div class="ui-tabs bdp-co">'+회사순서.map(c=>'<button type="button" class="ui-tab" data-value="'+c+'"'+(c===S.co?' aria-selected="true"':'')+'>'+회사이름[c]+'</button>').join('')+'</div>'
       + '<input class="ui-field bdp-q" type="search" placeholder="파일명·브랜드·종류로 찾기" autocomplete="off">'
-      + '<div class="bdp-row"><div class="ui-chips bdp-fmt">'
-      +   [['img','사진'],['vid','영상'],['all','전체']].map(f=>'<button type="button" class="ui-chip" data-fmt="'+f[0]+'" aria-pressed="'+(f[0]===S.fmt)+'">'+f[1]+'</button>').join('')
-      + '</div><button type="button" class="ui-field bdp-brand" data-brand>브랜드 전체 ▾</button></div>'
+      + '<div class="bdp-row"><div class="ui-chips bdp-fmt"></div><button type="button" class="ui-field bdp-brand" data-brand>브랜드 전체 ▾</button></div>'
       + '</div>'
       + '<div class="bdp-note" hidden></div>'
       + '<div class="bdp-list" aria-live="polite"></div>'
       + '<footer class="bdp-foot"><span class="bdp-cnt"></span><button type="button" class="ui-btn sm ghost" data-clear hidden>고르기 해제</button></footer>';
     document.body.appendChild(box);
     try{ const p=JSON.parse(localStorage.getItem(POS)||'null'); if(p) place(p.x,p.y,p.w,p.h); }catch(e){}
-    if(window.UI&&UI.tabs) UI.tabs(box.querySelector('.bdp-co'),v=>{ S.co=v; S.brand=''; S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; });
+    if(window.UI&&UI.tabs) UI.tabs(box.querySelector('.bdp-co'),v=>{ S.co=v; S.brand=''; S.limit=PAGE; S.pick.clear(); paint(); box.querySelector('.bdp-list').scrollTop=0; });
     let tm=null;
     box.querySelector('.bdp-q').addEventListener('input',function(){ const v=this.value; clearTimeout(tm); tm=setTimeout(()=>{ S.q=v; S.limit=PAGE; paint(); },160); });
     box.addEventListener('click',onClick);
@@ -36881,7 +36887,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(e.target.closest('[data-more]')){ S.limit+=PAGE; paint(); return; }
     if(e.target.closest('[data-retry]')){ tokenWarm(true); S.err=''; if(!S.rows) load(); else paint(); return; }
     const f=e.target.closest('[data-fmt]');
-    if(f){ S.fmt=f.dataset.fmt; S.limit=PAGE; box.querySelectorAll('[data-fmt]').forEach(c=>c.setAttribute('aria-pressed',String(c===f))); paint(); return; }
+    if(f){ S.sub[S.co]=f.dataset.fmt; S.brand=''; S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; return; }
     const b=e.target.closest('[data-brand]');
     if(b&&window.UI&&UI.menu){
       const n={}; base().forEach(r=>{ const k=r.brand||''; n[k]=(n[k]||0)+1; });
@@ -36924,7 +36930,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     S.loading=false; paint();
   }
   function base(){
-    return (S.rows||[]).filter(r=>r.company===S.co&&(S.fmt==='all'||(S.fmt==='img'?IMG.test(r.ext||''):VID.test(r.ext||''))));
+    const g=(갈래[S.co]||[]).find(x=>x[0]===S.sub[S.co])||(갈래[S.co]||[])[0];
+    return (S.rows||[]).filter(r=>r.company===S.co&&(!g||g[2](r)));
   }
   function rowsNow(){
     const ws=String(S.q||'').toLowerCase().split(/\s+/).filter(Boolean);
@@ -36939,6 +36946,8 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(!box) return;
     const L=box.querySelector('.bdp-list');
     box.querySelector('[data-brand]').textContent=(S.brand||'브랜드 전체')+' ▾';
+    const 칩=box.querySelector('.bdp-fmt'), 지금=S.sub[S.co];
+    칩.innerHTML=(갈래[S.co]||[]).map(g=>{ const n=S.rows?(S.rows||[]).filter(r=>r.company===S.co&&g[2](r)).length:''; return '<button type="button" class="ui-chip" data-fmt="'+g[0]+'" aria-pressed="'+(g[0]===지금)+'">'+g[1]+(n!==''?' <b>'+n+'</b>':'')+'</button>'; }).join('');
     if(S.loading&&!S.rows){ L.innerHTML='<div class="bdp-empty">드라이브 목록을 읽는 중…</div>'; box.querySelector('.bdp-cnt').textContent=''; return; }
     if(S.err&&!S.rows){ L.innerHTML='<div class="bdp-empty">'+esc(S.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button></div>'; return; }
     const all=rowsNow(), show=all.slice(0,S.limit);
@@ -36949,7 +36958,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         + '<i>'+esc(String(r.ext||'').toUpperCase())+'</i>'+(vid?'<em>영상</em>':'')+'<s aria-hidden="true">✓</s></span>'
         + '<span class="bdp-nm">'+esc(r.name)+'</span></div>';
     }).join('')+'</div>'+(all.length>show.length?'<button type="button" class="ui-btn sm soft block bdp-more" data-more>더 보기 ('+(all.length-show.length)+')</button>':''))
-      :'<div class="bdp-empty">'+(S.rows?'맞는 파일이 없어요':'')+'</div>';
+      :'<div class="bdp-empty">'+(S.rows?(S.co==='바로얌'&&S.sub.바로얌==='ntc'&&!S.q&&!S.brand?'공지사항 사진이 아직 없어요 · 파일이나 폴더 이름에 \'공지\'를 넣으면 여기에 모여요':'맞는 파일이 없어요'):'')+'</div>';
     box.querySelector('.bdp-cnt').textContent=all.length+'개';
     paintPick();
   }
