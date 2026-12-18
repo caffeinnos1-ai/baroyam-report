@@ -36858,7 +36858,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     box.addEventListener('click',onClick);
     box.addEventListener('dblclick',e=>{ const c=e.target.closest('.bdp-it'); if(c) window.open('https://drive.google.com/file/d/'+encodeURIComponent(c.dataset.id)+'/view','_blank','noopener'); });
     box.addEventListener('dragstart',onDragStart);
-    box.addEventListener('dragend',()=>{ document.body.classList.remove('bdp-dragging'); dragOn=false; });
+    box.addEventListener('dragend',()=>{ document.body.classList.remove('bdp-dragging'); setTimeout(()=>{ dragOn=false; },0); });
     /* 마우스를 올리면 원본을 미리 받아 둔다 · 끌기 시작할 때 파일이 이미 있어야 다른 화면의 끌어 놓기 칸이 '파일'로 받는다 */
     let hv=null;
     box.addEventListener('mouseover',e=>{ const it=e.target.closest('.bdp-it'); if(!it||it===hv) return; hv=it; clearTimeout(hv._t); hv._t=setTimeout(()=>{ if(hv===it) warm(it.dataset.id); },120); });
@@ -36921,17 +36921,13 @@ window.baroyamAsk=function(title,body,okText,opts){
     const r=(S.rows||[]).find(x=>x.id===it.dataset.id); if(!r){ e.preventDefault(); return; }
     const list=(S.pick.has(r.id)&&S.pick.size>1)?Array.from(S.pick.values()):[r];
     const data=list.map(x=>({id:x.id,name:x.name,ext:x.ext}));
-    /* 이미 받아 둔 원본은 진짜 파일로 같이 실어 보낸다 → 어느 화면의 끌어 놓기 칸이든 내 컴퓨터 파일처럼 받는다 */
-    const ready=data.map(x=>{ const h=BL.get(x.id); return h&&h.f; }).filter(Boolean);
     try{
       e.dataTransfer.effectAllowed='copy';
       e.dataTransfer.setData(T,JSON.stringify(data));
-      if(ready.length===data.length&&e.dataTransfer.items) ready.forEach(f=>e.dataTransfer.items.add(f));
-      else e.dataTransfer.setData('text/plain',list.map(x=>x.name).join('\n'));
+      e.dataTransfer.setData('text/plain',list.map(x=>x.name).join('\n'));
     }catch(_){}
-    dragOn=true;
+    dragOn=data;
     document.body.classList.add('bdp-dragging');
-    if(ready.length<data.length) note('아직 원본을 받는 중이에요 · 편집실에는 그대로 놓아도 되지만, 다른 화면은 사진에 마우스를 잠깐 올려 둔 뒤 끌어 주세요');
     /* 끄는 동안 원본을 미리 받아 둔다 · 놓은 뒤 기다림을 줄임 */
     if(window.baroyamGoogleToken&&window.baroyamGoogleToken.saved()) data.forEach(x=>{ fetchBlob(x).catch(()=>{}); });
     else note('구글 권한이 만료됐어요 · <button type="button" class="ui-btn sm soft" data-retry>권한 다시 받기</button> 를 누른 뒤 다시 끌어 주세요');
@@ -37004,9 +37000,43 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(it) it.classList.add('loading');
     fetchBlob({id:r.id,name:r.name,ext:r.ext}).then(()=>{ if(it){ it.classList.remove('loading'); it.classList.add('ready'); } },()=>{ if(it) it.classList.remove('loading'); });
   }
-  /* 드라이브 창에서 끄는 동안 받는 칸이 없는 곳에 놓으면 브라우저가 사진을 열어 버리지 않게 막는다 */
-  addEventListener('dragover',e=>{ if(dragOn&&!e.defaultPrevented){ e.preventDefault(); e.dataTransfer.dropEffect='none'; } });
-  addEventListener('drop',e=>{ if(dragOn&&!e.defaultPrevented) e.preventDefault(); dragOn=false; });
+  /* 드라이브 창에서 끄는 동안 · 진짜 끌기 이벤트는 창(window) 입구에서 멈추고, 같은 자리에 "파일을 끌어 온 것" 이벤트를 대신 보낸다 ·
+     그래서 어느 화면이든 내 컴퓨터 파일을 받는 끌어 놓기 칸이면 그대로 받는다(칸 강조도 같이) · 놓을 때는 원본을 받은 뒤 진짜 파일로 보낸다 ·
+     크롬은 끌기 시작할 때 실어 보낸 파일(items.add)을 놓는 칸에 넘겨주지 않을 수 있어 이렇게 한다(12-18) */
+  function fakeDT(files){ const dt=new DataTransfer(); (files||[]).forEach(f=>{ try{ dt.items.add(f); }catch(_){} }); return dt; }
+  function stand(){ return (dragOn||[]).map(x=>{ const h=BL.get(x.id); return (h&&h.f)||new File([],x.name||'drive.jpg',{type:MIME[String(x.ext||'').toLowerCase()]||'image/jpeg'}); }); }
+  function fire(type,e,files,rel){
+    const ev=new DragEvent(type,{bubbles:true,cancelable:true,composed:true,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,
+      dataTransfer:fakeDT(files),relatedTarget:rel||null});
+    faking=true; try{ return !e.target.dispatchEvent(ev); }finally{ faking=false; }   /* true = 받는 칸이 받겠다고 함 */
+  }
+  let faking=false;   /* 대신 보낸 이벤트가 이 입구를 다시 지날 때는 그냥 보낸다 */
+  const mine=e=>!faking&&dragOn&&box&&!box.contains(e.target);
+  let okHere=false;
+  addEventListener('dragenter',e=>{ if(!mine(e)) return; e.stopImmediatePropagation(); e.preventDefault(); fire('dragenter',e,stand(),e.relatedTarget); },true);
+  addEventListener('dragleave',e=>{ if(!mine(e)) return; e.stopImmediatePropagation(); fire('dragleave',e,stand(),e.relatedTarget); },true);
+  addEventListener('dragover',e=>{
+    if(faking||!dragOn) return;
+    if(box&&box.contains(e.target)){ e.preventDefault(); e.dataTransfer.dropEffect='none'; return; }
+    e.stopImmediatePropagation(); e.preventDefault();
+    okHere=fire('dragover',e,stand());
+    e.dataTransfer.dropEffect=okHere?'copy':'none';
+  },true);
+  addEventListener('drop',e=>{
+    if(faking||!dragOn) return;
+    const list=dragOn; dragOn=false;
+    e.preventDefault();
+    if(box&&box.contains(e.target)) return;
+    e.stopImmediatePropagation();
+    if(!okHere) return;
+    const tgt=e.target, at={clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,target:tgt};
+    note('드라이브에서 원본을 받는 중… ('+list.length+'장)');
+    Promise.all(list.map(fetchBlob)).then(files=>{
+      note('');
+      if(!tgt.isConnected){ note('놓은 자리가 그사이 다시 그려졌어요 · 한 번 더 놓아 주세요'); return; }
+      fire('dragenter',at,files); fire('dragover',at,files); fire('drop',at,files);
+    }).catch(err=>{ console.error(err); note(esc(err.message||'드라이브에서 받지 못했어요')+' · <button type="button" class="ui-btn sm soft" data-retry>권한 다시 받기</button>'); });
+  },true);
   function fetchBlob(x){
     const had=BL.get(x.id); if(had&&Date.now()-had.at<6e5) return had.p;
     const p=(async function(){
