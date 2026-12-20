@@ -36835,18 +36835,57 @@ window.baroyamAsk=function(title,body,okText,opts){
   const T='application/x-baroyam-drive';
   const POS='baroyam_bdp_pos_v2';
   /* 12-18 사용자 요청 · 매장·유튜브는 빼고 디자인 → 쇼핑몰, 메타광고 → 광고소재 · 탭마다 아래 칩으로 한 번 더 가른다 ·
-     공지사항은 따로 정한 종류가 없어 이름·폴더에 '공지'가 든 사진 */
+     공지사항은 드라이브 '상세페이지_공지' 폴더(NTC_DIR)를 이 창이 구글 권한으로 직접 읽는다(12-21 사용자 요청 ·
+     이름에 확장자가 없는 사진이 색인에서 빠졌음) · 권한이 없을 때만 이름·폴더에 '공지'가 든 색인 사진 */
+  const NTC_DIR='1oA3GvdEYWUQGlIxYimhlHnDM_n_nEWlu';
   const 회사이름={바로얌:'쇼핑몰',메타광고:'광고소재'};
   const 회사순서=['바로얌','메타광고'];
   const 갈래={
     바로얌:[['rep','대표이미지',r=>r.kind==='대표이미지'&&IMGX.test(r.ext||'')],
            ['det','상세페이지',r=>r.kind==='상세페이지'&&IMGX.test(r.ext||'')],
-           ['ntc','공지사항',r=>/공지/.test(r.name+' '+r.path)&&IMGX.test(r.ext||'')]],
+           ['ntc','공지사항',r=>NT.rows?!!r.ntc:(/공지/.test(r.name+' '+r.path)&&IMGX.test(r.ext||''))]],
     메타광고:[['vid','영상소재',r=>VIDX.test(r.ext||'')],['img','이미지소재',r=>IMGX.test(r.ext||'')]]
   };
   const IMG=/^(jpe?g|png|webp|gif)$/i, VID=/^(mp4|mov|m4v|webm)$/i, IMGX=IMG, VIDX=VID;
   const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4',webm:'video/webm'};
   const PAGE=60;
+  /* 공지사항 폴더 직접 읽기 · 하위 폴더까지 · 5분 기억 */
+  const NT={rows:null,at:0,busy:false,err:''};
+  const MEXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'};
+  async function ntcLoad(force){
+    const G=window.baroyamGoogleToken; if(!G||NT.busy) return;
+    if(!force&&NT.rows&&Date.now()-NT.at<3e5) return;
+    if(!G.saved()&&!force) return;
+    NT.busy=true; NT.err=''; paint();
+    try{
+      const tok=await G(), out=[], q=[[NTC_DIR,'상세페이지_공지']];
+      while(q.length&&out.length<1000){
+        const [dir,path]=q.shift(); let pt='';
+        do{
+          const u='https://www.googleapis.com/drive/v3/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'
+            +'&fields=nextPageToken,files(id,name,mimeType,fileExtension,modifiedTime,hasThumbnail)'
+            +'&q='+encodeURIComponent("'"+dir+"' in parents and trashed=false")+(pt?'&pageToken='+encodeURIComponent(pt):'');
+          const res=await fetch(u,{headers:{Authorization:'Bearer '+tok}});
+          if(res.status===401) G.clear();
+          if(!res.ok) throw new Error('공지사항 폴더를 읽지 못했어요('+res.status+')');
+          const j=await res.json(); pt=j.nextPageToken||'';
+          (j.files||[]).forEach(f=>{
+            if(f.mimeType==='application/vnd.google-apps.folder'){ q.push([f.id,path+'/'+f.name]); return; }
+            const ext=String(f.fileExtension||MEXT[f.mimeType]||'').toLowerCase();
+            if(!IMGX.test(ext)&&!VIDX.test(ext)) return;
+            out.push({id:f.id,name:f.name,path:path,brand:'',product:'',kind:'공지사항',company:'바로얌',date:String(f.modifiedTime||'').slice(0,10),ext:ext,thumb:!!f.hasThumbnail||IMGX.test(ext),ntc:true});
+          });
+        }while(pt);
+      }
+      NT.rows=out; NT.at=Date.now();
+      /* 색인에 같은 파일이 있으면 공지 표시만 붙이고, 없으면 더한다 */
+      const by=new Map((S.rows||[]).map(r=>[r.id,r]));
+      (S.rows||[]).forEach(r=>{ if(r.ntc&&!out.some(o=>o.id===r.id)) delete r.ntc; });
+      out.forEach(o=>{ const h=by.get(o.id); if(h){ h.ntc=true; if(!IMGX.test(h.ext||'')&&!VIDX.test(h.ext||'')) h.ext=o.ext; } else if(S.rows) S.rows.push(o); });
+      if(!S.rows) S.rows=out.slice();
+    }catch(e){ console.error(e); NT.err=e.message||'공지사항 폴더를 읽지 못했어요'; }
+    NT.busy=false; paint();
+  }
   const S={rows:null,loading:false,err:'',co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map(),sort:(function(){ try{ return localStorage.getItem('baroyam_bdp_sort')==='old'?'old':'new'; }catch(e){ return 'new'; } })()};
   let box=null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -36931,9 +36970,9 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(e.target.closest('[data-big]')){ setBig(!big); return; }
     if(e.target.closest('[data-clear]')){ S.pick.clear(); paintPick(); return; }
     if(e.target.closest('[data-more]')){ S.limit+=PAGE; paint(); return; }
-    if(e.target.closest('[data-retry]')){ tokenWarm(true); S.err=''; if(!S.rows) load(); else paint(); return; }
+    if(e.target.closest('[data-retry]')){ tokenWarm(true); S.err=''; if(!S.rows) load(); else { paint(); ntcLoad(true); } return; }
     const f=e.target.closest('[data-fmt]');
-    if(f){ S.sub[S.co]=f.dataset.fmt; S.brand=''; S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; return; }
+    if(f){ S.sub[S.co]=f.dataset.fmt; S.brand=''; S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; if(f.dataset.fmt==='ntc') ntcLoad(!NT.rows); return; }
     const it=e.target.closest('.bdp-it');
     if(it){
       const r=(S.rows||[]).find(x=>x.id===it.dataset.id); if(!r) return;
@@ -37012,9 +37051,9 @@ window.baroyamAsk=function(title,body,okText,opts){
   async function load(){
     if(S.loading||!window.baroyamDriveIndex) return;
     S.loading=true; paint();
-    try{ S.rows=await window.baroyamDriveIndex(); S.err=''; }
+    try{ const keep=(S.rows||[]).filter(r=>r.ntc); S.rows=await window.baroyamDriveIndex(); S.err=''; NT.at=0; if(keep.length&&!NT.busy){ const ids=new Set(S.rows.map(r=>r.id)); keep.forEach(r=>{ if(!ids.has(r.id)) S.rows.push(r); }); } }
     catch(e){ console.error(e); S.err=e.message||'드라이브 목록을 읽지 못했어요'; }
-    S.loading=false; paint();
+    S.loading=false; paint(); ntcLoad(false);
   }
   function base(){
     const g=(갈래[S.co]||[]).find(x=>x[0]===S.sub[S.co])||(갈래[S.co]||[])[0];
@@ -37044,7 +37083,7 @@ window.baroyamAsk=function(title,body,okText,opts){
         + '<i>'+esc(String(r.ext||'').toUpperCase())+'</i>'+(vid?'<em>영상</em>':'')+'<s aria-hidden="true">✓</s><u aria-hidden="true"></u></span>'
         + '<span class="bdp-nm">'+esc(r.name)+'</span></div>';
     }).join('')+'</div>'+(all.length>show.length?'<button type="button" class="ui-btn sm soft block bdp-more" data-more>더 보기 ('+(all.length-show.length)+')</button>':''))
-      :'<div class="bdp-empty">'+(S.rows?(S.co==='바로얌'&&S.sub.바로얌==='ntc'&&!S.q&&!S.brand?'공지사항 사진이 아직 없어요 · 파일이나 폴더 이름에 \'공지\'를 넣으면 여기에 모여요':'맞는 파일이 없어요'):'')+'</div>';
+      :'<div class="bdp-empty">'+(S.rows?(S.co==='바로얌'&&S.sub.바로얌==='ntc'&&!S.q&&!S.brand?(NT.busy?'상세페이지_공지 폴더를 읽는 중…':NT.err?esc(NT.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button>':'상세페이지_공지 폴더에 사진이 아직 없어요'):'맞는 파일이 없어요'):'')+'</div>';
     box.querySelector('.bdp-cnt').textContent=all.length+'개';
     paintPick();
   }
@@ -37091,7 +37130,9 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(!res.ok) throw new Error('드라이브에서 받지 못했어요('+res.status+') · '+x.name);
       const b=await res.blob();
       const ext=String(x.ext||'').toLowerCase();
-      const f=new File([b],x.name||('drive.'+ext),{type:MIME[ext]||b.type||'application/octet-stream'});
+      /* 이름에 확장자가 없는 드라이브 파일도 받는 칸이 알아보게 붙인다 */
+      const nm=String(x.name||'drive'), fn=ext&&!new RegExp('\\.'+ext+'$','i').test(nm)?nm+'.'+ext:nm;
+      const f=new File([b],fn,{type:MIME[ext]||b.type||'application/octet-stream'});
       const h=BL.get(x.id); if(h) h.f=f;
       return f;
     })();
