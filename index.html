@@ -25121,7 +25121,8 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
      하루 예산이 그 줄 자신에게 있을 때만(CBO 캠페인은 캠페인 줄, 세트 예산은 세트 줄 · 총예산은 메타 광고관리자에서) ·
      켜기·끄기와 같은 확인(체크 + 같은 비밀번호)과 같은 길(brand-files metaads/gv/req · kind:'budget')로 보내고,
      VPS 가 메타의 지금 값이 화면과 같은지 본 뒤 바꾼다 · 10-30 사용자 요청으로 학습이 흔들리지 않게 -20% · -10% · +10% · +20% 단추만(VPS 도 ±20% 넘으면 거절) ·
-     11-26 사용자 요청으로 ±20% 안쪽 금액 직접 입력을 다시 둠(계정 통화 = 달러 칸 + 원화 칸 · 서로 바뀜) */
+     11-26 사용자 요청으로 ±20% 안쪽 금액 직접 입력을 다시 둠(계정 통화 = 달러 칸 + 원화 칸 · 서로 바뀜) ·
+     12-21 사용자 요청으로 증액은 +50%까지(감액은 그대로 -20% · VPS 도 같은 범위) */
   const BUD_PEND={}, shownBud={};
   const BUD_PEN='<svg class="ma-bud-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const BUD_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>';
@@ -25157,8 +25158,8 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     if(!x||!x.budget||!x.budget.d) return;
     const cur=a.currency||'KRW', unit=cur==='KRW'||cur==='JPY'?1:100, raw=x.budget.d;
     const fxK=cur!=='KRW'&&data.fx&&data.fx[cur]?Object.keys(data.fx[cur]).sort():[], fxDay=fxK.length?fxK[fxK.length-1]:'', fx=fxDay?data.fx[cur][fxDay]:null;
-    /* 11-26 사용자 요청 · 금액 직접 입력 · 광고계정 통화(바로얌 = 달러)로 적고 원화는 환산 · 학습이 흔들리지 않게 ±20% 안쪽만 */
-    const lo=unit===1?Math.ceil(raw*0.8/100)*100:Math.ceil(raw*0.8), hi=unit===1?Math.floor(raw*1.2/100)*100:Math.floor(raw*1.2);
+    /* 11-26 사용자 요청 · 금액 직접 입력 · 광고계정 통화(바로얌 = 달러)로 적고 원화는 환산 · 12-21 사용자 요청 · 감액 20% ~ 증액 50% 안쪽 */
+    const lo=budStep(raw,-20,unit), hi=budStep(raw,50,unit);
     const sym=cur==='USD'?'$':cur==='KRW'?'':cur, dec=unit===1?0:2;
     const inTxt=v=>unit===1?String(Math.round(v)):(v/unit).toFixed(2);
     const nat=v=>{ const m=v/unit; return cur==='KRW'?Math.round(m).toLocaleString('ko-KR')+'원':cur==='USD'?'$'+m.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):m.toLocaleString('en-US')+' '+cur; };
@@ -25181,8 +25182,8 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       +'<label class="ma-bud-in is-main">'+(sym&&cur!=='KRW'?'<span class="u">'+sym+'</span>':'')+'<input type="text" inputmode="decimal" autocomplete="off" data-amt value="'+inTxt(raw)+'" aria-label="새 하루 예산('+cur+')"><span class="c">'+(cur==='KRW'?'원':cur)+'</span></label>'
       +(fx?'<span class="ma-bud-eq" aria-hidden="true">⇄</span><label class="ma-bud-in"><input type="text" inputmode="numeric" autocomplete="off" data-krw value="'+Math.round(raw/unit*fx).toLocaleString('ko-KR')+'" aria-label="원화로 적기"><span class="c">원</span></label>':'')
       +'</div>'
-      +'<p class="ma-bud-range">바꿀 수 있는 범위 <b>'+nat(lo)+' ~ '+nat(hi)+'</b> (지금의 ±20%)'+(fx?' · 환율 '+fx.toLocaleString('ko-KR',{maximumFractionDigits:1})+'원 ('+fxDay.slice(5).replace('-','.')+' 기준 · 원화 칸은 참고용)':'')+'</p>'
-      +'<div class="ui-chips ma-bud-pct" data-pct>'+[-20,-10,10,20].map(p=>'<button type="button" class="ui-chip" aria-pressed="false" data-p="'+p+'">'+(p>0?'+':'−')+Math.abs(p)+'%</button>').join('')+'</div></div>'
+      +'<p class="ma-bud-range">바꿀 수 있는 범위 <b>'+nat(lo)+' ~ '+nat(hi)+'</b> (지금의 −20% ~ +50%)'+(fx?' · 환율 '+fx.toLocaleString('ko-KR',{maximumFractionDigits:1})+'원 ('+fxDay.slice(5).replace('-','.')+' 기준 · 원화 칸은 참고용)':'')+'</p>'
+      +'<div class="ui-chips ma-bud-pct" data-pct>'+[-20,-10,10,20,50].map(p=>'<button type="button" class="ui-chip" aria-pressed="false" data-p="'+p+'">'+(p>0?'+':'−')+Math.abs(p)+'%</button>').join('')+'</div></div>'
       +(sc?'<div class="ma-bud-schbox"><span><b>'+budWhenTxt(sc.when)+' 예약</b> · '+nat(sc.from)+' → '+nat(sc.to)+(sc.by?' · '+esc(sc.by):'')+'</span><button type="button" class="ui-btn ghost sm" data-cancel>예약 취소</button></div>':'')
       +'<div class="ma-bud-when"><span>적용 시각 <em>한국 시간</em></span><div class="ui-tabs" data-when>'
       +'<button type="button" class="ui-tab active" data-value="">지금 바로</button>'
@@ -25193,7 +25194,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
       +'<div class="ma-gv-imp"><div><b data-now>'+nat(raw)+'</b><small>지금 '+krw(raw)+'</small></div><div class="is-hot"><b data-new>'+nat(raw)+'</b><small data-newk>바꾼 뒤 '+krw(raw)+'</small></div><div><b data-pc>0%</b><small>변화</small></div></div>'
       +'<ul class="ma-gv-note"><li>바뀌는 순간부터 적용됩니다. 메타는 하루에 예산보다 조금 더(최대 75%) 쓸 수 있고, 주 단위로 맞춥니다.</li>'
       +'<li>예약은 그 시각에 메타의 예산이 지금과 같을 때만 바꿉니다(그사이 누가 바꿨으면 하지 않음). 한 곳에 예약은 하나만 두고, 날짜 지정은 30일 안쪽까지 됩니다.</li>'
-      +'<li>메타 학습이 흔들리지 않도록 한 번에 20%까지만 바꿉니다. 누가 언제 바꿨는지 기록이 남습니다.</li>'
+      +'<li>한 번에 증액은 50%, 감액은 20%까지 바꿀 수 있습니다. 20%를 넘게 올리면 메타 학습이 다시 시작돼 며칠 성과가 흔들릴 수 있습니다. 누가 언제 바꿨는지 기록이 남습니다.</li>'
       +(cur!=='KRW'?'<li>이 광고계정은 '+cur+'로 결제됩니다. 원화는 '+(fxDay?fxDay.slice(5).replace('-','.')+' ':'')+'환율로 바꾼 참고 값이라, 원화로 적어도 메타에는 가까운 센트로 맞춘 '+cur+' 금액이 들어갑니다.</li>':'')+'</ul>'
       +'</div>'
       +'<div class="ma-gv-confirm">'
@@ -25232,8 +25233,8 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     });
     const paint=()=>{
       const pc=next&&raw?Math.round((next-raw)/raw*1000)/10:0, bad=!next?'새 하루 예산을 적어 주세요.'
-        :next===raw?'금액을 적거나 −20% ~ +20% 단추를 골라 주세요.'
-        :next<lo||next>hi?'한 번에 20%까지만 바꿀 수 있습니다('+nat(lo)+' ~ '+nat(hi)+').'
+        :next===raw?'금액을 적거나 −20% ~ +50% 단추를 골라 주세요.'
+        :next<lo||next>hi?'한 번에 증액은 50%, 감액은 20%까지만 바꿀 수 있습니다('+nat(lo)+' ~ '+nat(hi)+').'
         :mode==='day'&&!when?'예약할 날짜를 골라 주세요.'
         :when&&Date.parse(when)<=Date.now()+60e3?'이미 지난 시각입니다. 다른 날짜·시각을 골라 주세요.'
         :when&&budSchOf(id)?'이미 예약이 있습니다. 예약을 취소한 뒤 다시 해 주세요.':'';
@@ -25295,7 +25296,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     }catch(e){ return {ok:false,msg:'보내지 못했습니다: '+(e&&e.message||e)}; }
   }
   /* +n% · 원화는 100원 단위, 그 밖은 최소 단위(센트)로 */
-  function budStep(raw,p,unit){ const v=raw*(1+p/100); return unit===1?Math.round(v/100)*100:Math.round(v); }
+  function budStep(raw,p,unit){ const v=raw*(1+p/100), f=p>0?Math.floor:Math.ceil; return unit===1?f(+(v/100).toFixed(4))*100:f(+v.toFixed(4)); }
   async function budSend(lv,id,name,from,to,pw,when){
     const DB=window.BAROYAM_DB, a=acc();
     try{
