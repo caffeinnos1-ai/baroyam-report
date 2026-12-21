@@ -4547,6 +4547,17 @@ window.BAROYAM_FONT=(function(){
   .iv-num-c{color:var(--ivc)}
   .iv-num-c small{color:inherit!important;opacity:.75}
   @media (max-width:760px){ #ivAlList .pf-mix-row{grid-template-columns:1fr auto} #ivAlList .iv-al-rng,#ivAlList .iv-al-cols{grid-column:1/-1} }
+  /* 재고현황 · 유통기한 날짜마다 그 날짜에 속한 재고(유통기한 재고)를 따로 보이고, 숫자 칸 사이에 칼선(12-22 사용자 요청) ·
+     정상재고 = 모든 유통기한 재고를 더한 지금 재고 · 유통기한 재고 = 이지어드민 유통기한 칸 "수량 ( 날짜 )" 의 수량 */
+  .iv-list.iv-inv .iv-row{grid-template-columns:150px minmax(0,1fr) 110px 120px 170px}
+  .iv-inv .iv-row>span:nth-child(n+3){align-self:stretch;display:flex;align-items:center;justify-content:flex-end;
+    padding-left:14px;border-left:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
+  .iv-inv .iv-cols span:nth-child(5){text-align:right}
+  .iv-eq{font-size:14px;font-weight:600;color:var(--body);font-variant-numeric:tabular-nums}
+  .iv-eq small{margin-left:2px;font-size:11px;font-weight:600;color:var(--mute)}
+  .iv-eq.part{color:var(--warn)}
+  @media (max-width:760px){ .iv-list.iv-inv .iv-row{grid-template-columns:72px minmax(0,1fr) 62px 62px 92px}
+    .iv-inv .iv-row>span:nth-child(n+3){padding-left:8px} .iv-eq{font-size:13px} }
   .iv-blank{padding:56px 20px;border:1px dashed var(--line);border-radius:16px;text-align:center;font-size:13.5px;font-weight:500;color:var(--mute)}
   @media (max-width:760px){ .iv-row{grid-template-columns:84px minmax(0,1fr) 70px 112px;gap:8px;padding:0 12px} .iv-br small{display:none} .iv-nm{font-size:13px} }
   #opsTabs{align-items:center}
@@ -28643,7 +28654,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     /* 보일 이름에서 "01." 같은 번호를 지워도 순서가 흐트러지지 않게, 정렬은 이지어드민 이름(raw)으로 한다 */
     const list=inv.items.filter(x=>INV.hidden[ivKey(x)]==null).map(x=>{
       const exp=String(x.exp==null?'':x.exp).trim(), raw=String(x.name||'').trim(), shown=String(INV.names[ivKey(x)]||'').trim();
-      return {k:ivKey(x),brand:fixBrand(x),raw,name:shown||raw,stock:num(x.stock),exp,days:exp?expDays(exp):null};
+      return {k:ivKey(x),brand:fixBrand(x),raw,name:shown||raw,stock:num(x.stock),exp,expQty:num(x.expQty),days:exp?expDays(exp):null};
     }).filter(r=>r.raw).sort((a,b)=>a.brand.localeCompare(b.brand,'ko')||ordCmp(INV.order,a.k,b.k)||a.raw.localeCompare(b.raw,'ko',{numeric:true}));
     /* 검색 · 띄어 쓴 낱말이 브랜드·보일 이름·이지어드민 이름 어딘가에 모두 있으면 보인다 */
     const qw=String($('ivQ').value||'').toLowerCase().split(/\s+/).filter(Boolean);
@@ -28657,8 +28668,8 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     const rules=ivAlList(INV.alerts);
     list.forEach(r=>{ r.al=ivAlHit(rules,r.stock); });
     if(!groups.length){ $('ivGrid').innerHTML=blank(qw.length?'"'+esc($('ivQ').value.trim())+'" 에 맞는 상품이 없습니다':'받아 온 재고가 비어 있습니다'); return; }
-    $('ivGrid').innerHTML='<div class="iv-list" role="table" aria-label="재고현황">'
-      +'<div class="iv-row iv-cols" role="row"><span>브랜드</span><span>상품명</span><span>정상재고</span><span>유통기한</span></div>'
+    $('ivGrid').innerHTML='<div class="iv-list iv-inv" role="table" aria-label="재고현황">'
+      +'<div class="iv-row iv-cols" role="row"><span>브랜드</span><span>상품명</span><span>정상재고</span><span title="이 유통기한에 속한 재고 · 정상재고는 모든 유통기한 재고를 더한 수">유통기한 재고</span><span>유통기한</span></div>'
       +groups.map((g,gi)=>g.rows.map((r,i)=>{
         const isOut=r.stock!=null&&r.stock<=0;
         const tag=r.days==null?'':r.days<0?'<span class="iv-pill past">지남</span>':r.days<=SOON?'<span class="iv-pill soon">D-'+r.days+'</span>':'';
@@ -28668,6 +28679,9 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
           +'<span class="iv-stk">'+(r.stock==null?'–':isOut?'<span class="iv-pill out">품절</span>'
             :r.al?'<span class="iv-num-c" style="--ivc:'+ivAlVar(r.al.color)+'" title="'+esc(r.al.label||'위험재고')+' · '+ivAlRange(r.al)+'">'+comma(r.stock)+'<small>개</small></span>'
             :comma(r.stock)+'<small>개</small>')+'</span>'
+          /* 유통기한 재고가 정상재고보다 적으면(다른 날짜 재고가 섞임) 주황으로 · 그 날짜 재고만 먼저 나가야 함 */
+          +'<span class="iv-eq'+(r.expQty!=null&&r.stock!=null&&r.expQty<r.stock?' part':'')+'"'+(r.expQty!=null&&r.stock!=null&&r.expQty<r.stock?' title="정상재고 '+comma(r.stock)+'개 중 이 유통기한 재고"':'')+'>'
+            +(r.expQty==null?'–':comma(r.expQty)+'<small>개</small>')+'</span>'
           +'<span class="iv-ex">'+(r.exp?tag+'<span>'+esc(r.exp)+'</span>':'–')+'</span></div>';
       }).join('')).join('')+'</div>';
   }
