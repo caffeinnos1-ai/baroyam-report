@@ -6903,6 +6903,18 @@ window.BAROYAM_FONT=(function(){
     background:var(--btn);color:#fff;font-size:12px}
   .bdp-it.on .bdp-th s{display:grid}
   .bdp-nm{font-size:11.5px;color:var(--body);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+  /* 폴더로 고르기(12-23) · 폴더 모양은 드라이브 화면의 폴더 카드(.drv-folder)를 같이 쓴다 */
+  .bdp-dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px 14px;padding:0 4px}
+  .bdp.big .bdp-dirs{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .bdp-dirs+.bdp-grid{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .bdp-dirs .drv-folder-name{margin-top:7px;font-size:12.5px}
+  .bdp-dirs .drv-folder-name small{margin-left:5px;font-size:11.5px;font-weight:400;color:var(--mute)}
+  .bdp-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:13px;color:var(--mute)}
+  .bdp-crumb[hidden]{display:none}
+  .bdp-crumb i{font-style:normal}
+  .bdp-crumb b{padding:0 6px;font-weight:600;color:var(--ink)}
+  .bdp-crumb .ui-btn{padding:0 8px}
+  .bdp-dir{font-size:11px;color:var(--mute);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bdp-empty{padding:40px 10px;text-align:center;color:var(--mute);font-size:13px}
   .bdp-more{margin-top:12px}
   .bdp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
@@ -8859,9 +8871,9 @@ window.BAROYAM_FONT=(function(){
   /* 폴더 카드 · 연한 아이보리~노랑 그라데이션의 폴더 모양(왼쪽 위 탭이 달린 판 하나 · 앞판은 사용자 요청으로 뺌) ·
      안의 그림이 판 위에 놓인 종이처럼 보이고, 폴더 이름은 폴더 아래에 연한 글자로 둔다(개수는 말풍선에만) ·
      올리면 그림이 살짝 떠오른다 · 색은 폴더 전용 변수로 두고 다크 모드에서 어두운 황토로 바꾼다 */
-  .drv-view{--fold-a:#fffdf6;--fold-b:#fcf3d9;--fold-c:#fffbef;--fold-d:#f9eecb;--fold-edge:rgba(206,178,104,.24);
+  .drv-view,.bdp{--fold-a:#fffdf6;--fold-b:#fcf3d9;--fold-c:#fffbef;--fold-d:#f9eecb;--fold-edge:rgba(206,178,104,.24);
     --fold-shade:rgba(150,112,30,.11)}
-  html[data-theme="dark"] .drv-view{--fold-a:#38332a;--fold-b:#2d2920;--fold-c:#433d31;--fold-d:#363026;
+  html[data-theme="dark"] .drv-view,html[data-theme="dark"] .bdp{--fold-a:#38332a;--fold-b:#2d2920;--fold-c:#433d31;--fold-d:#363026;
     --fold-edge:rgba(230,200,120,.18);--fold-shade:rgba(0,0,0,.35)}
   .drv-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px 16px}
   .drv-lanes.s .drv-folders{grid-template-columns:repeat(auto-fill,minmax(144px,1fr))}
@@ -36885,7 +36897,7 @@ window.baroyamAsk=function(title,body,okText,opts){
           if(!res.ok) throw new Error('공지사항 폴더를 읽지 못했어요('+res.status+')');
           const j=await res.json(); pt=j.nextPageToken||'';
           (j.files||[]).forEach(f=>{
-            if(f.mimeType==='application/vnd.google-apps.folder'){ q.push([f.id,path+'/'+f.name]); return; }
+            if(f.mimeType==='application/vnd.google-apps.folder'){ q.push([f.id,path+' / '+f.name]); return; }
             const ext=String(f.fileExtension||MEXT[f.mimeType]||'').toLowerCase();
             if(!IMGX.test(ext)&&!VIDX.test(ext)) return;
             out.push({id:f.id,name:f.name,path:path,brand:'',product:'',kind:'공지사항',company:'바로얌',date:String(f.modifiedTime||'').slice(0,10),ext:ext,thumb:!!f.hasThumbnail||IMGX.test(ext),ntc:true});
@@ -36896,12 +36908,12 @@ window.baroyamAsk=function(title,body,okText,opts){
       /* 색인에 같은 파일이 있으면 공지 표시만 붙이고, 없으면 더한다 */
       const by=new Map((S.rows||[]).map(r=>[r.id,r]));
       (S.rows||[]).forEach(r=>{ if(r.ntc&&!out.some(o=>o.id===r.id)) delete r.ntc; });
-      out.forEach(o=>{ const h=by.get(o.id); if(h){ h.ntc=true; if(!IMGX.test(h.ext||'')&&!VIDX.test(h.ext||'')) h.ext=o.ext; } else if(S.rows) S.rows.push(o); });
+      out.forEach(o=>{ const h=by.get(o.id); if(h){ h.ntc=true; h.np=o.path; if(!IMGX.test(h.ext||'')&&!VIDX.test(h.ext||'')) h.ext=o.ext; } else if(S.rows) S.rows.push(o); });
       if(!S.rows) S.rows=out.slice();
     }catch(e){ console.error(e); NT.err=e.message||'공지사항 폴더를 읽지 못했어요'; }
     NT.busy=false; paint();
   }
-  const S={rows:null,loading:false,err:'',co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map(),sort:(function(){ try{ return localStorage.getItem('baroyam_bdp_sort')==='old'?'old':'new'; }catch(e){ return 'new'; } })()};
+  const S={rows:null,loading:false,err:'',dir:{},co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map(),sort:(function(){ try{ return localStorage.getItem('baroyam_bdp_sort')==='old'?'old':'new'; }catch(e){ return 'new'; } })()};
   let box=null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
@@ -36921,7 +36933,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       + '<input class="ui-field bdp-q" type="search" placeholder="파일명·브랜드·종류로 찾기" autocomplete="off">'
       + '<div class="bdp-row"><div class="ui-chips bdp-fmt"></div>'
       + '<div class="ui-tabs bdp-sort"><button type="button" class="ui-tab" data-value="new"'+(S.sort==='old'?'':' aria-selected="true"')+'>최신순</button><button type="button" class="ui-tab" data-value="old"'+(S.sort==='old'?' aria-selected="true"':'')+'>오래된순</button></div></div>'
-      + '</div>'
+      + '<div class="bdp-crumb" hidden></div></div>'
       + '<div class="bdp-note" hidden></div>'
       + '<div class="bdp-list" aria-live="polite"></div>'
       + '<footer class="bdp-foot"><span class="bdp-cnt"></span><button type="button" class="ui-btn sm ghost" data-clear hidden>고르기 해제</button></footer>';
@@ -36984,6 +36996,11 @@ window.baroyamAsk=function(title,body,okText,opts){
     if(e.target.closest('[data-x]')){ close(); return; }
     if(e.target.closest('[data-big]')){ setBig(!big); return; }
     if(e.target.closest('[data-clear]')){ S.pick.clear(); paintPick(); return; }
+    const d=e.target.closest('[data-bdir]'), up=e.target.closest('[data-bup]');
+    if(d||up){
+      if(d) enter(d.dataset.bdir); else dirNow().splice(+up.dataset.bup);
+      S.limit=PAGE; paint(); box.querySelector('.bdp-list').scrollTop=0; return;
+    }
     if(e.target.closest('[data-more]')){ S.limit+=PAGE; paint(); return; }
     if(e.target.closest('[data-retry]')){ tokenWarm(true); S.err=''; if(!S.rows) load(); else { paint(); ntcLoad(true); } return; }
     const f=e.target.closest('[data-fmt]');
@@ -37083,6 +37100,40 @@ window.baroyamAsk=function(title,body,okText,opts){
       return ws.every(w=>t.indexOf(w)>=0);
     }).sort((a,c)=>S.sort==='old'?String(a.date).localeCompare(String(c.date)):String(c.date).localeCompare(String(a.date)));
   }
+  /* ---------- 폴더로 고르기 (12-23 사용자 요청 · 사진이 한꺼번에 깔려 처음 고르기 어려움) ----------
+     고른 칩의 파일들이 든 드라이브 경로를 폴더로 보여 주고 눌러 들어간다 · 모두가 지나는 앞 칸은 건너뛴다 ·
+     갈래가 하나뿐인 속 폴더도 한 번에 지나간다(그래서 지금 자리의 한 칸은 이름 여러 개일 수 있다 · [[이름,…],…]) ·
+     자리는 칩마다 따로 기억하고, 검색 중에는 폴더 없이 모든 폴더에서 찾은 파일을 바로 보인다 */
+  function segs(r){ return String((S.sub[S.co]==='ntc'&&r.np)||r.path||'').split(' / '); }
+  function dirNow(){ const k=S.co+':'+S.sub[S.co]; return S.dir[k]||(S.dir[k]=[]); }
+  function common(rows){
+    let a=null;
+    rows.forEach(r=>{ const c=segs(r); if(!a){ a=c; return; } let i=0; while(i<a.length&&i<c.length&&a[i]===c[i]) i++; a=a.slice(0,i); });
+    return a||[];
+  }
+  function under(rows,at){ return rows.filter(r=>{ const c=segs(r); return at.every((x,i)=>c[i]===x); }); }
+  function where(rows){   /* 지금 폴더의 전체 경로 · 없어진 폴더면 있는 데까지 올라간다 */
+    const root=common(rows), D=dirNow(), full=()=>root.concat(...D);
+    while(D.length&&!under(rows,full()).length) D.pop();
+    return full();
+  }
+  function enter(name){
+    const rows=base(), at=where(rows), to=at.concat(name), all=common(under(rows,to));
+    if(all.length>at.length) dirNow().push(all.slice(at.length));
+  }
+  function dirCard(name,rows){
+    const pics=rows.slice().sort((a,c)=>String(c.date).localeCompare(String(a.date))).slice(0,4), four=pics.length===4;
+    return '<button type="button" class="drv-folder" data-bdir="'+esc(name)+'" title="'+esc(name)+'"><span class="drv-fold"><span class="drv-fold-back"></span>'
+      + '<span class="drv-folder-pics'+(four?'':' one')+'">'+(four?pics:pics.slice(0,1)).map(r=>'<span><img src="'+thumb(r.id,four?200:360)+'" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()"></span>').join('')+'</span></span>'
+      + '<span class="drv-folder-name">'+esc(name)+'<small>'+rows.length+'</small></span></button>';
+  }
+  function paintCrumb(){
+    const el=box.querySelector('.bdp-crumb'), D=dirNow(), q=String(S.q||'').trim();
+    el.hidden=!S.rows||(!D.length&&!q);
+    if(q){ el.textContent='모든 폴더에서 찾은 결과예요'; return; }
+    el.innerHTML='<button type="button" class="ui-btn sm soft" data-bup="'+Math.max(0,D.length-1)+'">‹ 뒤로</button><button type="button" class="ui-btn sm ghost" data-bup="0">전체 폴더</button>'
+      + D.map((x,i)=>'<i>›</i>'+(i===D.length-1?'<b title="'+esc(x.join(' / '))+'">'+esc(x[0])+'</b>':'<button type="button" class="ui-btn sm ghost" data-bup="'+(i+1)+'" title="'+esc(x.join(' / '))+'">'+esc(x[0])+'</button>')).join('');
+  }
   function paint(){
     if(!box) return;
     const L=box.querySelector('.bdp-list');
@@ -37090,16 +37141,25 @@ window.baroyamAsk=function(title,body,okText,opts){
     칩.innerHTML=(갈래[S.co]||[]).map(g=>{ const n=S.rows?(S.rows||[]).filter(r=>r.company===S.co&&g[2](r)).length:''; return '<button type="button" class="ui-chip" data-fmt="'+g[0]+'" aria-pressed="'+(g[0]===지금)+'">'+g[1]+(n!==''?' <b>'+n+'</b>':'')+'</button>'; }).join('');
     if(S.loading&&!S.rows){ L.innerHTML='<div class="bdp-empty">드라이브 목록을 읽는 중…</div>'; box.querySelector('.bdp-cnt').textContent=''; return; }
     if(S.err&&!S.rows){ L.innerHTML='<div class="bdp-empty">'+esc(S.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button></div>'; return; }
-    const all=rowsNow(), show=all.slice(0,S.limit);
-    L.innerHTML=show.length?('<div class="bdp-grid">'+show.map(r=>{
+    let all=rowsNow(), dirs='', dn=0; const q=!!String(S.q||'').trim();
+    if(!q){
+      const at=where(base()), sub={}, here=[];
+      under(all,at).forEach(r=>{ const c=segs(r); if(c.length>at.length) (sub[c[at.length]]=sub[c[at.length]]||[]).push(r); else here.push(r); });
+      const names=Object.keys(sub).sort((a,c)=>a.localeCompare(c,'ko',{numeric:true}));
+      dn=names.length; all=here;
+      if(dn) dirs='<div class="bdp-dirs">'+names.map(k=>dirCard(k,sub[k])).join('')+'</div>';
+    }
+    paintCrumb();
+    const show=all.slice(0,S.limit);
+    L.innerHTML=dirs+(show.length?('<div class="bdp-grid">'+show.map(r=>{
       const img=IMG.test(r.ext||''), vid=VID.test(r.ext||'');
       return '<div class="bdp-it'+(S.pick.has(r.id)?' on':'')+((BL.get(r.id)||{}).f?' ready':'')+'" data-id="'+esc(r.id)+'" title="'+esc(r.name+'\n'+r.path)+'">'
         + '<span class="bdp-th">'+(r.thumb||img||vid?'<img src="'+thumb(r.id)+'" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()">':'')
         + '<i>'+esc(String(r.ext||'').toUpperCase())+'</i>'+(vid?'<em>영상</em>':'')+'<s aria-hidden="true">✓</s><u aria-hidden="true"></u></span>'
-        + '<span class="bdp-nm">'+esc(r.name)+'</span></div>';
+        + '<span class="bdp-nm">'+esc(r.name)+'</span>'+(q?'<span class="bdp-dir">'+esc(segs(r).slice(-2).join(' › '))+'</span>':'')+'</div>';
     }).join('')+'</div>'+(all.length>show.length?'<button type="button" class="ui-btn sm soft block bdp-more" data-more>더 보기 ('+(all.length-show.length)+')</button>':''))
-      :'<div class="bdp-empty">'+(S.rows?(S.co==='바로얌'&&S.sub.바로얌==='ntc'&&!S.q&&!S.brand?(NT.busy?'상세페이지_공지 폴더를 읽는 중…':NT.err?esc(NT.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button>':'상세페이지_공지 폴더에 사진이 아직 없어요'):'맞는 파일이 없어요'):'')+'</div>';
-    box.querySelector('.bdp-cnt').textContent=all.length+'개';
+      :dn?'':'<div class="bdp-empty">'+(S.rows?(S.co==='바로얌'&&S.sub.바로얌==='ntc'&&!S.q&&!S.brand?(NT.busy?'상세페이지_공지 폴더를 읽는 중…':NT.err?esc(NT.err)+'<br><br><button type="button" class="ui-btn sm soft" data-retry>다시 시도</button>':'상세페이지_공지 폴더에 사진이 아직 없어요'):'맞는 파일이 없어요'):'')+'</div>');
+    box.querySelector('.bdp-cnt').textContent=(dn?'폴더 '+dn+'개'+(all.length?' · ':''):'')+(dn&&!all.length?'':'파일 '+all.length+'개');
     paintPick();
   }
   function paintPick(){
