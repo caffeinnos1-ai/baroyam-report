@@ -9485,78 +9485,46 @@ window.BAROYAM_FONT=(function(){
   /* ===== 브랜드전략실 · 버튼·칩·입력칸은 ui-* 만 쓰고, 여기는 배치(카드·진행 막대·체크리스트)만 둔다 ===== */
   .bs-wrap{padding:26px 48px 48px}
   @media (max-width:760px){ .bs-wrap{padding:20px 16px 32px} }
-  /* 왼쪽 목록 + 오른쪽 상세 */
-  .bs-split{display:block}
-  /* 미니 대시보드 · 브랜드전략실일 때만 .wrap 을 [미니 | 대시보드] 두 칸으로 벌린다 ·
-     .wrap 에는 overflow 가 없어 sticky 가 먹는다(.paper 안쪽은 overflow:hidden 이라 안 먹는다) */
-  .bs-mini{display:none}
-  /* 프로젝트 화면처럼 가운데가 아니라 왼쪽(사이드바 쪽)에 붙인다 */
-  body.view-is-brand .wrap{display:flex;align-items:flex-start;gap:22px;max-width:1440px;margin:0;padding-left:24px}
-  body.view-is-brand .wrap>.paper{flex:1;min-width:0}
-  body.view-is-brand .bs-mini{display:flex;flex-direction:column;gap:12px;flex:none;width:264px;
-    position:sticky;top:78px;max-height:calc(100vh - 96px);overflow:hidden;padding:18px 14px 14px;
-    background:var(--paper);border-radius:20px;
-    box-shadow:0 24px 60px -28px rgba(38,38,46,.24),0 2px 8px rgba(38,38,46,.05)}
-  @media (max-width:980px){
-    body.view-is-brand .wrap{flex-direction:column}
-    body.view-is-brand .bs-mini{position:static;width:auto;max-height:none}
-  }
-  .bs-mini-tools{display:flex;flex-direction:column;gap:8px}
+  /* 1번 화면 = 브랜드 고르기(#bsHome · 정사각형 카드) → 카드를 누르면 2번 화면 = 그 브랜드의 상세(#bsSplit) · 2026-12-28 사용자 */
+  #view-brand .bs-wrap{padding-top:22px}
+  .bs-home[hidden],.bs-split[hidden]{display:none}
+  .bs-split{max-width:1240px;margin:0 auto}
+  .bs-back{margin-bottom:12px}
+  .bs-home-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+  .bs-home-head h2{margin:0 auto 0 0;font-size:17px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
+  .bs-home-head h2 span{margin-left:4px;font-size:14px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+  .bs-home-head .bs-search{width:240px}
+  @media (max-width:760px){ .bs-home-head .bs-search{width:100%;order:3} .bs-home-head .ui-tabs{order:4} }
   .bs-search input{all:unset;flex:1;min-width:0;font:inherit;color:var(--ink)}
   .bs-search input::placeholder{color:var(--mute);font-weight:500}
   .bs-search:focus-within{border-color:var(--btn);box-shadow:var(--ui-ring)}
-  .bs-mini .ui-tab{height:28px;padding:0 10px;font-size:12px}
   /* 체크 단추 · 글자만 있던 것을 테두리 있는 단추 + 체크 아이콘으로 */
   .bs-check-btn svg{width:14px;height:14px}
   .bs-check-btn.is-full{background:var(--pos-soft);border-color:transparent;color:var(--pos)}
   .bs-check-btn.is-full:hover{border-color:var(--pos);color:var(--pos)}
-  .bs-mini-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px}
-  .bs-mini-head h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
-  .bs-mini-head span{font-size:12.5px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-  .bs-mini .bs-empty{border:0;padding:20px 8px;font-size:12.5px}
-  /* 브랜드 한 개 = 테두리 있는 네모 상자 · 고른 브랜드는 강조색 테두리 */
-  .bs-mini .bs-list{gap:8px}
-  /* 제목·새 브랜드·검색·정렬은 그대로 두고 브랜드 목록만 스크롤 · 테두리·포커스 링이 잘리지 않게 2px 여백 */
-  .bs-mini>*{flex:none}
-  body.view-is-brand .bs-mini>.bs-list{flex:1 1 auto;min-height:0;overflow-y:auto;margin:-2px;padding:2px}
-  @media (max-width:980px){ body.view-is-brand .bs-mini>.bs-list{max-height:420px} }
-  .bs-mini .bs-item{border:1px solid var(--line);background:var(--paper)}
-  .bs-mini .bs-item:hover{border-color:color-mix(in srgb,var(--btn) 45%,var(--line));background:var(--paper)}
-  .bs-mini .bs-item[aria-current="true"]{background:var(--btn-soft);border-color:var(--btn);box-shadow:none}
-  /* 2026-10-09 무채색 정리(사용자: "주황톤이 너무 많고 AI 티가 난다") · 상자 테두리 대신 줄 목록,
-     고른 브랜드는 연한 회색 바탕, 진행 막대는 글자색 계열, 출시 상태는 알약 대신 작은 글자 */
-  body.view-is-brand .bs-mini{box-shadow:none;border:1px solid var(--line);padding:16px 10px 10px}
-  .bs-mini-head{align-items:center;padding:0 6px}
-  .bs-mini-head h2 span{margin-left:4px;font-size:13px;font-weight:500;color:var(--mute)}
-  .bs-mini-tools{padding:0 2px}
-  .bs-mini .bs-list{gap:1px}
-  .bs-mini .bs-item{border:0;border-radius:10px;padding:9px 8px;background:none}
-  .bs-mini .bs-item:hover{background:var(--chip-flat)}
-  .bs-mini .bs-item[aria-current="true"]{background:var(--chip-flat);border:0}
-  .bs-mini .bs-item[aria-current="true"] .bs-item-name{color:var(--ink)}
-  .bs-mini .bs-thumb{width:34px;height:34px;border:0;background:var(--chip-flat);color:var(--body);font-weight:500}
-  .bs-mini .bs-item[aria-current="true"] .bs-thumb:not(:has(img)){background:var(--paper)}
-  .bs-mini .bs-item-name{font-size:13.5px;font-weight:500;color:var(--body)}
-  .bs-mini .bs-item-meta{font-weight:500;font-variant-numeric:tabular-nums}
-  .bs-mini .bs-item-meta .bs-prog-bar{height:3px}
-  .bs-mini .bs-prog-bar i{background:color-mix(in srgb,var(--ink) 55%,transparent)}
-  /* 100% 다 찬 브랜드만 강조색 막대·숫자 */
-  .bs-mini .bs-item-meta.is-full .bs-prog-bar i{background:var(--btn)}
-  .bs-mini .bs-item-meta.is-full span{color:var(--btn-soft-ink);font-weight:600}
-  .bs-mini .bs-item .bs-dday{padding:0;background:none;font-size:11.5px;font-weight:500;color:var(--mute)}
-  .bs-mini .bs-item .bs-dday.soon{color:var(--warn)}
-  .bs-mini .bs-item .bs-dday.over{color:var(--neg)}
-  .bs-mini .bs-item .bs-dday.done{color:var(--mute)}
-  .bs-list{display:flex;flex-direction:column;gap:4px}
-  .bs-item{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;
-    border:1px solid transparent;cursor:pointer;transition:var(--ui-ease)}
-  .bs-item:hover{background:var(--chip-flat)}
+  /* 브랜드 카드 · 가로세로 같은 정사각형 · 위는 대표 이미지(없으면 첫 글자), 아래는 이름·출시 상태·진행도 */
+  .bs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .bs-list>.bs-empty{grid-column:1/-1}
+  .bs-item{all:unset;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;aspect-ratio:1/1;overflow:hidden;
+    border:1px solid var(--line);border-radius:18px;background:var(--paper);cursor:pointer;transition:var(--ui-ease)}
+  .bs-item:hover{border-color:var(--btn);transform:translateY(-2px);box-shadow:var(--mh-card-shadow)}
   .bs-item:focus-visible{box-shadow:var(--ui-ring)}
-  .bs-item[aria-current="true"]{background:var(--paper);border-color:var(--btn);box-shadow:var(--mh-card-shadow)}
-  .bs-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .bs-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;color:var(--ink)}
-  .bs-item-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--mute)}
-  .bs-item-meta .bs-prog-bar{height:5px}
+  .bs-thumb{flex:1 1 0;min-height:0;display:grid;place-items:center;overflow:hidden;background:var(--chip-flat);
+    color:var(--mute);font-size:44px;font-weight:500}
+  /* 대표 이미지는 흰 바탕 JPEG 라 양옆도 흰색으로 두고, 자르지 않고 통째로 보인다 */
+  .bs-thumb.has-img{background:white}
+  .bs-thumb img{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+  .bs-item-main{flex:none;display:flex;flex-direction:column;gap:7px;padding:12px 14px 14px;border-top:1px solid var(--line)}
+  .bs-item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:600;color:var(--ink)}
+  .bs-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+  .bs-item .bs-prog-bar{flex:none;height:4px}
+  .bs-item .bs-prog-bar i{background:color-mix(in srgb,var(--ink) 55%,transparent)}
+  .bs-item.is-full .bs-prog-bar i{background:var(--btn)}
+  .bs-item.is-full .bs-item-pct{color:var(--btn-soft-ink);font-weight:600}
+  .bs-item .bs-item-meta .bs-dday{padding:0;background:none;font-size:12px;font-weight:500;color:var(--mute)}
+  .bs-item .bs-dday.soon{color:var(--warn)}
+  .bs-item .bs-dday.over{color:var(--neg)}
+  @media (max-width:560px){ .bs-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .bs-item-main{padding:9px 10px 10px;gap:5px} .bs-item-name{font-size:13px} .bs-thumb{font-size:32px} }
   .bs-empty{padding:40px 16px;text-align:center;border:1px dashed var(--line);border-radius:14px;
     color:var(--mute);font-size:13.5px;font-weight:500;line-height:1.7}
   .bs-main{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
@@ -9575,19 +9543,15 @@ window.BAROYAM_FONT=(function(){
   .bs-summary{padding:14px 16px 16px}
   .bs-summary textarea{min-height:96px;line-height:1.6;font-weight:500;resize:vertical;overflow:hidden}
   .bs-history .bs-group-head h3{letter-spacing:.06em}
-  /* 대표 이미지 · 머리줄 이름 왼쪽(52px) · 목록 썸네일(36px) · 둥근 네모 */
+  /* 대표 이미지 · 머리줄 이름 왼쪽(52px · 둥근 네모) · 목록 카드 */
   .bs-logo{all:unset;box-sizing:border-box;flex:none;width:52px;height:52px;border-radius:14px;overflow:hidden;cursor:pointer;
     display:grid;place-items:center;background:var(--bg);color:var(--mute);border:1.5px dashed var(--line);transition:var(--ui-ease)}
   .bs-logo:hover{border-color:var(--btn);color:var(--btn-soft-ink)}
   .bs-logo:focus-visible{box-shadow:var(--ui-ring)}
   .bs-logo.has-img{border:1px solid var(--line)}
-  .bs-logo img,.bs-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .bs-logo img{width:100%;height:100%;object-fit:cover;display:block}
   .bs-logo svg{width:22px;height:22px}
   .bs-main-head .bs-title{margin-left:2px}
-  .bs-thumb{flex:none;width:36px;height:36px;border-radius:10px;overflow:hidden;display:grid;place-items:center;
-    background:var(--bg);color:var(--mute);border:1px solid var(--line);font-size:14px;font-weight:600}
-  .bs-item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-  .bs-mini .bs-item{flex-direction:row;align-items:center;gap:10px}
   .bs-av .av-preview{border-radius:22px}
   .bs-av .av-stage-mask{border-radius:18%}
   .bs-av .av-foot .ui-btn.danger{margin-right:auto}
@@ -11112,25 +11076,6 @@ window.BAROYAM_FONT=(function(){
       </div>
     </div>
     <div class="wrap" id="mainWrap">
-    <!-- 브랜드전략실 브랜드 목록 · 대시보드(.paper) 바깥 왼쪽에 따로 뜬 작은 대시보드 ·
-         브랜드전략실 화면(body.view-is-brand)에서만 보이고, 스크롤을 따라온다 -->
-    <aside class="bs-mini" id="bsMini" aria-label="브랜드 목록">
-      <div class="bs-mini-head"><h2>브랜드 <span id="bsCount"></span></h2>
-        <button type="button" class="ui-btn sm" id="bsNewBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 브랜드
-        </button></div>
-      <div class="bs-mini-tools">
-        <label class="ui-field sm block bs-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input type="search" id="bsSearch" placeholder="브랜드 검색" autocomplete="off" aria-label="브랜드 검색">
-        </label>
-        <div class="ui-tabs block" id="bsSort" aria-label="출시일 정렬">
-          <button class="ui-tab" data-value="asc">출시일 오름차순</button>
-          <button class="ui-tab" data-value="desc">내림차순</button>
-        </div>
-      </div>
-      <div class="bs-list" id="bsGrid"></div>
-    </aside>
     <div class="paper" data-screen-label="매출·광고 성과 보고서">
 
       <div class="hero-view-tabs" id="heroViewTabs" style="display:none">
@@ -14199,8 +14144,28 @@ window.BAROYAM_FONT=(function(){
           </div>
           <div class="bs-wrap">
             <div class="bs-msg" id="bsMsg" hidden></div>
-            <!-- 브랜드 목록은 대시보드 바깥 왼쪽 미니 대시보드(#bsMini)에 있다 · 여기는 고른 브랜드의 상세만 -->
-            <div class="bs-split">
+            <!-- 1번 화면 · 브랜드 고르기(정사각형 카드) -->
+            <div class="bs-home" id="bsHome">
+              <div class="bs-home-head"><h2>브랜드 <span id="bsCount"></span></h2>
+                <label class="ui-field bs-search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+                  <input type="search" id="bsSearch" placeholder="브랜드 검색" autocomplete="off" aria-label="브랜드 검색">
+                </label>
+                <div class="ui-tabs" id="bsSort" aria-label="출시일 정렬">
+                  <button class="ui-tab" data-value="asc">출시일 오름차순</button>
+                  <button class="ui-tab" data-value="desc">내림차순</button>
+                </div>
+                <button type="button" class="ui-btn primary" id="bsNewBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 브랜드
+                </button>
+              </div>
+              <div class="bs-list" id="bsGrid"></div>
+            </div>
+            <!-- 2번 화면 · 고른 브랜드의 상세 -->
+            <div class="bs-split" id="bsSplit" hidden>
+              <button type="button" class="ui-btn bs-back" id="bsBackBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>브랜드 목록
+              </button>
               <div class="bs-main">
                 <div class="bs-main-head" id="bsMainHead" hidden>
                   <button type="button" class="bs-logo" id="bsLogoBtn" aria-label="브랜드 대표 이미지 넣기" title="브랜드 대표 이미지"></button>
@@ -18803,7 +18768,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     document.body.classList.toggle('view-is-wide',v==='home'||v==='project'||v==='drive');
     document.body.classList.toggle('view-is-project',v==='project');
     document.body.classList.toggle('view-is-brand',v==='brand');
-    document.body.classList.toggle('view-is-profit',v==='profit'||v==='insta'||v==='perf'||v==='content'||v==='channel'||v==='account'||v==='shop'||v==='create');   /* 판매채널도 마진표처럼 흰 판 + 배너(11-04) */   /* 인스타콘텐츠·퍼포먼스마케팅·유튜브콘텐츠도 손익처럼 흰 판을 넓게 */
+    document.body.classList.toggle('view-is-profit',v==='brand'||v==='profit'||v==='insta'||v==='perf'||v==='content'||v==='channel'||v==='account'||v==='shop'||v==='create');   /* 판매채널도 마진표처럼 흰 판 + 배너(11-04) */   /* 인스타콘텐츠·퍼포먼스마케팅·유튜브콘텐츠도 손익처럼 흰 판을 넓게 */
     if(v==='perf'&&window.baroyamMetaAds) window.baroyamMetaAds.open();
     if(v==='profit'&&window.baroyamProfitOpen) window.baroyamProfitOpen();
     if(v==='ops'&&window.baroyamOpsOpen) window.baroyamOpsOpen();
@@ -38092,15 +38057,48 @@ window.baroyamAsk=function(title,body,okText,opts){
   }
   function dot(s){ return s?s.slice(2).replace(/-/g,'.'):''; }
 
-  /* ---------- 왼쪽 목록 ---------- */
+  /* ---------- 화면 둘 · 브랜드 고르기(openId 없음) ↔ 고른 브랜드 상세 ----------
+     카드를 누를 때 방문 기록에 {bsBrand:id} 를 쌓아, 브라우저 뒤로가기로 목록에 돌아오고 새로고침해도 보던 브랜드가 열린다 */
+  let homeY=0;
+  function showPage(){
+    const on=!!openId, was=!$('bsSplit').hidden;
+    $('bsHome').hidden=on; $('bsSplit').hidden=!on;
+    if(!on) paintFloat(null);
+    if(on!==was&&window.baroyamCurrentView==='brand') window.scrollTo(0,on?0:homeY);
+  }
+  function remember(id){ try{ history.pushState(id?{bsBrand:id}:null,'',location.href); }catch(e){} }
+  function pick(id){ if(!find(id)) return; homeY=window.scrollY; remember(id); openDetail(id); }
+  function toHome(push){
+    if(!openId) return;
+    if(push) remember(null);
+    openId=null; renderGrid();
+  }
+  /* 다른 메뉴에서 들어올 때 · 방문 기록에 보던 브랜드가 있으면(뒤로가기·새로고침) 그 브랜드, 아니면 목록부터 */
+  function enter(){
+    const s=history.state; openId=(s&&s.bsBrand)||null;
+    open(); renderGrid();
+  }
+  window.addEventListener('popstate',function(e){
+    if(window.baroyamCurrentView!=='brand') return;
+    const id=e.state&&e.state.bsBrand;
+    if(id&&find(id)&&!find(id).deletedAt) openDetail(id); else toHome(false);
+  });
+  $('bsBackBtn').addEventListener('click',function(){ toHome(true); });
+  /* 상세를 보다가 사이드바의 브랜드전략실을 다시 누르면 목록으로 */
+  document.querySelectorAll('.sidebar .sb-item[data-view="brand"]').forEach(function(n){
+    n.addEventListener('click',function(e){ if(e.isTrusted) toHome(true); });
+  });
+
+  /* ---------- 브랜드 카드 목록 ---------- */
   function renderGrid(){
     const list=live();
     $('bsCount').textContent=list.length?String(list.length):'';
-    /* 고른 브랜드가 없거나 지워졌으면 첫 브랜드를 고른다 */
-    if(!openId||!list.some(function(b){ return b.id===openId; })){
+    /* 보던 브랜드가 지워졌으면 목록으로(아직 받는 중이면 기다린다) */
+    if(openId&&!list.some(function(b){ return b.id===openId; })&&!(loading&&!list.length)){
       openId=null;
       $('bsDetailBody').dataset.id='';
     }
+    showPage();
     if(!list.length){
       $('bsGrid').innerHTML='<div class="bs-empty">'+(loading?'불러오는 중…':'아직 등록된 브랜드가 없어요.<br>위 <b>새 브랜드</b>로 등록해 보세요.')+'</div>';
       $('bsMainHead').hidden=true;
@@ -38116,12 +38114,11 @@ window.baroyamAsk=function(title,body,okText,opts){
       if(ka!==kb) return (ka<kb?-1:1)*dir;
       return (a.createdAt||0)-(b.createdAt||0);
     });
-    if(!openId) openId=list[0].id;
-    /* 검색 · 이름과 장점·인사이트에서 찾는다(고른 브랜드는 목록에서 안 보여도 오른쪽에 그대로 둔다) */
+    /* 검색 · 이름과 장점·인사이트에서 찾는다 */
     const q=query.trim().toLowerCase();
     const shown=q?list.filter(function(b){ return ((b.name||'')+' '+(b.summary||'')).toLowerCase().indexOf(q)>=0; }):list;
     $('bsGrid').innerHTML=shown.length?shown.map(item).join(''):'<div class="bs-empty">"'+esc(query.trim())+'"에 맞는 브랜드가 없어요.</div>';
-    if($('bsDetailBody').dataset.id!==openId) openDetail(openId);
+    if(openId&&$('bsDetailBody').dataset.id!==openId) openDetail(openId);
   }
   /* 검색어·정렬 · 정렬은 이 브라우저에 기억한다 */
   const SORT_KEY='baroyam_brand_sort';
@@ -38136,11 +38133,12 @@ window.baroyamAsk=function(title,body,okText,opts){
   if(sortTabs) sortTabs.set(sortDir);
   function item(b){
     const p=progress(b), d=dday(b);
-    return '<button type="button" class="bs-item" data-id="'+esc(b.id)+'" aria-current="'+(b.id===openId)+'">'
-      +'<span class="bs-thumb" aria-hidden="true">'+(imageOf(b)?'<img alt="" src="'+esc(imageOf(b))+'">':esc((b.name||'?').trim().charAt(0)))+'</span>'
-      +'<span class="bs-item-main"><div class="bs-item-top"><span class="bs-item-name">'+esc(b.name||'(이름 없음)')+'</span><span class="bs-dday '+d.c+'">'+esc(d.t)+'</span></div>'
-      +'<div class="bs-item-meta'+(p.pct>=100?' is-full':'')+'"><div class="bs-prog-bar"><i style="width:'+p.pct+'%"></i></div><span>'+p.pct+'%</span></div>'
-      +'</span></button>';
+    const img=imageOf(b);
+    return '<button type="button" class="bs-item'+(p.pct>=100?' is-full':'')+'" data-id="'+esc(b.id)+'" title="'+esc(b.name||'')+'">'
+      +'<span class="bs-thumb'+(img?' has-img':'')+'" aria-hidden="true">'+(img?'<img alt="" src="'+esc(img)+'">':esc((b.name||'?').trim().charAt(0)))+'</span>'
+      +'<span class="bs-item-main"><span class="bs-item-name">'+esc(b.name||'(이름 없음)')+'</span>'
+      +'<span class="bs-item-meta"><span class="bs-dday '+d.c+'">'+esc(d.t)+'</span><span class="bs-item-pct">'+p.pct+'%</span></span>'
+      +'<span class="bs-prog-bar"><i style="width:'+p.pct+'%"></i></span></span></button>';
   }
   function msg(t){ const m=$('bsMsg'); m.textContent=t||''; m.hidden=!t; }
 
@@ -38397,19 +38395,18 @@ window.baroyamAsk=function(title,body,okText,opts){
     brands.push(b);
     mark(b.id);
     $('bsNewDlg').hidden=true;
-    openId=b.id; renderGrid();
+    renderGrid(); pick(b.id);
   });
 
   /* ---------- 상세 ---------- */
   function openDetail(id){
     const b=find(id); if(!b) return;
-    openId=id; linkFormFor=null;
+    openId=id; linkFormFor=null; showPage();
     moveOldFv(b);
     $('bsDetailTitle').value=b.name||'';
     paintLogo(b);
     $('bsMainHead').hidden=false;
     paintLaunch(b);
-    $('bsGrid').querySelectorAll('.bs-item').forEach(function(x){ x.setAttribute('aria-current',String(x.dataset.id===id)); });
     const info='<div class="bs-group bs-history"><div class="bs-group-head"><h3>HISTORY</h3></div>'
       +'<div class="bs-summary"><textarea class="ui-field block" data-f="summary" maxlength="3000" aria-label="제품 장점·인사이트"'
       +' placeholder="제품에 대한 모든 장점과 인사이트를 입력하세요">'+esc(b.summary)+'</textarea></div></div>';
@@ -39313,13 +39310,14 @@ window.baroyamAsk=function(title,body,okText,opts){
     const ok=window.baroyamAsk?await window.baroyamAsk('"'+(b.name||'브랜드')+'"를 지울까요?','체크리스트와 메모도 함께 목록에서 사라집니다.'):confirm('지울까요?');
     if(!ok) return;
     b.deletedAt=Date.now(); mark(b.id,'info','deletedAt');
+    try{ history.replaceState(null,'',location.href); }catch(e){}
     openId=null; renderGrid();
   });
 
   /* ---------- 공통 ---------- */
   $('bsNewBtn').addEventListener('click',openNew);
   $('bsGrid').addEventListener('click',function(e){
-    const c=e.target.closest('.bs-item'); if(c&&c.dataset.id!==openId) openDetail(c.dataset.id);
+    const c=e.target.closest('.bs-item'); if(c) pick(c.dataset.id);
   });
   $('bsNewDlg').addEventListener('click',function(e){
     if(e.target===$('bsNewDlg')||e.target.closest('[data-bs-close]')) $('bsNewDlg').hidden=true;
@@ -39590,7 +39588,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   });
   av.clear.addEventListener('click',function(){ setImage(''); avPaintPreview(); avSay('이미지를 지웠어요',true); });
 
-  window.baroyamBrandOpen=open;
+  window.baroyamBrandOpen=enter;
 })();
 </script>
 <script>
