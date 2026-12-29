@@ -6869,6 +6869,9 @@ window.BAROYAM_FONT=(function(){
   .bdp-head .ui-btn{color:#fff;background:rgba(255,255,255,.14)}
   .bdp-head .ui-btn:hover{background:rgba(255,255,255,.28)}
   .bdp-head>svg{width:18px;height:18px;flex:none}
+  .bdp-head .bdp-sync svg{width:16px;height:16px}
+  .bdp-head .bdp-sync.on{background:rgba(255,255,255,.28);cursor:default}
+  .bdp-head .bdp-sync.on svg{animation:sbspin .8s linear infinite}
   .bdp-head b{font-weight:600;font-size:14px}
   .bdp-tip{flex:1;min-width:0;font-size:12px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bdp-bar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -36123,6 +36126,176 @@ window.baroyamAsk=function(title,body,okText,opts){
     });
     줄표={}; 줄들.forEach(function(r){ 줄표[r.아이디]=r; });
   }
+  /* ---------- 빠른 업데이트 (12-29 사용자 요청 · 바로얌 드라이브 창의 업데이트 단추) ----------
+     위 새로고침은 모든 뿌리폴더를 하나씩 열어 봐서 오래 걸린다 · 여기는 고른 회사 폴더 하나만 빠르게 맞춘다:
+     ① 폴더 지도를 한 번에 받고(폴더마다 묻지 않음 · 창을 열 때 미리 받아 둠) ② 최근 바뀐 파일을 먼저 보여 준 뒤
+     ③ 폴더 10개씩 묶어 전체를 맞춘다 · 실제 폴더로 재니 하나씩 약 25초 → 묶어서 약 7초 ·
+     묶어 물으면 드라이브가 몇 개를 빠뜨릴 때가 있어(8,084개 중 12개), 안 보이는 파일은 하나씩 다시 물어
+     휴지통·다른 곳으로 간 것이 확인될 때만 목록에서 뺀다 · 저장은 바뀐 줄만 saveMerged 로 얹는다 */
+  const 빠른뿌리={
+    '바로얌':{아이디:'1cF5hm4j_3QJVdDwM35NCGtC9ZUvxkDtF',앞:'★바로얌 / ',듦:function(p){ return 제품자산경로(p); }},
+    '메타광고':{아이디:더한뿌리['메타광고'],이름:'메타광고',듦:function(p){ return String(p||'').split(' / ')[0]==='메타광고'; }}
+  };
+  const 빠른칸='files(id,name,mimeType,modifiedTime,size,parents)';
+  let 빠른중=false, 지도기억=null, 지도약속=null, 못올림={바뀐:{},뺀:[]};   /* 못올림 · 저장에 실패한 고침 · 다음에 누를 때 같이 올린다 */
+  async function 빠른묻기(주소, 토큰, 없어도){
+    for(let 시도=0;시도<4;시도++){
+      const 답=await fetch(주소,{headers:{Authorization:'Bearer '+토큰}});
+      if(답.ok) return 답.json();
+      if(답.status===401) 권한만료();
+      if(없어도&&답.status===404) return null;
+      /* 403 은 너무 빨리 물었을 때도 온다 · 잠깐 쉬고 다시 묻는다 */
+      if(답.status===429||답.status===403||답.status>=500){ await 쉬기(500*Math.pow(2,시도)); continue; }
+      throw new Error('드라이브 오류 '+답.status);
+    }
+    throw new Error('드라이브가 응답하지 않아요');
+  }
+  async function 빠른목록(조건, 토큰, 최대쪽){
+    const 모음=[]; let 쪽표='', 쪽=0, 다=true;
+    do{
+      const q=new URLSearchParams({q:조건+' and trashed = false',pageSize:'1000',supportsAllDrives:'true',
+        includeItemsFromAllDrives:'true',fields:'nextPageToken,incompleteSearch,'+빠른칸});
+      if(쪽표) q.set('pageToken',쪽표);
+      const 묶음=await 빠른묻기(드라이브API+'?'+q.toString(),토큰);
+      (묶음.files||[]).forEach(function(f){ 모음.push(f); });
+      if(묶음.incompleteSearch) 다=false;
+      쪽표=묶음.nextPageToken||'';
+      if(쪽표&&최대쪽&&++쪽>=최대쪽){ 다=false; break; }
+    }while(쪽표);
+    return {줄:모음,다:다};
+  }
+  /* 폴더 지도 · {폴더 아이디:{이름,부모}} · 폴더가 아주 많으면 5쪽까지만 받고 나머지는 훑다가 만나는 대로 더한다 */
+  function 지도받기(토큰){
+    if(지도약속) return 지도약속;
+    지도약속=빠른목록("mimeType = '"+폴더종류+"'",토큰,5).then(function(답){
+      const 표={}; 답.줄.forEach(function(f){ 표[f.id]={이름:f.name,부모:(f.parents||[])[0]||''}; });
+      지도기억={표:표,다:답.다}; return 지도기억;
+    }).finally(function(){ 지도약속=null; });
+    return 지도약속;
+  }
+  function 병렬(것들, 수, 일){
+    let i=0;
+    const 일꾼=async function(){ while(i<것들.length) await 일(것들[i++]); };
+    return Promise.all(Array.from({length:수},일꾼));
+  }
+  /* 폴더 아이디 → 화면에 쓰는 경로 · 뿌리 아래가 아니면 '' */
+  function 폴더경로(표, 아이디, 뿌리아이디, 뿌리경로){
+    const 칸=[]; let 지금=아이디, 돎=0;
+    while(지금&&지금!==뿌리아이디&&돎++<40){ const f=표[지금]; if(!f) return ''; 칸.unshift(f.이름); 지금=f.부모; }
+    return 지금===뿌리아이디?[뿌리경로].concat(칸).join(' / '):'';
+  }
+  const 견줄칸=['이름','경로','브랜드','제품','자산종류','판매처','날짜','크기'];
+  /* 화면 목록에 줄들을 얹고(있으면 바꿈) 정말 달라진 줄만 돌려준다 */
+  function 줄얹기(새것){
+    const 달라짐=[]; let 새로=0;
+    새것.forEach(function(r){
+      const 옛=줄표[r.아이디];
+      if(옛&&견줄칸.every(function(k){ return String(옛[k]==null?'':옛[k])===String(r[k]==null?'':r[k]); })) return;
+      if(옛) Object.assign(옛,r); else { 줄들.push(r); 줄표[r.아이디]=r; 새로++; }
+      달라짐.push(r);
+    });
+    return {줄:달라짐,새로:새로};
+  }
+  async function 빠른업데이트(회사값, 중간){
+    if(빠른중||새로고치는중) throw new Error('이미 업데이트하는 중이에요');
+    const 곳=빠른뿌리[회사값]; if(!곳||!window.BAROYAM_DB) throw new Error('이 탭은 업데이트할 수 없어요');
+    const 토큰P=드라이브토큰();          /* 클릭 순간에 불러야 허락 창이 막히지 않는다 */
+    토큰P.catch(function(){});
+    빠른중=true;
+    try{
+      const 토큰=await 토큰P;
+      while(읽는중) await 쉬기(80);
+      if(!줄들) await 열기();
+      if(!줄들) throw new Error('드라이브 목록을 읽지 못했어요');
+      const 옛지도=지도기억, 새지도P=지도받기(토큰);
+      const 부터=new Date((Date.parse(갱신시각)||Date.now()-7*864e5)-2*864e5).toISOString().slice(0,19);
+      const 최근P=빠른목록("mimeType != '"+폴더종류+"' and (modifiedTime > '"+부터+"' or createdTime > '"+부터+"')",토큰,3);
+      const 사전P=window.BAROYAM_DB.loadSetting(사전열쇠,true);
+      const 이름P=곳.이름?Promise.resolve({name:곳.이름}):빠른묻기(드라이브API+'/'+곳.아이디+'?supportsAllDrives=true&fields=id,name',토큰);
+      [새지도P,최근P,사전P,이름P].forEach(function(p){ p.catch(function(){}); });
+      const 사전=사전보강(await 사전P);
+      if(!사전) throw new Error('분류 사전을 읽지 못했어요');
+      const 뿌리경로=(곳.앞||'')+(await 이름P).name;
+      const 줄로=function(files, 표){
+        const 자산=[];
+        files.forEach(function(f){
+          if(f.mimeType===폴더종류) return;
+          let 경로=''; (f.parents||[]).some(function(p){ return !!(경로=폴더경로(표,p,곳.아이디,뿌리경로)); });
+          if(경로) 자산.push({아이디:f.id,이름:f.name,경로:경로,종류코드:f.mimeType||'',수정일:String(f.modifiedTime||'').slice(0,10),크기:Number(f.size||0)});
+        });
+        return 분류하기(자산,사전);
+      };
+      const 바뀐={}; let 새로=0;
+      const 담기=function(것){ 것.줄.forEach(function(r){ 바뀐[r.아이디]=r; }); 새로+=것.새로; return 것.줄.length; };
+
+      /* ② 최근 바뀐 것 먼저 · 받아 둔 지도가 있으면 새 지도를 기다리지 않는다 */
+      const 최근=(await 최근P).줄;
+      if(담기(줄얹기(줄로(최근,(옛지도||await 새지도P).표)))&&중간) 중간({새로:새로,바뀐:Object.keys(바뀐)});
+
+      /* ③ 전체 맞추기 · 지도에 없던 폴더를 만나면 따로 하나씩 더 묻는다(묶으면 그런 폴더의 파일이 빠졌다) */
+      const 지도=await 새지도P, 표=Object.assign({},지도.표), 본폴더=new Set([곳.아이디]), 찾은=[];
+      Object.keys(표).forEach(function(id){ if(폴더경로(표,id,곳.아이디,뿌리경로)) 본폴더.add(id); });
+      let 물을=Array.from(본폴더), 묶음수=10;
+      while(물을.length){
+        const 묶음=[], 다음=[];
+        for(let i=0;i<물을.length;i+=묶음수) 묶음.push(물을.slice(i,i+묶음수));
+        await 병렬(묶음,12,async function(ids){
+          const 답=await 빠른목록('('+ids.map(function(id){ return "'"+id+"' in parents"; }).join(' or ')+')',토큰);
+          답.줄.forEach(function(f){
+            찾은.push(f);
+            if(f.mimeType!==폴더종류||본폴더.has(f.id)) return;
+            본폴더.add(f.id); 다음.push(f.id);
+            표[f.id]={이름:f.name,부모:(f.parents||[]).find(function(p){ return 본폴더.has(p); })||''};
+          });
+        });
+        물을=다음; 묶음수=지도.다?1:10;
+      }
+      const 있음=new Set(찾은.map(function(f){ return f.id; }));
+      담기(줄얹기(줄로(찾은,표)));
+
+      /* 목록에는 있는데 이번에 안 보인 파일 · 하나씩 확인해 정말 없어진 것만 뺀다 */
+      const 안보임=줄들.filter(function(r){ return 곳.듦(r.경로)&&!있음.has(r.아이디); }), 뺄=[], 되찾은=[];
+      await 병렬(안보임,12,async function(r){
+        const f=await 빠른묻기(드라이브API+'/'+encodeURIComponent(r.아이디)+'?supportsAllDrives=true&fields=id,name,mimeType,modifiedTime,size,parents,trashed',토큰,true);
+        if(!f||f.trashed){ 뺄.push(r.아이디); return; }
+        const 부모=f.parents||[];
+        if(부모.some(function(p){ return 폴더경로(표,p,곳.아이디,뿌리경로); })) 되찾은.push(f);
+        else if(지도.다&&부모.length&&부모.every(function(p){ return !!표[p]; })) 뺄.push(r.아이디);   /* 이 폴더 밖으로 옮김 */
+      });
+      담기(줄얹기(줄로(되찾은,표)));
+      const 뺄것=new Set(뺄);
+      if(뺄.length){ 줄들=줄들.filter(function(r){ return !뺄것.has(r.아이디); }); 뺄.forEach(function(id){ delete 줄표[id]; delete 바뀐[id]; }); }
+
+      const 바꿀=Object.keys(바뀐); let 저장됨=true;
+      못올림.뺀.forEach(function(id){ if(!줄표[id]) 뺄것.add(id); });
+      Object.keys(못올림.바뀐).forEach(function(id){ if(줄표[id]&&!바뀐[id]) 바뀐[id]=줄표[id]; });
+      const 올릴=Object.keys(바뀐);
+      if(올릴.length||뺄것.size){
+        let 결과=null;
+        const 답=await window.BAROYAM_DB.saveMerged(열쇠,function(v){
+          const 글=typeof v==='string'; let d=v;
+          if(글){ try{ d=JSON.parse(v); }catch(e){ d=null; } }
+          if(!d||!Array.isArray(d['줄'])||!Array.isArray(d['칸'])) return v;
+          const 칸=d['칸'], 아이디칸=칸.indexOf('아이디'), 남은=new Set(올릴);
+          const 적기=function(r){ return 칸.map(function(k){ return r[k]==null?'':r[k]; }); };
+          const 줄=[];
+          d['줄'].forEach(function(x){
+            const id=x[아이디칸]; if(뺄것.has(id)) return;
+            if(바뀐[id]){ if(남은.delete(id)) 줄.push(적기(바뀐[id])); } else 줄.push(x);
+          });
+          남은.forEach(function(id){ 줄.push(적기(바뀐[id])); });
+          결과=d=Object.assign({},d,{'줄':줄});
+          return 글?JSON.stringify(d):d;
+        });
+        저장됨=!!(답!=null&&결과);
+        if(저장됨){ 줄들적용(결과); 못올림={바뀐:{},뺀:[]}; }
+        else 못올림={바뀐:바뀐,뺀:Array.from(뺄것)};
+        Array.from(상태.선택).forEach(function(id){ if(!줄표[id]) 상태.선택.delete(id); });
+        그리기(); 선택표시();
+      }
+      return {새로:새로,바뀐:바꿀,뺀:뺄.length,저장됨:저장됨};
+    }finally{ 빠른중=false; }
+  }
   function 겹침없는이름(쓴이름, 이름){
     if(!쓴이름[이름]){ 쓴이름[이름]=1; return 이름; }
     const 점=이름.lastIndexOf('.'), n=++쓴이름[이름];
@@ -36823,6 +36996,12 @@ window.baroyamAsk=function(title,body,okText,opts){
   window.baroyamDriveUpload=function(회사값, 끝, 파일들){ 업열기(회사값||'바로얌', 파일들||null, false, 끝); };
   /* 다른 화면이 드라이브 파일을 받을 때 · 이 화면의 저장과 같은 방식(개별/ZIP) */
   window.baroyamDriveSave=function(것들, 방식, 알림, 묶음앞){ return 내려받기(것들, 방식, 알림, 묶음앞); };
+  /* 떠 있는 드라이브 창의 업데이트 단추 · 폴더 지도는 창을 열 때 미리 받아 둔다(이미 권한이 있을 때만) */
+  window.baroyamDriveQuick=빠른업데이트;
+  window.baroyamDriveQuickWarm=function(){
+    const t=window.baroyamGoogleToken&&window.baroyamGoogleToken.saved();
+    if(t&&!지도기억) 지도받기(t).catch(function(){});
+  };
   /* 다른 화면(브랜드전략실 파일 넣기)이 드라이브 색인을 빌려 쓴다 · 아직 안 읽었으면 이 화면과 같은 방법으로 한 번 읽는다 */
   window.baroyamDriveIndex=async function(){
     while(읽는중) await new Promise(function(r){ setTimeout(r,120); });
@@ -36861,6 +37040,14 @@ window.baroyamAsk=function(title,body,okText,opts){
   /* 공지사항 폴더 직접 읽기 · 하위 폴더까지 · 5분 기억 */
   const NT={rows:null,at:0,busy:false,err:''};
   const MEXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'};
+  function ntcMerge(){
+    const out=NT.rows; if(!out) return;
+    /* 색인에 같은 파일이 있으면 공지 표시만 붙이고, 없으면 더한다 */
+    const by=new Map((S.rows||[]).map(r=>[r.id,r]));
+    (S.rows||[]).forEach(r=>{ if(r.ntc&&!out.some(o=>o.id===r.id)) delete r.ntc; });
+    out.forEach(o=>{ const h=by.get(o.id); if(h){ h.ntc=true; h.np=o.path; if(!IMGX.test(h.ext||'')&&!VIDX.test(h.ext||'')) h.ext=o.ext; } else if(S.rows) S.rows.push(o); });
+    if(!S.rows) S.rows=out.slice();
+  }
   async function ntcLoad(force){
     const G=window.baroyamGoogleToken; if(!G||NT.busy) return;
     if(!force&&NT.rows&&Date.now()-NT.at<3e5) return;
@@ -36887,18 +37074,15 @@ window.baroyamAsk=function(title,body,okText,opts){
         }while(pt);
       }
       NT.rows=out; NT.at=Date.now();
-      /* 색인에 같은 파일이 있으면 공지 표시만 붙이고, 없으면 더한다 */
-      const by=new Map((S.rows||[]).map(r=>[r.id,r]));
-      (S.rows||[]).forEach(r=>{ if(r.ntc&&!out.some(o=>o.id===r.id)) delete r.ntc; });
-      out.forEach(o=>{ const h=by.get(o.id); if(h){ h.ntc=true; h.np=o.path; if(!IMGX.test(h.ext||'')&&!VIDX.test(h.ext||'')) h.ext=o.ext; } else if(S.rows) S.rows.push(o); });
-      if(!S.rows) S.rows=out.slice();
+      ntcMerge();
     }catch(e){ console.error(e); NT.err=e.message||'공지사항 폴더를 읽지 못했어요'; }
     NT.busy=false; paint();
   }
   const S={rows:null,loading:false,err:'',dir:{},co:'바로얌',sub:{바로얌:'rep',메타광고:'vid'},q:'',brand:'',limit:PAGE,pick:new Map(),sort:(function(){ try{ return localStorage.getItem('baroyam_bdp_sort')==='old'?'old':'new'; }catch(e){ return 'new'; } })()};
   let box=null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
+  const FRESH=new Map();   /* 방금 바뀐 파일은 브라우저에 남은 옛 썸네일 대신 새로 받는다 */
+  const thumb=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400)+(FRESH.has(id)?'&t='+FRESH.get(id):'');
 
   function build(){
     box=document.createElement('section');
@@ -36907,6 +37091,7 @@ window.baroyamAsk=function(title,body,okText,opts){
       '<header class="bdp-head" data-move>'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8 21 19.4H3Z"/><path d="M12 3.8v9.1M12 12.9 3.9 19.1M12 12.9l8.1 6.2"/></svg>'
       + '<b>바로얌 드라이브</b><span class="bdp-tip">사진을 끌어 올릴 곳에 놓으세요</span>'
+      + '<button type="button" class="ui-btn sm icon ghost bdp-sync" data-sync title="드라이브 최신 사진으로 업데이트" aria-label="드라이브 최신 사진으로 업데이트"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.5M3.5 4.5v5h5M4 13a8 8 0 0 0 14.3 4l2.2-2.5M20.5 19.5v-5h-5"/></svg></button>'
       + '<button type="button" class="ui-btn sm icon ghost bdp-bigbtn" data-big title="탭 늘리기" aria-label="탭 늘리기"><svg class="i-exp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-col" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>'
       + '<button type="button" class="ui-btn sm icon ghost" data-x aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
       + '</header>'
@@ -36976,6 +37161,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   function onClick(e){
     if(noClick) return;
     if(e.target.closest('[data-x]')){ close(); return; }
+    if(e.target.closest('[data-sync]')){ sync(); return; }
     if(e.target.closest('[data-big]')){ setBig(!big); return; }
     if(e.target.closest('[data-clear]')){ S.pick.clear(); paintPick(); return; }
     const d=e.target.closest('[data-bdir]'), up=e.target.closest('[data-bup]');
@@ -37069,6 +37255,34 @@ window.baroyamAsk=function(title,body,okText,opts){
     catch(e){ console.error(e); S.err=e.message||'드라이브 목록을 읽지 못했어요'; }
     S.loading=false; paint(); ntcLoad(false);
   }
+  /* ---------- 업데이트 (12-29 사용자 요청) ----------
+     지금 탭(쇼핑몰 = 제품 자산 폴더 + 공지사항 · 광고소재 = 메타광고 폴더)의 최신 사진을 드라이브에서 바로 받아 온다 ·
+     새로 올라온 것부터 먼저 보이고 이어서 나머지를 맞춘다 · 보던 폴더와 고른 사진은 그대로 */
+  let syncing=false, syncT=null;
+  async function takeRows(ids){
+    (ids||[]).forEach(id=>{ FRESH.set(id,Date.now()); BL.delete(id); });
+    const keep=(S.rows||[]).filter(r=>r.ntc), rows=await window.baroyamDriveIndex(), has=new Set(rows.map(r=>r.id));
+    keep.forEach(r=>{ if(!has.has(r.id)&&(!NT.rows||NT.rows.some(o=>o.id===r.id))) rows.push(r); });
+    S.rows=rows; S.err=''; ntcMerge();
+    if(!NT.busy) S.pick.forEach((v,id)=>{ if(!rows.some(r=>r.id===id)) S.pick.delete(id); });
+    const L=box.querySelector('.bdp-list'), y=L.scrollTop; paint(); L.scrollTop=y;
+  }
+  async function sync(){
+    if(syncing||!window.baroyamDriveQuick) return;
+    const co=S.co, b=box.querySelector('[data-sync]');
+    syncing=true; clearTimeout(syncT); b.classList.add('on'); b.setAttribute('aria-busy','true');
+    note(회사이름[co]+' 최신 사진을 확인하는 중…');
+    try{
+      const P=window.baroyamDriveQuick(co,async m=>{ await takeRows(m.바뀐); note((m.새로?'새 파일 '+m.새로+'개를 먼저 넣었어요':'바뀐 파일을 먼저 넣었어요')+' · 나머지를 확인하는 중…'); });
+      const N=co==='바로얌'?ntcLoad(true):null;
+      const r=await P; await N;
+      await takeRows(r.바뀐);
+      const 고침=r.바뀐.length-r.새로, t=[r.새로>0?'새 파일 '+r.새로+'개':'',고침>0?'바뀐 파일 '+고침+'개':'',r.뺀?'없어진 파일 '+r.뺀+'개':''].filter(Boolean).join(' · ');
+      note((t?'업데이트했어요 · '+t:'이미 최신이에요')+(r.저장됨?'':' · 이 화면에만 보여요(목록 저장 실패 · 한 번 더 눌러 주세요)'));
+      if(r.저장됨) syncT=setTimeout(()=>{ if(!syncing) note(''); },5000);
+    }catch(err){ console.error(err); note('업데이트하지 못했어요 · '+esc(err.message||'')); }
+    syncing=false; b.classList.remove('on'); b.removeAttribute('aria-busy');
+  }
   function base(){
     const g=(갈래[S.co]||[]).find(x=>x[0]===S.sub[S.co])||(갈래[S.co]||[])[0];
     return (S.rows||[]).filter(r=>r.company===S.co&&(!g||g[2](r)));
@@ -37153,6 +37367,7 @@ window.baroyamAsk=function(title,body,okText,opts){
     box.hidden=false;
     tokenWarm(false);   /* 클릭 안에서 불러야 허락 창이 막히지 않는다 */
     if(!S.rows) load(); else paint();
+    if(window.baroyamDriveQuickWarm) window.baroyamDriveQuickWarm();
     const b=document.querySelector('.tb-erp-drive'); if(b) b.setAttribute('aria-pressed','true');
   }
   function close(){ if(!box) return; save(); box.hidden=true; const b=document.querySelector('.tb-erp-drive'); if(b) b.setAttribute('aria-pressed','false'); }
