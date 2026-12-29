@@ -2983,11 +2983,10 @@ window.BAROYAM_FONT=(function(){
   .ga-table tr.is-off td:not(.ma-namecol){color:var(--mute)}
   .ga-table .ma-name img,.ga-table .ma-name .ma-noimg{width:56px;height:38px}
   .ga-none{padding:28px 12px;text-align:center;font-size:13px;color:var(--mute)}
-  .ga-dlg{margin:auto;width:min(1040px,94vw);max-height:92vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);overflow:auto}
-  .ga-dlg::backdrop{background:color-mix(in srgb,black 45%,transparent)}
-  .ga-dlg header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
-  .ga-dlg header>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .ga-dlg header small{font-size:12px;color:var(--mute)} .ga-dlg header b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
-  .ga-dlg-b{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:18px}
+  .ga-dlg-b{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px}
+  .ga-table tbody tr[data-row]{cursor:pointer}
+  .ga-be{max-width:300px} .ga-be .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gd-left .ma-funnel.is-3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ga-media{display:flex;flex-direction:column;gap:8px} .ga-poster{position:relative;display:block;border-radius:12px;overflow:hidden;background:var(--chip-flat)} .ga-poster img{display:block} .ga-poster i{position:absolute;inset:0;margin:auto;width:56px;height:56px;display:grid;place-items:center;border-radius:99px;font-style:normal;font-size:18px;color:var(--paper);background:color-mix(in srgb,var(--ink) 70%,transparent)} .ga-media img{width:100%;border-radius:12px} .ga-media iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:12px;background:var(--chip-flat)}
   .ga-info>p{margin:0 0 8px;font-size:12.5px;color:var(--mute)}
   .ga-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -14283,7 +14282,6 @@ window.BAROYAM_FONT=(function(){
             </div>
           </div>
         </section>
-        <dialog class="ga-dlg" id="gaDlg" aria-label="광고 자세히"></dialog>
         <script>
         (function(){
           const $=id=>document.getElementById(id), LS='baroyam_gads_tab';
@@ -14306,12 +14304,13 @@ window.BAROYAM_FONT=(function(){
           let DATA=null, readAt=0, acct='';
           const TYPE={SEARCH:'검색',PERFORMANCE_MAX:'P-Max',SHOPPING:'쇼핑',VIDEO:'동영상',DISPLAY:'디스플레이',DEMAND_GEN:'디맨드젠',MULTI_CHANNEL:'앱',SMART:'스마트',LOCAL:'지역',HOTEL:'호텔'};
           const MATCH={EXACT:'완전 일치',PHRASE:'구문 일치',BROAD:'확장 검색'};
-          const obj=a=>({spend:a[0],rev:a[1],conv:a[2],clicks:a[3],imp:a[4]});
+          const obj=a=>({spend:a[0],rev:a[1],conv:a[2],clicks:a[3],imp:a[4],cart:a[5]||0});
           const accSum=a=>Object.values(a.daily).reduce((n,d)=>n+Object.values(d).reduce((m,x)=>m+x[0],0),0);
+          let hasCart=false;   /* 서버가 장바구니 담기를 받아 온 계정인지(광고 하루 값의 여섯째 칸) */
           function useAcct(id){
             const list=DATA.accounts.slice().sort((a,b)=>accSum(b)-accSum(a)), a=list.find(x=>x.id===id)||list[0];
             if(acct&&acct!==a.id) sel={camp:'',group:''}; acct=a.id; cur=a.cur||'KRW'; if(day===T0||day>DATA.day) day=DATA.day; T0=DATA.day;   /* 새로 받아도 보고 있던 날은 그대로 */
-            CAMPS=a.camps.map(c=>({id:c.id,name:c.name,type:TYPE[c.type]||c.type,bid:c.bid,from:c.from,bud:c.bud,st:c.st,ps:c.ps,why:c.why||[]}));
+            hasCart=!!a.cart; CAMPS=a.camps.map(c=>({id:c.id,name:c.name,type:TYPE[c.type]||c.type,bid:c.bid,from:c.from,bud:c.bud,st:c.st,ps:c.ps,why:c.why||[]}));
             GROUPS=a.groups||[]; ADS=a.ads||[];
             KWS=a.kws.map(k=>({t:k.t,m:MATCH[k.m]||k.m,c:k.c,v:{1:obj(k.d1),7:obj(k.d7),30:obj(k.d30)}}));
             const days=m=>{ const o={}; Object.entries(m||{}).forEach(([d,x])=>{ o[d]={}; Object.entries(x).forEach(([k,y])=>{ o[d][k]=obj(y); }); }); return o; };
@@ -14387,7 +14386,7 @@ window.BAROYAM_FONT=(function(){
           $('gaPull').addEventListener('click',pull);
           $('gaAccts').addEventListener('click',e=>{ const b=e.target.closest('[data-id]'); if(b){ useAcct(b.dataset.id); paint(); } });
 
-          const add=list=>{ const o={spend:0,rev:0,conv:0,clicks:0,imp:0}; list.forEach(x=>{ if(!x) return; for(const k in o) o[k]+=x[k]||0; }); return o; };
+          const add=list=>{ const o={spend:0,rev:0,conv:0,clicks:0,imp:0,cart:0}; list.forEach(x=>{ if(!x) return; for(const k in o) o[k]+=x[k]||0; }); return o; };
           const derive=o=>Object.assign({},o,{roas:o.spend?o.rev/o.spend*100:null,cpa:o.conv?o.spend/o.conv:null,cpc:o.clicks?o.spend/o.clicks:null,ctr:o.imp?o.clicks/o.imp*100:null,cvr:o.clicks?o.conv/o.clicks*100:null,cpm:o.imp?o.spend/o.imp*1000:null});
           const dayAll=d=>derive(add(Object.values(D[d]||{})));
           const span=n=>{ const out=[]; for(let i=n-1;i>=0;i--) out.push(dayAdd(T0,-i)); return out; };
@@ -14613,7 +14612,7 @@ window.BAROYAM_FONT=(function(){
               return dot+(im?'<img src="'+esc(im)+'" alt="" loading="lazy">':'<span class="ma-noimg"></span>')+'<div><button type="button" class="ma-drill" data-in="'+esc(o.id)+'">'+esc(o.name)+'</button><small>'+esc(ADT[o.type]||'광고')+(STR[o.str]?' · 광고 효력 '+STR[o.str]:'')+' · '+esc(r.g.name)+'</small></div>'; };
             $('gaList').innerHTML='<table class="ma-table ga-table"><thead><tr><th class="ma-namecol" data-k="name"'+ari('name')+'>'+nm+arr('name')+'</th>'+(bud?'<th class="ma-budcol" data-k="bud">일예산</th>':'')+'<th class="ga-stcol">상태</th>'
               +COLS.map(c=>'<th data-k="'+c[0]+'" style="width:'+c[3]+'px"'+(sortK===c[0]?' class="is-sort"':'')+ari(c[0])+'>'+c[1]+arr(c[0])+'</th>').join('')+'</tr></thead><tbody>'
-              +rows.map(r=>{ const s=stateOf(r); return '<tr'+(r.run?'':' class="is-off"')+'><td class="ma-namecol"><div class="ma-name">'+name(r)+'</div></td>'+(bud?'<td class="ma-budcol">'+(r.o.bud==null?'-':money(r.o.bud))+'</td>':'')
+              +rows.map(r=>{ const s=stateOf(r); return '<tr data-row="'+esc(r.o.id)+'" title="'+(level==='ad'?'누르면 소재 상세·행동지침':'이름은 안으로 들어가기 · 그 밖을 누르면 행동지침')+'"'+(r.run?'':' class="is-off"')+'><td class="ma-namecol"><div class="ma-name">'+name(r)+'</div></td>'+(bud?'<td class="ma-budcol">'+(r.o.bud==null?'-':money(r.o.bud))+'</td>':'')
                 +'<td class="ga-stcol" data-l="상태"><span class="ga-st '+s[1]+'">'+s[0]+whyOf(r)+'</span></td>'+cells(r.x)+'</tr>'; }).join('')
               +(rows.length?'<tr class="is-total"><td class="ma-namecol">합계 · '+nm+' '+rows.length+'개</td>'+(bud?'<td class="ma-budcol"></td>':'')+'<td class="ga-stcol"></td>'+cells(derive(add(rows.map(r=>r.x))))+'</tr>':'')
               +'</tbody></table>'+(rows.length?'':'<div class="ga-none">'+(q?'"'+esc(word.trim())+'" 이름이 없습니다.':'이 기간에 집행한 '+nm+'이 없습니다. "전체"를 누르면 꺼 둔 것도 보입니다.')+'</div>');
@@ -14632,22 +14631,160 @@ window.BAROYAM_FONT=(function(){
           }
           /* 단계 옮기기 · 위 단계로 올라가면 그 아래에서 고른 것은 풀린다 */
           function go(lv){ level=lv; if(lv==='camp') sel={camp:'',group:''}; if(lv==='group') sel.group=''; word=''; $('gaSearch').value=''; paintDetail(); }
-          function openAd(id){
-            const o=ADS.find(x=>x.id===id); if(!o) return; const g=groupOf(o.g), c=campOf(g.c), P=period(), r={o,g,c}, x=derive(add(P.ds.map(d=>(A[d]||{})[id]))), y=o.vids[0], s=stateOf(r), dlg=$('gaDlg');
+          /* ---------- 큰 창 · 소재 상세 / 행동지침(12-29 사용자 요청 · 메타광고관리 큰 창과 같은 모양 · 같은 CSS(.ma-xl·.gd-*)를 씀) ----------
+             광고 줄 = 두 모드 모두 · 캠페인·광고그룹 줄(이름 밖) = 행동지침만 · 그래프 기간은 처음에 목록 기간을 따른다 ·
+             판정은 메타와 같은 규칙: 게재 8일째부터(운영) 평일 최근 7일 ROAS 를 손익분기와 비교(이상 통과 · 0.8배 이상 관찰 · 아래 위험),
+             7일째까지(소재 테스트)는 1~2일째 대기, 그 뒤 쌓인 ROAS 를 200% 와 비교 · 비용 3만원 아래는 부족.
+             클릭률은 구글 기준을 따로 정하지 않아 판정에 넣지 않고 같은 기간 전체 평균과 견줘 보이기만 한다 */
+          const GJ={days:3,test:7,wk:7,minSp:30000,roas:200,watch:.8}, GJ_TXT={pass:'통과',risk:'위험',watch:'관찰',wait:'대기',low:'부족',none:'-'}, WD='일월화수목금토';
+          const LV_TXT={camp:'캠페인',group:'광고그룹',ad:'소재'}, SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+          const CAL=SVG+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', DOWN=SVG+'<path d="m6 9 6 6 6-6"/></svg>';
+          const dow=d=>new Date(d+'T00:00:00Z').getUTCDay(), md=d=>(+d.slice(5,7))+'.'+(+d.slice(8)), mdw=d=>md(d)+'('+WD[dow(d)]+')';
+          let bigBox=null, big=null, bigMode='card', bigKey='spend', bRng='7', bRange=null, bList='', bBtn=null, bPick=null;
+          const bigItem=()=>{ const {lv,id}=big, o=lv==='camp'?campOf(id):lv==='group'?groupOf(id):ADS.find(x=>x.id===id); if(!o) return null;
+            const g=lv==='ad'?groupOf(o.g):lv==='group'?o:null, c=lv==='camp'?o:campOf(g.c);
+            return {o,g,c,ads:lv==='ad'?[id]:ADS.filter(x=>lv==='group'?x.g===id:(groupOf(x.g)||{}).c===id).map(x=>x.id)}; };
+          /* 하루 값 · 장바구니는 광고 단위로만 오므로 그 안 광고들을 더한다 */
+          const bigDay=(it,d)=>{ const v=((big.lv==='camp'?D:big.lv==='group'?G:A)[d]||{})[big.id]; if(big.lv==='ad') return v;
+            const cart=it.ads.reduce((n,k)=>n+((((A[d]||{})[k])||{}).cart||0),0); return v||cart?Object.assign({},v,{cart}):null; };
+          const bigSum=(it,ds)=>derive(add(ds.map(d=>bigDay(it,d))));
+          const bigDays=()=>bRng==='range'&&bRange?between(bRange.start,bRange.end):between(dayAdd(kst(),1-(+bRng||7)),kst());
+
+          /* 손익분기 = 마진표 상품의 대표 ROAS · 캠페인마다 고르고(gads_links_v1.camps[캠페인 id]={prod}), 안 골랐으면 메타광고관리에서 같은 브랜드 캠페인에 이어 둔 상품을 쓴다(켜진 캠페인 → 최근 이름 순) */
+          let BE=null, beWait=null;
+          const brandOf=n=>{ const t=String(n||'').split('_'); return ((/^\d{4,6}$/.test(t[0])&&t[1]?t[1]:t[0])||'').trim(); };
+          function loadBE(){
+            if(beWait) return beWait;
+            return beWait=(async()=>{
+              const db=window.BAROYAM_DB, rd=async k=>{ let v=await db.loadSetting(k,true); if(typeof v==='string') v=JSON.parse(v); return v||{}; };
+              const [own,ml,ma,list]=await Promise.all([rd('gads_links_v1'),rd('meta_links_v1'),rd('meta_ads_v1'),window.baroyamProfit.repList()]);
+              const auto={};
+              (ma.accounts||[]).flatMap(a=>a.campaigns||[]).filter(c=>((ml.camps||{})[c.id]||{}).prod)
+                .sort((a,b)=>((b.sw||b.st)==='ACTIVE')-((a.sw||a.st)==='ACTIVE')||String(b.name).localeCompare(String(a.name)))
+                .forEach(c=>{ const b=brandOf(c.name); if(!auto[b]) auto[b]=ml.camps[c.id].prod; });
+              if(!list) throw new Error('마진표를 읽지 못함');
+              BE={own:own.camps||{},auto,list};
+            })().catch(e=>{ console.warn('[구글애즈] 손익분기를 읽지 못했습니다',e); beWait=null; });
+          }
+          function beOf(c){
+            if(!BE||!c) return null; const mine=(BE.own[c.id]||{}).prod, P=BE.list.find(x=>x.id===(mine||BE.auto[brandOf(c.name)]));
+            return P&&P.roas!=null?{id:P.id,name:P.name,roas:P.roas*100,auto:!mine}:null;
+          }
+          function bePick(btn,c){
+            if(!BE) return; const b=brandOf(c.name), au=BE.list.find(x=>x.id===BE.auto[b]);
+            const mine=x=>+(x.brand===b||(b.length>1&&x.name.includes(b.slice(0,2)))); const L=BE.list.filter(x=>x.roas!=null).sort((x,y)=>mine(y)-mine(x));
+            UI.menu(btn,[{value:'',label:'자동',sub:au?'메타와 같은 상품 · '+au.name:'기준 '+GJ.roas+'%'}].concat(L.map(x=>({value:x.id,tag:x.brand||'',label:x.name,sub:'대표 ROAS '+Math.round(x.roas*100)+'%'}))),(BE.own[c.id]||{}).prod||'',async v=>{
+              const P=BE.list.find(x=>x.id===v); let by=''; try{ by=(window.BAROYAM_PROFILES.meMember()||{}).name||''; }catch(e){}
+              const r=await window.BAROYAM_DB.saveMerged('gads_links_v1',sv=>{ if(typeof sv==='string'){ try{ sv=JSON.parse(sv); }catch(e){ sv=null; } } const camps=Object.assign({},(sv||{}).camps);
+                if(v) camps[c.id]={prod:v,prodName:P?P.name:'',at:new Date().toISOString(),by}; else delete camps[c.id]; return Object.assign({},sv||{},{camps}); }).catch(()=>null);
+              if(!r) return alert('손익분기 상품을 저장하지 못했습니다. 잠시 뒤 다시 골라 주세요.');
+              BE.own=r.camps||{}; if(!bigBox.hidden){ bigHead(); bigPaint(); }
+            },{search:true,placeholder:'상품 이름 찾기'});
+          }
+          function judge(it){
+            const M=big.lv==='camp'?D:big.lv==='group'?G:A, t=kst(), first=Object.keys(M).filter(d=>((M[d]||{})[big.id]||{}).imp>0).sort()[0];
+            const n=first?Math.round((Date.parse(t)-Date.parse(first))/864e5)+1:null, run=n==null||n>GJ.test, wk=[];
+            for(let d=t;wk.length<GJ.wk;d=dayAdd(d,-1)) if(dow(d)%6) wk.unshift(d);
+            const ds=run?wk:between(first,t), x=bigSum(it,ds), b=beOf(it.c), be=run&&b?b.roas:GJ.roas;
+            const k=!run&&n<GJ.days?'wait':!(x.spend>0)?'none':x.spend<GJ.minSp?'low':x.roas>=be?'pass':x.roas>=be*GJ.watch?'watch':'risk';
+            return {n,run,k,ds,be};
+          }
+          function bigOpen0(){
+            if(bigBox) return;
+            bigBox=document.createElement('div'); bigBox.className='settings-overlay ma-xl-ov no-ai'; bigBox.id='gaBig'; bigBox.hidden=true;
+            bigBox.innerHTML='<div class="settings-panel ma-dialog gd-dlg ma-xl" role="dialog" aria-modal="true" aria-labelledby="gaBigT"><div class="settings-head gd-head"><div class="gd-hd"><span class="gd-lv"></span><div class="gd-hd-t"><h2 id="gaBigT"></h2><span class="ma-guide gd-pill"></span><span class="gd-sub-t"></span><span class="gd-per-t"></span></div></div>'
+              +'<div class="ma-xl-mode" role="tablist" aria-label="보기 모드"><button type="button" role="tab" data-big="card">'+SVG+'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>소재 상세</button><button type="button" role="tab" data-big="guide">'+SVG+'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>행동지침</button></div>'
+              +'<button class="settings-close" type="button" aria-label="닫기" title="닫기">✕</button></div><div class="ma-dialog-body" data-big-pane="card"></div><div class="gd-body" data-big-pane="guide"><div class="gd-top"></div><div class="gd-left"></div></div></div>';
+            document.body.appendChild(bigBox);
+            const shut=()=>{ bigBox.hidden=true; bigBox.querySelector('[data-big-pane="card"]').innerHTML=''; };   /* 닫으면 영상도 멈춘다 */
+            bigBox.addEventListener('click',e=>{
+              if(e.target===bigBox||e.target.closest('.settings-close')) return shut();
+              const m=e.target.closest('[data-big]'), k=e.target.closest('[data-k]'), r=e.target.closest('[data-rng]'), b=e.target.closest('[data-be]');
+              if(m){ if(m.dataset.big!==bigMode){ bigMode=m.dataset.big; keep('bigmode',bigMode); bigPaint(); } }
+              else if(b){ e.stopPropagation(); bePick(b,bigItem().c); }
+              else if(r){ bRng=r.dataset.rng; bRange=null; bigPaint(); }
+              else if(k){ bigKey=k.dataset.k; bigBox.querySelectorAll('[data-k]').forEach(q=>{ const on=q===k; q.classList.toggle('is-sel',on); q.setAttribute('aria-pressed',on); }); bigChart(bigBox.querySelector('[data-ch="sub"]'),bigKey); }   /* 위 ROAS 그래프는 그대로 */
+            });
+            document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!bigBox.hidden) shut(); });
+            bBtn=document.createElement('button'); bBtn.className='gd-rng-pick';
+            bPick=UI.datePicker(bBtn,{mode:'range',max:kst(),min:kst().slice(0,4)+'-01-01',placeholder:'범위 선택',presets:[],onChange:v=>{ if(v&&v.start){ bRange={start:v.start,end:v.end||v.start}; bRng='range'; } else { bRange=null; bRng='7'; } bigPaint(); }});
+          }
+          function openBig(lv,id){
+            bigOpen0(); big={lv,id}; if(!bigItem()) return;
+            const P=period(), a=P.ds[0], b=P.ds[P.ds.length-1];
+            if(per==='d7'||per==='d30'){ bRng=per==='d7'?'7':'30'; bRange=null; } else { bRng='range'; bRange={start:a,end:b}; }
+            bList=bRng+a+b;
+            bigMode=lv==='ad'?mem('bigmode','card'):'guide';
+            bigBox.querySelector('[data-big="card"]').hidden=lv!=='ad';
+            bigBox.hidden=false; bigHead(); bigPaint();
+            if(!BE) loadBE().then(()=>{ if(BE&&!bigBox.hidden){ bigHead(); if(bigMode==='guide') bigPaint(); } });
+          }
+          function bigHead(){
+            const it=bigItem(), j=judge(it), q=x=>bigBox.querySelector(x);
+            q('.gd-lv').textContent=LV_TXT[big.lv]; q('#gaBigT').textContent=it.o.name; q('#gaBigT').title=it.o.name;
+            q('.gd-pill').className='ma-guide gd-pill is-'+j.k; q('.gd-pill').textContent=GJ_TXT[j.k];
+            q('.gd-sub-t').textContent=j.n==null?'게재 기록 없음':(j.run?'운영 단계':'소재 테스트')+' · 게재 '+j.n+'일째';
+          }
+          function bigPaint(){
+            const it=bigItem(); if(!it) return; const j=judge(it), ds=bigDays(), P=period(), guide=bigMode==='guide';
+            bigBox.querySelectorAll('[data-big]').forEach(b=>{ const on=b.dataset.big===bigMode; b.classList.toggle('is-on',on); b.setAttribute('aria-selected',on); });
+            bigBox.querySelectorAll('[data-big-pane]').forEach(p=>{ p.hidden=p.dataset.bigPane!==bigMode; });
+            const same=bList===bRng+ds[0]+ds[ds.length-1], card=bigBox.querySelector('[data-big-pane="card"]');
+            bigBox.querySelector('.gd-per-t').innerHTML=CAL+(guide?'<b>'+(same?P.name:bRng==='range'?md(ds[0])+(ds.length>1?'~'+md(ds[ds.length-1]):''):'최근 '+bRng+'일')+'</b><span>'+(same?'정밀성과 기간':'그래프 기간')+' 기준 · 통과·위험 판정 '+mdw(j.ds[0])+'~'+mdw(j.ds[j.ds.length-1])+' '+(j.run?'평일 '+GJ.wk+'일':'게재 1일째부터')+'</span>':'<b>'+P.name+'</b><span>정밀성과 기간 기준</span>');
+            if(!guide){ if(!card.innerHTML) card.innerHTML=cardHtml(it,P); return; }
+            card.innerHTML='';
+            const x=bigSum(it,ds), all=derive(add(ds.map(d=>add(Object.values(D[d]||{}))))), b=beOf(it.c), RB=b?b.roas:null, gap=RB!=null&&x.roas!=null?Math.round(x.roas)-Math.round(RB):null, cg=x.ctr!=null&&all.ctr!=null?Math.round((x.ctr-all.ctr)*100)/100:null;
+            const em=(v,u)=>v==null?'':' <em class="'+(v<0?'dn':'up')+'">'+(v<0?'▼':'▲')+Math.abs(v)+u+'</em>';
+            const kp=(k,l,v,cls,sub)=>'<button type="button" class="gd-k'+cls+(bigKey===k?' is-sel':'')+'" data-k="'+k+'" aria-pressed="'+(bigKey===k)+'" title="눌러서 아래 그래프에 일자별 '+l+' 보기"><small>'+l+'</small><b>'+v+'</b><span>'+sub+'</span></button>';
+            const note={wait:'게재 '+j.n+'일째 · 구글이 아직 배우는 중이라 '+GJ.days+'일째부터 판정합니다.',low:'판정 기간 비용이 '+money(GJ.minSp)+'보다 적어 판정하지 않습니다. 아래 숫자는 참고만 하세요.',none:'판정 기간에 쓴 비용이 없어 판정하지 않습니다.'}[j.k], has=x.spend>0||x.imp>0;
+            bigBox.querySelector('.gd-top').innerHTML=(note?'<p class="gd-note is-'+j.k+'">'+note+'</p>':'')+(has?'<div class="gd-kpis">'
+              +kp('roas','ROAS',pct(x.roas),x.roas==null?'':x.roas>=(RB!=null?RB:GJ.roas)?' ok':' no',RB!=null?'대표 ROAS '+Math.round(RB)+'%'+em(gap,'%p'):'기준 '+GJ.roas+'% (상품 미연결)')
+              +kp('spend','비용',money(x.spend),'','CPM '+money(x.cpm))
+              +kp('rev','전환 가치',money(x.rev),'','전환 '+f1(x.conv)+'건 · CPA '+money(x.cpa))
+              +kp('ctr','클릭률(CTR)',f2(x.ctr),'',big.lv==='camp'&&CAMPS.length<2?'':'전체 평균 '+f2(all.ctr)+em(cg,'%p'))
+              +kp('imp','노출수',int(x.imp),'','클릭 '+int(x.clicks))
+              +kp('cpc','평균 CPC',money(x.cpc),'','클릭 1번에 든 돈')+'</div>':'<p class="gd-note">'+(ds.length>1?md(ds[0])+'~'+md(ds[ds.length-1]):md(ds[0]))+'에는 노출·비용이 없습니다. 아래에서 다른 기간을 골라 보세요.</p>');
+            const rt=(a,c)=>c?(a/c*100).toFixed(a/c<.1?2:1)+'%':'-', pr=n=>n?money(x.spend/n):'-';
+            const F=[['노출',int(x.imp),[['CPM',money(x.cpm)]]],['클릭',int(x.clicks),[['CTR',f2(x.ctr)],['CPC',money(x.cpc)]]]];
+            if(hasCart) F.push(['장바구니',f1(x.cart)+'건',[['담기율',rt(x.cart,x.clicks)],['건당',pr(x.cart)]]]);
+            F.push(['전환(구매)',f1(x.conv)+'건',[['전환율',f2(x.cvr)],['CPA',money(x.cpa)]]]);
+            bigBox.querySelector('.gd-left').innerHTML=(has?'<div class="ma-funnel'+(hasCart?'':' is-3')+'">'+F.map(f=>'<div><small>'+f[0]+'</small><b>'+f[1]+'</b><dl>'+f[2].map(q=>'<dt>'+q[0]+'</dt><dd>'+q[1]+'</dd>').join('')+'</dl></div>').join('')+'</div>':'')
+              +'<section class="gd-card gd-chart" data-ch="top"></section><section class="gd-card gd-chart" data-ch="sub"></section>';
+            bigChart(bigBox.querySelector('[data-ch="top"]'),'roas',true); bigChart(bigBox.querySelector('[data-ch="sub"]'),bigKey);
+          }
+          /* 일자별 막대 · 메타 행동지침 그래프(gdPaintOne)와 같은 모양 · 15일 넘으면 좁게, 두 달 넘으면 값 글씨를 숨기고 달마다 첫 월요일만 날짜 */
+          function bigChart(el,key,top){
+            const it=bigItem(), ds=bigDays(), T=kst(), mon=dayAdd(T,-((dow(T)+6)%7)), r30=ds.length>14, lng=ds.length>62, b=beOf(it.c);
+            const rows=ds.map(d=>({d,x:derive(add([bigDay(it,d)]))})), all=key==='ctr'?derive(add(ds.map(d=>add(Object.values(D[d]||{}))))).ctr:null;
+            const line=key==='roas'?(b?b.roas:GJ.roas):all, max=Math.max(key==='ctr'?.01:1,line||0,...rows.map(r=>r.x[key]||0))*1.12, fmt=MET[key][1], nm=key==='roas'?'ROAS':MET[key][0];
+            const kn=v=>v>=1e8?Math.round(v/1e7)/10+'억':v>=1e5?Math.round(v/1e4)+'만':v>=1e4?Math.round(v/1e3)/10+'만':v>=1e3?Math.round(v/100)/10+'천':String(Math.round(v));
+            const lab=v=>v==null?(r30?'':'-'):key==='roas'?Math.round(v)+'%':key==='ctr'?v.toFixed(r30?1:2)+'%':r30?kn(v):key==='imp'||key==='cpc'?fmt(v):short(v);
+            const tab=(v,t)=>'<button type="button" class="ui-tab" data-rng="'+v+'" aria-selected="'+(bRng===v)+'">'+t+'</button>';
+            el.innerHTML='<div class="gd-chart-h"><h4>'+nm+' · 일자별 <small>'+mdw(ds[0])+(ds.length>1?' ~ '+mdw(ds[ds.length-1]):'')+(line!=null?' · 점선 = '+(key==='roas'?(b?'손익분기 ':'기준 ')+Math.round(line)+'%':'전체 평균 '+f2(line)):'')+'</small></h4>'
+              +(top?'<div class="gd-rng-wrap">'+(BE?'<button type="button" class="ui-field sm ga-be" data-be aria-haspopup="listbox" title="손익분기(대표 ROAS)를 가져올 마진표 상품 · 이 캠페인 전체에 적용"><span class="t">손익분기 · '+(b?esc(b.name)+(b.auto?' (메타와 같음)':''):'상품 고르기')+'</span>'+DOWN+'</button>':'')
+                +'<div class="ui-tabs gd-rng" role="tablist">'+tab('3','최근 3일')+tab('7','최근 7일')+tab('30','최근 30일')+'</div><span data-slot></span></div>':'<small class="gd-chart-tip">위 칸을 누르면 바뀝니다</small>')+'</div>'
+              +'<div class="gd-bars'+(r30?' is-30':'')+(lng?' is-long':'')+'" style="--n:'+rows.length+'">'
+              +(bRng==='30'?[['llw',-14,-7,'지지난주'],['lw',-7,0,'지난주']].map(w=>{ const ix=rows.map((r,i)=>r.d>=dayAdd(mon,w[1])&&r.d<dayAdd(mon,w[2])?i:-1).filter(i=>i>=0); return ix.length?'<span class="gd-wk is-'+w[0]+'" style="--a:'+ix[0]+';--c:'+ix.length+'"><b>'+w[3]+'</b></span>':''; }).join(''):'')
+              +(line!=null?'<span class="gd-line" style="bottom:'+(line/max*100).toFixed(1)+'%"></span>':'')
+              +rows.map((r,i)=>{ const v=r.x[key], w=dow(r.d), mo=w===1&&(!lng||+r.d.slice(8)<=7);
+                return '<div class="gd-bar'+(key==='roas'&&v!=null?v>=line?' ok':' no':'')+(r30&&w%6===0?' wk':'')+(!r30||mo||i===rows.length-1?'':' nolab')+(mo&&i?' mon':'')+(mo?' is-mo':'')+'" title="'+r.d+' ('+WD[w]+') · '+nm+' '+fmt(v)+' · 비용 '+money(r.x.spend)+' · 전환 '+f1(r.x.conv)+'건"><em>'+lab(v)+'</em>'
+                  +'<i style="height:'+(v?Math.max(1.5,v/max*100).toFixed(1):0)+'%;animation-delay:'+(i*(r30?14:60))+'ms"></i><span>'+md(r.d)+'<small>'+WD[w]+'</small></span></div>'; }).join('')+'</div>';
+            const slot=el.querySelector('[data-slot]');
+            if(slot){ slot.replaceWith(bBtn); bBtn.classList.toggle('is-on',bRng==='range'); bPick.set(bRng==='range'?bRange:null); }
+          }
+          /* 소재 상세 */
+          function cardHtml(it,P){
+            const {o,g,c}=it, x=derive(add(P.ds.map(d=>(A[d]||{})[o.id]))), y=o.vids[0], s=stateOf(it);
             const list=(t,a)=>a&&a.length?'<section><h4>'+t+'<small>'+a.length+'개</small></h4><ul>'+a.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></section>':'';
             /* 광고 영상은 채널에서 다른 사이트 재생을 막아 둔 것이 있어(검은 오류 화면) 그런 영상(emb 가 아닌 것 · 서버가 확인)은 표지만 보이고 누르면 유튜브에서 연다 */
-            const yt=y?'https://www.youtube.com/watch?v='+encodeURIComponent(y.yt):'', th=y?'https://i.ytimg.com/vi/'+encodeURIComponent(y.yt)+'/':'';
+            const watch=v=>'https://www.youtube.com/watch?v='+encodeURIComponent(v.yt);
             const media=y&&y.emb?'<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(y.yt)+'?rel=0" title="광고 영상" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-              :y?'<a class="ga-poster" target="_blank" rel="noopener" href="'+yt+'" title="유튜브에서 재생"><img src="'+th+'mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>':o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
-            dlg.innerHTML='<header><div><small>'+esc(c.name)+' › '+esc(g.name)+'</small><b>'+esc(o.name)+'</b></div><span class="ga-st '+s[1]+'">'+s[0]+'</span><button type="button" class="ui-btn sm ghost icon" data-x aria-label="닫기">✕</button></header>'
-              +'<div class="ga-dlg-b"><div class="ga-media">'+media+(y?'<a class="ui-btn sm soft block" target="_blank" rel="noopener" href="'+yt+'">유튜브에서 재생</a>'+o.vids.slice(1).map((v,i)=>'<a class="ui-btn sm ghost block" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+encodeURIComponent(v.yt)+'" title="'+esc(v.t)+'">영상 '+(i+2)+' 유튜브에서 재생</a>').join(''):'')
+              :y?'<a class="ga-poster" target="_blank" rel="noopener" href="'+watch(y)+'" title="유튜브에서 재생"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(y.yt)+'/mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>':o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
+            return '<div class="ga-dlg-b"><div class="ga-media">'+media+o.vids.map((v,i)=>'<a class="ui-btn sm '+(i?'ghost':'soft')+' block" target="_blank" rel="noopener" href="'+watch(v)+'" title="'+esc(v.t)+'">'+(i?'영상 '+(i+1)+' ':'')+'유튜브에서 재생</a>').join('')
               +(/^https?:\/\//i.test(o.url)?'<a class="ui-btn sm soft block" target="_blank" rel="noopener" href="'+esc(o.url)+'">상세페이지 열기</a>':'')+'</div>'
-              +'<div class="ga-info"><p>'+P.name+' 성과'+(STR[o.str]?' · 광고 효력 '+STR[o.str]:'')+'</p><div class="ga-nums">'+['roas','spend','rev','conv','cpa','cvr','clicks','ctr','cpc','imp'].map(k=>'<div><small>'+MET[k][0]+'</small><b>'+MET[k][1](x[k])+'</b></div>').join('')+'</div>'
+              +'<div class="ga-info"><p>'+esc(c.name)+' › '+esc(g.name)+' · <span class="ga-st '+s[1]+'">'+s[0]+'</span> · '+P.name+' 성과'+(STR[o.str]?' · 광고 효력 '+STR[o.str]:'')+'</p><div class="ga-nums">'+['roas','spend','rev','conv','cpa','cvr','clicks','ctr','cpc','imp'].map(k=>'<div><small>'+MET[k][0]+'</small><b>'+MET[k][1](x[k])+'</b></div>').join('')+'</div>'
               +list('제목',o.h)+list('긴 제목',o.lh)+list('설명',o.d)+'</div></div>';
-            dlg.showModal();
           }
-          $('gaDlg').addEventListener('click',e=>{ if(e.target===$('gaDlg')||e.target.closest('[data-x]')) $('gaDlg').close(); });
-          $('gaDlg').addEventListener('close',()=>{ $('gaDlg').innerHTML=''; });   /* 닫으면 영상도 멈춘다 */
           $('gaCrumb').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) go(b.dataset.go==='all'?'camp':'group'); });
           $('gaShow').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b){ show=b.dataset.v; paintRows(period()); } });
           $('gaSearch').addEventListener('input',e=>{ word=e.target.value; paintRows(period()); });
@@ -14659,8 +14796,9 @@ window.BAROYAM_FONT=(function(){
           });
           $('gaList').addEventListener('click',e=>{
             const th=e.target.closest('th[data-k]'), b=e.target.closest('[data-in]');
-            if(b){ const id=b.dataset.in; if(level==='camp'){ sel={camp:id,group:''}; level='group'; } else if(level==='group'){ sel={camp:groupOf(id).c,group:id}; level='ad'; } else return openAd(id); word=''; $('gaSearch').value=''; paintDetail(); }
+            if(b){ const id=b.dataset.in; if(level==='camp'){ sel={camp:id,group:''}; level='group'; } else if(level==='group'){ sel={camp:groupOf(id).c,group:id}; level='ad'; } else return openBig('ad',id); word=''; $('gaSearch').value=''; paintDetail(); }
             else if(th&&th.dataset.k!=='bud'){ const k=th.dataset.k; if(sortK===k) sortD=-sortD; else { sortK=k; sortD=k==='name'?1:-1; } paintRows(period()); }
+            else { const tr=e.target.closest('tr[data-row]'); if(tr) openBig(level,tr.dataset.row); }
           });
 
           function paint(){
