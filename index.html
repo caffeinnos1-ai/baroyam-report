@@ -14208,7 +14208,8 @@ window.BAROYAM_FONT=(function(){
             <div class="ptitle" id="gadsTitle">데일리성과</div>
             <div class="psub" id="gadsSub">하루 단위로 비용·전환 가치·ROAS 를 보고, 전날·요일별로 견줍니다.</div>
             <div class="ip-acct ip-hero-acct" id="gaHeroAcct">
-              <span class="ip-avatar ma-avatar"><span id="gaAvatar">G</span></span>
+              <!-- 로고를 누르면 지금 가져오기 · 메타광고관리 로고(#maPull)와 같은 모양·움직임 -->
+              <button type="button" class="ip-avatar ma-avatar" id="gaPull" title="누르면 구글애즈에서 오늘 성과를 지금 다시 받아 옵니다" aria-label="구글애즈 오늘 성과 지금 가져오기"><span id="gaAvatar">G</span></button>
               <div class="ip-who"><b id="gaName">바로얌 구글애즈</b><small id="gaState"><span class="ip-live is-off"></span>불러오는 중…</small></div>
             </div>
           </div>
@@ -14309,7 +14310,7 @@ window.BAROYAM_FONT=(function(){
           const accSum=a=>Object.values(a.daily).reduce((n,d)=>n+Object.values(d).reduce((m,x)=>m+x[0],0),0);
           function useAcct(id){
             const list=DATA.accounts.slice().sort((a,b)=>accSum(b)-accSum(a)), a=list.find(x=>x.id===id)||list[0];
-            if(acct&&acct!==a.id) sel={camp:'',group:''}; acct=a.id; cur=a.cur||'KRW'; T0=DATA.day; day=T0;
+            if(acct&&acct!==a.id) sel={camp:'',group:''}; acct=a.id; cur=a.cur||'KRW'; if(day===T0||day>DATA.day) day=DATA.day; T0=DATA.day;   /* 새로 받아도 보고 있던 날은 그대로 */
             CAMPS=a.camps.map(c=>({id:c.id,name:c.name,type:TYPE[c.type]||c.type,bid:c.bid,from:c.from,bud:c.bud,st:c.st,ps:c.ps,why:c.why||[]}));
             GROUPS=a.groups||[]; ADS=a.ads||[];
             KWS=a.kws.map(k=>({t:k.t,m:MATCH[k.m]||k.m,c:k.c,v:{1:obj(k.d1),7:obj(k.d7),30:obj(k.d30)}}));
@@ -14328,15 +14329,62 @@ window.BAROYAM_FONT=(function(){
             const at=new Date(DATA.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
             $('gaState').innerHTML='<span class="ip-live'+(old||fail?' is-off':'')+'"></span>'+at+' 수집'+(fail?' · 새로 읽지 못했어요':old?' · 하루 넘게 새 숫자가 없어요':'');
           }
-          async function load(){
-            if(Date.now()-readAt<300000) return; readAt=Date.now();
-            let j=null;
-            try{ const u=await window.BAROYAM_DB.fileUrl('brand-files','gads/data.json',60); const x=await fetch(u,{cache:'no-store'}); if(x.ok) j=await x.json(); }catch(e){}
-            const ok=!!(j&&Array.isArray(j.accounts)&&j.accounts.length);
-            if(!ok) readAt=0;
-            if(ok&&(!DATA||DATA.at!==j.at)){ DATA=j; useAcct(acct); if($('view-gads').style.display!=='none') paint(); }
-            paintState(!ok);
+          /* 서버 파일 읽기 · 잠깐 끊긴 것(로그인 갱신·인터넷)으로 오류를 띄우지 않게 네 번까지 다시 읽는다 */
+          async function readFile(){
+            let err=null;
+            for(let i=0;i<4;i++){
+              if(i) await new Promise(r=>setTimeout(r,[0,800,2000,4000][i]));
+              try{
+                const u=await window.BAROYAM_DB.fileUrl('brand-files','gads/data.json',60), x=await fetch(u,{cache:'no-store'});
+                if(!x.ok) throw new Error('HTTP '+x.status);
+                const j=await x.json(); if(j&&Array.isArray(j.accounts)&&j.accounts.length) return j;
+                throw new Error('빈 파일');
+              }catch(e){ err=e; }
+            }
+            console.warn('[구글애즈] 숫자를 읽지 못했습니다',err); return null;
           }
+          let loading=null, again=0;
+          function load(force){
+            if(loading) return force?loading.then(()=>load(true)):loading;
+            if(!force&&Date.now()-readAt<300000) return Promise.resolve(true);
+            loading=(async()=>{
+              const j=await readFile(); loading=null;
+              if(!j){ paintState(true); clearTimeout(again); again=setTimeout(()=>{ if($('view-gads').style.display!=='none') load(true); },30000); return false; }   /* 그래도 안 되면 30초 뒤 저절로 다시 */
+              clearTimeout(again); readAt=Date.now();
+              if(!DATA||DATA.at!==j.at){ DATA=j; useAcct(acct); if($('view-gads').style.display!=='none'&&tab!=='sales') paint(); }
+              paintState(false); return true;
+            })();
+            return loading;
+          }
+          /* ---------- 지금 가져오기 · 배너 카드의 로고를 누름(메타광고관리와 같은 방식 · 12-29) ----------
+             gads/req/<이름>.json 을 올리면 VPS meta_ads_request.js 가 2초마다 보고 google_ads.js 를 돌린 뒤 gads/res/<같은 이름> 에 {state} 를 적는다 */
+          let pulling=false;
+          const PULL_TIP='누르면 구글애즈에서 오늘 성과를 지금 다시 받아 옵니다';
+          async function pull(){
+            if(pulling) return; pulling=true;
+            const DB=window.BAROYAM_DB, btn=$('gaPull'), wait=ms=>new Promise(r=>setTimeout(r,ms));
+            btn.classList.remove('is-fail'); btn.title=PULL_TIP; btn.setAttribute('aria-busy','true');
+            try{
+              if(!DB||!DB.fileUpload||!(await DB.ensureSession())) throw new Error('로그인이 풀렸습니다. 새로고침한 뒤 다시 눌러 주세요.');
+              const name=Date.now()+'.'+Math.random().toString(36).slice(2,8)+'.json', t0=Date.now();
+              let by=''; try{ const m=window.BAROYAM_PROFILES&&window.BAROYAM_PROFILES.meMember(); by=m?m.name:''; }catch(e){}
+              await DB.fileUpload('brand-files','gads/req/'+name,new Blob([JSON.stringify({v:1,at:new Date().toISOString(),by})],{type:'application/json'}));
+              for(;;){
+                await wait(1500);
+                let r=null; try{ const x=await fetch(await DB.fileUrl('brand-files','gads/res/'+name,60),{cache:'no-store'}); if(x.ok) r=await x.json(); }catch(e){}   /* 답이 아직 없으면 오류가 나므로 그냥 기다린다 */
+                if(r&&r.state==='done') break;
+                if(r&&r.state==='failed') throw new Error(r.message||'구글애즈에서 받지 못했습니다.');
+                if(!r&&Date.now()-t0>90e3) throw new Error('서버가 요청을 받지 않았습니다. 잠시 뒤 다시 눌러 주세요.');
+                if(Date.now()-t0>300e3) throw new Error('5분이 지나도 끝나지 않았습니다. 잠시 뒤 새로고침해 주세요.');
+              }
+              if(!(await load(true))) throw new Error('받아 온 숫자를 읽지 못했습니다. 새로고침해 주세요.');
+            }catch(e){
+              btn.title='가져오기 실패 · '+(e&&e.message||e)+' · 다시 누르면 또 시도합니다';
+              btn.classList.add('is-fail'); setTimeout(()=>btn.classList.remove('is-fail'),6000);
+            }
+            pulling=false; btn.setAttribute('aria-busy','false');
+          }
+          $('gaPull').addEventListener('click',pull);
           $('gaAccts').addEventListener('click',e=>{ const b=e.target.closest('[data-id]'); if(b){ useAcct(b.dataset.id); paint(); } });
 
           const add=list=>{ const o={spend:0,rev:0,conv:0,clicks:0,imp:0}; list.forEach(x=>{ if(!x) return; for(const k in o) o[k]+=x[k]||0; }); return o; };
@@ -14641,7 +14689,7 @@ window.BAROYAM_FONT=(function(){
           if(t==='camp') t='detail';   /* 예전 '캠페인' 단추를 기억한 브라우저 */
           const b0=t&&t!=='kw'&&box.querySelector('[data-gads="'+t+'"]'); if(b0) pick(b0,false);
           /* 화면을 열 때 그린다(숨어 있을 때는 그래프 폭을 잴 수 없음) */
-          window.baroyamGadsOpen=()=>{ requestAnimationFrame(paint); load(); };
+          window.baroyamGadsOpen=()=>{ requestAnimationFrame(paint); load(false); };
           let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if($('view-gads').style.display!=='none'&&DATA){ if(tab==='daily') paintChart(); else if(tab==='detail') paintBoard(period()); } },150); });
         })();
         </script>
