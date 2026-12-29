@@ -2989,6 +2989,8 @@ window.BAROYAM_FONT=(function(){
   .ga-media{display:flex;flex-direction:column;gap:8px} .ga-poster{position:relative;display:block;border-radius:12px;overflow:hidden;background:var(--chip-flat)} .ga-poster img{display:block} .ga-poster i{position:absolute;inset:0;margin:auto;width:56px;height:56px;display:grid;place-items:center;border-radius:99px;font-style:normal;font-size:18px;color:var(--paper);background:color-mix(in srgb,var(--ink) 70%,transparent)} .ga-media img{width:100%;border-radius:12px} .ga-media iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:12px;background:var(--chip-flat)}
   /* 소재 상세 · 메타 소재 상세 틀(.ma-asset-open·.ma-grp·.ma-bd)에 없는 것만 */
   #gaBig [data-c="top"]{margin-bottom:16px}
+  .ga-emb{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);font-size:12.5px;line-height:1.55;color:var(--body)} .ga-emb b{font-weight:600;color:var(--ink)} .ga-emb em{font-style:normal;font-weight:600}
+  .ga-media .ui-tabs{align-self:stretch} .ga-media .ui-tab{flex:1}
   .ga-two2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
   .ga-two2 .c{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 7px;padding:8px 6px;border-radius:8px;background:var(--bg)}
   .ga-two2 small{font-size:11.5px;color:var(--mute)} .ga-two2 b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -14711,6 +14713,7 @@ window.BAROYAM_FONT=(function(){
               if(e.target===bigBox||e.target.closest('.settings-close')) return shut();
               const m=e.target.closest('[data-big]'), k=e.target.closest('[data-k]'), r=e.target.closest('[data-rng]'), b=e.target.closest('[data-be]');
               if(m){ if(m.dataset.big!==bigMode){ bigMode=m.dataset.big; keep('bigmode',bigMode); bigPaint(); } }
+              else if(e.target.closest('[data-vid]')){ const v=+e.target.closest('[data-vid]').dataset.vid; bigBox.querySelector('.ga-media').innerHTML=cardMedia(bigItem().o,v,true); }
               else if(b){ e.stopPropagation(); bePick(b,bigItem().c); }
               else if(r){ bRng=r.dataset.rng; bRange=null; bigPaint(); }
               else if(k){ bigKey=k.dataset.k; bigBox.querySelectorAll('[data-k]').forEach(q=>{ const on=q===k; q.classList.toggle('is-sel',on); q.setAttribute('aria-pressed',on); }); bigChart(bigBox.querySelector('[data-ch="sub"]'),bigKey); }   /* 위 ROAS 그래프는 그대로 */
@@ -14847,12 +14850,16 @@ window.BAROYAM_FONT=(function(){
               +'<div class="ma-two">'+sec('타깃',esc(g.name),'<dl>'+dl('상태',[s0[0]].concat(STR[o.str]?['광고 효력 '+STR[o.str]]:[]))+dl('성별·연령',[sexT,ageT].concat(t.opt?['최적화된 타겟팅']:[]))+dl('세그먼트',t.seg,'정한 세그먼트 없음')+dl('제외',t.ex)+dl('지역·언어',(t.geo||[]).concat(t.lang||[]))+dl('게재 채널',(t.on||[]).map(k=>ON[k]||k),'구글 자동')+'</dl>','ma-tg')
               +sec('광고 문구','ROAS · 많이 나온 순 · '+sub,txt('HEADLINE','제목',o.h)+txt('LONG_HEADLINE','긴 제목',o.lh)+txt('DESCRIPTION','설명',o.d)||'<p class="gd-flow">문구가 없는 광고입니다.</p>','ma-tx ga-tx')+'</div>';
           }
-          /* 광고 영상은 채널에서 다른 사이트 재생을 막아 둔 것이 있어(검은 오류 화면) 그런 영상(emb 가 아닌 것 · 서버가 확인)은 표지만 보이고 누르면 유튜브에서 연다 */
-          function cardMedia(o){
-            const y=o.vids[0], watch=v=>'https://www.youtube.com/watch?v='+encodeURIComponent(v.yt);
-            return (y&&y.emb?'<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(y.yt)+'?rel=0" title="광고 영상" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-              :y?'<a class="ga-poster" target="_blank" rel="noopener" href="'+watch(y)+'" title="유튜브에서 재생"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(y.yt)+'/mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>':o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>')
-              +o.vids.map((v,i)=>'<a class="ui-btn sm '+(i?'ghost':'soft')+' block" target="_blank" rel="noopener" href="'+watch(v)+'" title="'+esc(v.t)+'">'+(o.vids.length>1?'영상 '+(i+1)+' ':'')+'유튜브에서 재생</a>').join('');
+          /* 광고 영상은 이 창에서 바로 재생한다 · 유튜브 스튜디오에서 '퍼가기 허용'을 꺼 둔 영상(서버가 확인한 emb:false)은 검은 오류 화면이 나므로 표지와 켜는 방법을 보인다(켜면 다음 수집 때 저절로 재생으로 바뀜) ·
+             영상이 여럿이면 단추로 그 자리에서 바꿔 튼다(i = 몇 번째 · play = 바로 재생) */
+          function cardMedia(o,i,play){
+            i=i||0; const y=o.vids[i], id=y?encodeURIComponent(y.yt):'', watch='https://www.youtube.com/watch?v='+id;
+            if(!y) return o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
+            return (o.vids.length>1?'<div class="ui-tabs">'+o.vids.map((v,n)=>'<button type="button" class="ui-tab" data-vid="'+n+'" aria-selected="'+(n===i)+'" title="'+esc(v.t)+'">영상 '+(n+1)+'</button>').join('')+'</div>':'')
+              +(y.emb?'<iframe src="https://www.youtube.com/embed/'+id+'?rel=0&playsinline=1'+(play?'&autoplay=1':'')+'" title="'+esc(y.t||'광고 영상')+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+                :'<a class="ga-poster" target="_blank" rel="noopener" href="'+watch+'" title="유튜브에서 재생"><img src="https://i.ytimg.com/vi/'+id+'/mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>'
+                  +'<div class="ga-emb"><b>유튜브 설정 때문에 여기서 재생할 수 없어요</b><span>유튜브 스튜디오에서 <em>자세히 보기 → 퍼가기 허용</em>을 켜고 저장한 뒤, 배너의 바로얌 로고를 눌러 새로 받으면 여기서 재생됩니다.</span><a class="ui-btn sm soft block" target="_blank" rel="noopener" href="https://studio.youtube.com/video/'+id+'/edit">설정 켜러 가기</a></div>')
+              +'<a class="ui-btn sm ghost block" target="_blank" rel="noopener" href="'+watch+'">유튜브에서 열기 ↗</a>';
           }
           $('gaCrumb').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) go(b.dataset.go==='all'?'camp':'group'); });
           $('gaShow').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b){ show=b.dataset.v; paintRows(period()); } });
