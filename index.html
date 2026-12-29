@@ -14731,6 +14731,7 @@ window.BAROYAM_FONT=(function(){
             bigBox.querySelector('[data-big="card"]').hidden=lv!=='ad';
             bigBox.hidden=false; bigHead(); bigPaint();
             if(!BE) loadBE().then(()=>{ if(BE&&!bigBox.hidden){ bigHead(); bigPaint(); } });
+            if(lv==='ad') embCheck(id);
             if(!CLAR) loadClar().then(()=>{ if(CLAR&&!bigBox.hidden&&bigMode==='card') bigPaint(); });
           }
           function bigHead(){
@@ -14852,13 +14853,20 @@ window.BAROYAM_FONT=(function(){
           }
           /* 광고 영상은 이 창에서 바로 재생한다 · 유튜브 스튜디오에서 '퍼가기 허용'을 꺼 둔 영상(서버가 확인한 emb:false)은 검은 오류 화면이 나므로 표지와 켜는 방법을 보인다(켜면 다음 수집 때 저절로 재생으로 바뀜) ·
              영상이 여럿이면 단추로 그 자리에서 바꿔 튼다(i = 몇 번째 · play = 바로 재생) */
+          /* 막힌 것으로 적힌 영상은 광고를 열 때 유튜브에 다시 물어본다(설정을 켠 뒤 다음 수집을 기다리지 않게 · 막혀 있으면 401) */
+          function embCheck(id){
+            const o=ADS.find(x=>x.id===id); if(!o) return;
+            o.vids.forEach((v,i)=>{ if(v.emb) return;
+              fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v.yt),{cache:'no-store'}).then(r=>{ if(!r.ok) return; v.emb=true;
+                if(bigBox.hidden||big.id!==id) return; const m=bigBox.querySelector('.ga-media'), on=m&&m.querySelector('[data-vid][aria-selected="true"]'); if(m&&(on?+on.dataset.vid:0)===i) m.innerHTML=cardMedia(o,i); }).catch(()=>{}); });
+          }
           function cardMedia(o,i,play){
             i=i||0; const y=o.vids[i], id=y?encodeURIComponent(y.yt):'', watch='https://www.youtube.com/watch?v='+id;
             if(!y) return o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
             return (o.vids.length>1?'<div class="ui-tabs">'+o.vids.map((v,n)=>'<button type="button" class="ui-tab" data-vid="'+n+'" aria-selected="'+(n===i)+'" title="'+esc(v.t)+'">영상 '+(n+1)+'</button>').join('')+'</div>':'')
               +(y.emb?'<iframe src="https://www.youtube.com/embed/'+id+'?rel=0&playsinline=1'+(play?'&autoplay=1':'')+'" title="'+esc(y.t||'광고 영상')+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
                 :'<a class="ga-poster" target="_blank" rel="noopener" href="'+watch+'" title="유튜브에서 재생"><img src="https://i.ytimg.com/vi/'+id+'/mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>'
-                  +'<div class="ga-emb"><b>유튜브 설정 때문에 여기서 재생할 수 없어요</b><span>유튜브 스튜디오에서 <em>자세히 보기 → 퍼가기 허용</em>을 켜고 저장한 뒤, 배너의 바로얌 로고를 눌러 새로 받으면 여기서 재생됩니다.</span><a class="ui-btn sm soft block" target="_blank" rel="noopener" href="https://studio.youtube.com/video/'+id+'/edit">설정 켜러 가기</a></div>')
+                  +'<div class="ga-emb"><b>유튜브 설정 때문에 여기서 재생할 수 없어요</b><span>유튜브 스튜디오에서 <em>자세히 보기 → 퍼가기 허용</em>을 켜고 저장한 뒤, 이 창을 닫았다 다시 열면 여기서 재생됩니다.</span><a class="ui-btn sm soft block" target="_blank" rel="noopener" href="https://studio.youtube.com/video/'+id+'/edit">설정 켜러 가기</a></div>')
               +'<a class="ui-btn sm ghost block" target="_blank" rel="noopener" href="'+watch+'">유튜브에서 열기 ↗</a>';
           }
           $('gaCrumb').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) go(b.dataset.go==='all'?'camp':'group'); });
