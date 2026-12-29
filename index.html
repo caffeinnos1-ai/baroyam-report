@@ -14142,8 +14142,8 @@ window.BAROYAM_FONT=(function(){
         })();
         </script>
       </div><!-- /view-create -->
-      <!-- 구글애즈관리 · 12-29 사용자 요청으로 메타광고관리 아래에 자리 · 메타광고관리 대시보드와 같은 틀(ip-* · ma-*)의 임시 화면 ·
-           구글애즈와 아직 연결하지 않아 고정 씨앗의 예시 데이터로만 그린다(저장 없음) · 고른 단추는 baroyam_gads_tab -->
+      <!-- 구글애즈관리 · 12-29 사용자 요청으로 메타광고관리 아래에 자리 · 메타광고관리 대시보드와 같은 틀(ip-* · ma-*) ·
+           VPS google_ads.js 가 채우는 brand-files 의 gads/data.json 을 읽기만 한다(파일이 없으면 예시 데이터) · 고른 단추는 baroyam_gads_tab -->
       <div id="view-gads" style="display:none">
         <div class="hero-view-tabs" id="gadsTabs" role="tablist" aria-label="구글애즈관리 화면">
           <button type="button" class="hero-view-tab active" role="tab" data-gads="daily" data-sub="하루 단위로 비용·전환 가치·ROAS 를 보고, 전날·요일별로 견줍니다.">데일리성과</button>
@@ -14157,11 +14157,12 @@ window.BAROYAM_FONT=(function(){
             <div class="psub" id="gadsSub">하루 단위로 비용·전환 가치·ROAS 를 보고, 전날·요일별로 견줍니다.</div>
             <div class="ip-acct ip-hero-acct">
               <span class="ip-avatar ma-avatar"><span id="gaAvatar">G</span></span>
-              <div class="ip-who"><b>바로얌 구글애즈</b><small><span class="ip-live is-off"></span>아직 연결 전 · 예시 데이터로 그린 화면입니다</small></div>
+              <div class="ip-who"><b id="gaName">바로얌 구글애즈</b><small id="gaState"><span class="ip-live is-off"></span>불러오는 중…</small></div>
             </div>
           </div>
           <div class="ip ma" id="gaRoot">
             <div class="ma-datebar">
+              <div class="ui-chips" id="gaAccts" hidden></div>
               <div class="ip-acct-end">
                 <div class="ui-tabs" id="gaRange" hidden>
                   <button class="ui-tab" data-value="1">오늘</button>
@@ -14210,13 +14211,14 @@ window.BAROYAM_FONT=(function(){
           const dowOf=d=>new Date(d+'T00:00:00Z').getUTCDay();
           const dayTxt=d=>(+d.slice(5,7))+'.'+(+d.slice(8))+'('+DOW[dowOf(d)]+')';
           const int=v=>v==null?'-':Math.round(v).toLocaleString('ko-KR');
-          const money=v=>v==null?'-':Math.round(v).toLocaleString('ko-KR')+'원';
+          let cur='KRW';   /* 고른 광고계정의 통화 · 원화가 아니면 숫자 앞에 통화를 적는다 */
+          const money=v=>v==null?'-':cur==='KRW'?Math.round(v).toLocaleString('ko-KR')+'원':cur+' '+v.toLocaleString('ko-KR',{maximumFractionDigits:2});
           const pct=v=>v==null?'-':Math.round(v)+'%';
-          const short=v=>{ if(v==null) return '-'; const a=Math.abs(v); return a>=1e8?(Math.round(v/1e7)/10)+'억':a>=1e4?Math.round(v/1e4).toLocaleString('ko-KR')+'만':int(v)+'원'; };
+          const short=v=>{ if(v==null) return '-'; if(cur!=='KRW') return money(v); const a=Math.abs(v); return a>=1e8?(Math.round(v/1e7)/10)+'억':a>=1e4?Math.round(v/1e4).toLocaleString('ko-KR')+'만':int(v)+'원'; };
 
-          /* ---------- 예시 데이터 · 고정 씨앗이라 새로고침해도 같은 숫자 ---------- */
+          /* ---------- 예시 데이터 · 서버 파일이 아직 없을 때만 · 고정 씨앗이라 새로고침해도 같은 숫자 ---------- */
           let seed=20261229; const rnd=()=>{ seed=(seed*1664525+1013904223)%4294967296; return seed/4294967296; };
-          const CAMPS=[
+          let CAMPS=[
             {id:'c1',name:'바로얌_브랜드검색',type:'검색',bud:60000,sp:52000,roas:620,aov:31000,cpc:280,ctr:9.5,st:'ACTIVE'},
             {id:'c2',name:'오꾸밥_일반검색_주먹밥',type:'검색',bud:80000,sp:71000,roas:290,aov:29000,cpc:520,ctr:4.1,st:'ACTIVE'},
             {id:'c3',name:'홀떡피자_P-Max',type:'P-Max',bud:120000,sp:104000,roas:340,aov:33000,cpc:410,ctr:2.2,st:'ACTIVE'},
@@ -14224,14 +14226,14 @@ window.BAROYAM_FONT=(function(){
             {id:'c5',name:'유튜브_오꾸밥_인스트림',type:'동영상',bud:50000,sp:43000,roas:140,aov:30000,cpc:190,ctr:0.8,st:'ACTIVE'},
             {id:'c6',name:'디스플레이_리마케팅',type:'디스플레이',bud:30000,sp:21000,roas:230,aov:28000,cpc:150,ctr:0.6,st:'PAUSED'},
           ];
-          const KWS=[
+          let KWS=[
             ['바로얌','c1','완전 일치'],['바로얌 주먹밥','c1','구문 일치'],['바로얌 공식몰','c1','완전 일치'],['오꾸밥','c1','완전 일치'],
             ['냉동 주먹밥','c2','구문 일치'],['주먹밥','c2','확장 검색'],['간편식 주먹밥','c2','구문 일치'],['아침 간편식','c2','확장 검색'],
             ['편의점 주먹밥','c2','확장 검색'],['다이어트 주먹밥','c2','구문 일치'],['전자레인지 주먹밥','c2','구문 일치'],['자취 간편식','c2','확장 검색'],
           ].map(([t,c,m])=>({t,c,m,w:.4+rnd()*1.6,r:.5+rnd()*1.3}));
-          const T0=kst(), DAYS=[]; for(let i=59;i>=0;i--) DAYS.push(dayAdd(T0,-i));
+          let T0=kst(), D={}; const DAYS=[]; for(let i=59;i>=0;i--) DAYS.push(dayAdd(T0,-i));
           const DOWF=[.92,1.06,1.04,1.02,1.0,.96,.9];
-          const D={};   /* D[날짜][캠페인] = {spend,rev,conv,clicks,imp} */
+          /* D[날짜][캠페인] = {spend,rev,conv,clicks,imp} */
           DAYS.forEach(d=>{
             const part=d===T0?Math.min(1,(new Date(Date.now()+9*3600e3).getUTCHours()+1)/24):1;
             D[d]={};
@@ -14243,6 +14245,39 @@ window.BAROYAM_FONT=(function(){
               D[d][c.id]={spend,rev,conv:rev/c.aov,clicks,imp:clicks/(c.ctr/100)*(.9+rnd()*.2)};
             });
           });
+          /* ---------- 실제 데이터 · VPS google_ads.js 가 쓰는 brand-files 의 gads/data.json (읽기만) ----------
+             {at,day,accounts:[{id,name,cur,camps:[{id,name,st,type,bud}],daily:{날짜:{캠페인 id:[비용,전환 가치,전환,클릭,노출]}},kws:[{t,m,c,d1,d7,d30}]}]} */
+          let DATA=null, readAt=0, acct='', demo=true;
+          const TYPE={SEARCH:'검색',PERFORMANCE_MAX:'P-Max',SHOPPING:'쇼핑',VIDEO:'동영상',DISPLAY:'디스플레이',DEMAND_GEN:'디맨드젠',MULTI_CHANNEL:'앱',SMART:'스마트',LOCAL:'지역',HOTEL:'호텔'};
+          const MATCH={EXACT:'완전 일치',PHRASE:'구문 일치',BROAD:'확장 검색'};
+          const obj=a=>({spend:a[0],rev:a[1],conv:a[2],clicks:a[3],imp:a[4]});
+          const accSum=a=>Object.values(a.daily).reduce((n,d)=>n+Object.values(d).reduce((m,x)=>m+x[0],0),0);
+          function useAcct(id){
+            const list=DATA.accounts.slice().sort((a,b)=>accSum(b)-accSum(a)), a=list.find(x=>x.id===id)||list[0];
+            demo=false; acct=a.id; cur=a.cur||'KRW'; T0=DATA.day; day=T0;
+            CAMPS=a.camps.map(c=>({id:c.id,name:c.name,type:TYPE[c.type]||c.type,bud:c.bud,st:c.st==='ENABLED'?'ACTIVE':c.st}));
+            KWS=a.kws.map(k=>({t:k.t,m:MATCH[k.m]||k.m,c:k.c,v:{1:obj(k.d1),7:obj(k.d7),30:obj(k.d30)}}));
+            D={}; Object.entries(a.daily).forEach(([d,m])=>{ D[d]={}; Object.entries(m).forEach(([c,x])=>{ D[d][c]=obj(x); }); });
+            $('gaName').textContent=a.name;
+            const chips=$('gaAccts'); chips.hidden=list.length<2;
+            chips.innerHTML=list.map(x=>'<button type="button" class="ui-chip" data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===acct)+'">'+esc(x.name)+'</button>').join('');
+          }
+          function paintState(fail){
+            const old=!demo&&Date.now()-new Date(DATA.at)>26*3600e3;   /* 하루 넘게 새로 안 들어오면 주황 */
+            const at=demo?'':new Date(DATA.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+            $('gaState').innerHTML='<span class="ip-live'+(demo||old||fail?' is-off':'')+'"></span>'+(demo?'아직 데이터가 없어요 · 예시 데이터로 그린 화면입니다':at+' 수집'+(fail?' · 새로 읽지 못했어요':old?' · 하루 넘게 새 숫자가 없어요':''));
+          }
+          async function load(){
+            if(Date.now()-readAt<300000) return; readAt=Date.now();
+            let j=null;
+            try{ const u=await window.BAROYAM_DB.fileUrl('brand-files','gads/data.json',60); const x=await fetch(u,{cache:'no-store'}); if(x.ok) j=await x.json(); }catch(e){}
+            const ok=!!(j&&Array.isArray(j.accounts)&&j.accounts.length);
+            if(!ok) readAt=0;
+            if(ok&&(!DATA||DATA.at!==j.at)){ DATA=j; useAcct(acct); if($('view-gads').style.display!=='none') paint(); }
+            paintState(!ok);
+          }
+          $('gaAccts').addEventListener('click',e=>{ const b=e.target.closest('[data-id]'); if(b){ useAcct(b.dataset.id); paint(); } });
+
           const add=list=>{ const o={spend:0,rev:0,conv:0,clicks:0,imp:0}; list.forEach(x=>{ if(!x) return; for(const k in o) o[k]+=x[k]||0; }); return o; };
           const derive=o=>Object.assign({},o,{roas:o.spend?o.rev/o.spend*100:null,cpa:o.conv?o.spend/o.conv:null,cpc:o.clicks?o.spend/o.clicks:null,ctr:o.imp?o.clicks/o.imp*100:null});
           const dayAll=d=>derive(add(CAMPS.map(c=>(D[d]||{})[c.id])));
@@ -14263,7 +14298,7 @@ window.BAROYAM_FONT=(function(){
           /* ---------- 데일리성과 ---------- */
           let day=T0;
           function paintDaily(){
-            const n=dayAll(day), p=dayAll(dayAdd(day,-1)), live=day===T0;
+            const n=dayAll(day), p=dayAll(dayAdd(day,-1)), live=day===kst();
             const l14=[]; for(let i=13;i>=0;i--) l14.push(dayAll(dayAdd(day,-i)));
             const sp=k=>spark(l14.map(x=>x[k]),k==='roas'?'var(--btn)':'var(--coupang)');
             const lab=l=>l+' · '+(live?'오늘(진행 중)':dayTxt(day));
@@ -14315,6 +14350,7 @@ window.BAROYAM_FONT=(function(){
             for(let i=1;i<=56;i++){ const d=dayAdd(T0,-i); if(!D[d]) continue; const x=dayAll(d), o=S[dowOf(d)]; o.sp+=x.spend; o.rv+=x.rev; o.n++; }
             const rows=[1,2,3,4,5,6,0].map(k=>({k,avg:S[k].n?S[k].sp/S[k].n:0,roas:S[k].sp?S[k].rv/S[k].sp*100:null}));
             const mx=Math.max(1,...rows.map(r=>r.avg)), ok=rows.filter(r=>r.roas!=null);
+            if(!ok.length){ $('gaDow').innerHTML=''; $('gaDowNote').textContent='최근 8주 동안 비용이 나간 날이 없습니다.'; return; }
             const best=ok.reduce((p,r)=>r.roas>p.roas?r:p), worst=ok.reduce((p,r)=>r.roas<p.roas?r:p);
             $('gaDow').innerHTML=rows.map(r=>'<div class="ip-type'+(r.k===best.k?' is-best':'')+'" style="--bar:var(--coupang)"><span>'+DOW[r.k]+'</span>'
               +'<div class="bar"><i style="width:'+(r.avg/mx*100).toFixed(1)+'%"></i></div><b>'+pct(r.roas)+'</b><small>하루 평균 비용 '+short(r.avg)+'</small></div>').join('');
@@ -14325,7 +14361,7 @@ window.BAROYAM_FONT=(function(){
               ['clicks','클릭',int],['ctr','CTR',v=>v==null?'-':v.toFixed(2)+'%'],['cpc','CPC',money],['imp','노출',int]];
             $('gaDays').innerHTML='<table class="ma-table ma-days"><thead><tr><th>날짜</th>'+C.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'
               +span(30).reverse().map(d=>{ const x=dayAll(d), w=dowOf(d);
-                return '<tr data-d="'+d+'" class="'+(w===0||w===6?'is-we':'')+(d===day?' is-pick':'')+'"><td>'+dayTxt(d)+(d===T0?' · 진행 중':'')+'</td>'
+                return '<tr data-d="'+d+'" class="'+(w===0||w===6?'is-we':'')+(d===day?' is-pick':'')+'"><td>'+dayTxt(d)+(d===kst()?' · 진행 중':'')+'</td>'
                   +C.map(c=>{ const v=x[c[0]]; return '<td'+(c[0]==='roas'&&v!=null&&v<100?' class="is-low"':'')+'>'+c[2](v)+'</td>'; }).join('')+'</tr>'; }).join('')
               +'</tbody></table>';
             $('gaDays').querySelectorAll('tr[data-d]').forEach(tr=>tr.addEventListener('click',()=>{ day=tr.dataset.d; paintDaily(); }));
@@ -14345,23 +14381,24 @@ window.BAROYAM_FONT=(function(){
               kpi('클릭',int(n.clicks),chip(n.clicks,p.clicks,'',what)),
               kpi('CTR',n.ctr==null?'-':n.ctr.toFixed(2)+'<span>%</span>',chip(n.ctr,p.ctr,'p',what)),
             ].join('');
+            const when=(range===1?(T0===kst()?'오늘':dayTxt(T0)):'최근 '+range+'일'), tail=demo?' · 예시 데이터':'';
             const camp=id=>derive(add(ds.map(d=>(D[d]||{})[id])));
             const pctTd=v=>v==null?'-':v.toFixed(2)+'%';
             const roasTd=v=>'<td'+(v!=null&&v<100?' class="is-low"':'')+'><b>'+pct(v)+'</b></td>';
             if(tab==='camp'){
-              $('gaListT').textContent='캠페인'; $('gaListS').textContent=(range===1?'오늘':'최근 '+range+'일')+' · 비용 많은 순 · 예시 데이터';
-              const rows=CAMPS.map(c=>Object.assign({c},camp(c.id))).sort((a,b)=>b.spend-a.spend);
+              $('gaListT').textContent='캠페인'; $('gaListS').textContent=when+' · 비용 많은 순 · 게재 중이거나 이 기간에 비용이 나간 캠페인'+tail;
+              const rows=CAMPS.map(c=>Object.assign({c},camp(c.id))).filter(r=>r.c.st==='ACTIVE'||r.spend>0||r.imp>0).sort((a,b)=>b.spend-a.spend);
               $('gaTable').innerHTML='<table class="ma-table"><thead><tr><th style="text-align:left">캠페인</th><th>유형</th><th>상태</th><th>일예산</th><th>비용</th><th>클릭</th><th>CTR</th><th>CPC</th><th>전환</th><th>전환 가치</th><th>ROAS</th></tr></thead><tbody>'
-                +rows.map(r=>'<tr><td style="text-align:left">'+esc(r.c.name)+'</td><td>'+r.c.type+'</td><td>'+(r.c.st==='ACTIVE'?'게재 중':'일시중지')+'</td><td>'+money(r.c.bud)+'</td><td>'+money(r.spend)+'</td><td>'+int(r.clicks)+'</td><td>'+pctTd(r.ctr)+'</td><td>'+money(r.cpc)+'</td><td>'+int(r.conv)+'</td><td>'+money(r.rev)+'</td>'+roasTd(r.roas)+'</tr>').join('')
+                +rows.map(r=>'<tr><td style="text-align:left">'+esc(r.c.name)+'</td><td>'+esc(r.c.type)+'</td><td>'+(r.c.st==='ACTIVE'?'게재 중':r.c.st==='REMOVED'?'삭제됨':'일시중지')+'</td><td>'+money(r.c.bud)+'</td><td>'+money(r.spend)+'</td><td>'+int(r.clicks)+'</td><td>'+pctTd(r.ctr)+'</td><td>'+money(r.cpc)+'</td><td>'+int(r.conv)+'</td><td>'+money(r.rev)+'</td>'+roasTd(r.roas)+'</tr>').join('')
                 +'</tbody></table>';
             }else{
-              $('gaListT').textContent='키워드'; $('gaListS').textContent=(range===1?'오늘':'최근 '+range+'일')+' · 검색 캠페인 · 비용 많은 순 · 예시 데이터';
+              $('gaListT').textContent='키워드'; $('gaListS').textContent=when+' · 검색 캠페인 · 비용 많은 순'+tail;
               const cn=Object.fromEntries(CAMPS.map(c=>[c.id,c.name]));
               const tot={}; KWS.forEach(k=>{ tot[k.c]=(tot[k.c]||0)+k.w; });
-              const rows=KWS.map(k=>{ const c=camp(k.c), f=k.w/tot[k.c]; return derive({spend:c.spend*f,rev:c.rev*f*k.r,conv:c.conv*f*k.r,clicks:c.clicks*f,imp:c.imp*f*(2-k.r*.6)}); })
-                .map((x,i)=>Object.assign({k:KWS[i]},x)).sort((a,b)=>b.spend-a.spend);
+              const rows=KWS.map(k=>{ if(k.v) return derive(k.v[range]); const c=camp(k.c), f=k.w/tot[k.c]; return derive({spend:c.spend*f,rev:c.rev*f*k.r,conv:c.conv*f*k.r,clicks:c.clicks*f,imp:c.imp*f*(2-k.r*.6)}); })
+                .map((x,i)=>Object.assign({k:KWS[i]},x)).filter(r=>r.imp>0).sort((a,b)=>b.spend-a.spend);
               $('gaTable').innerHTML='<table class="ma-table"><thead><tr><th style="text-align:left">키워드</th><th>검색 유형</th><th style="text-align:left">캠페인</th><th>노출</th><th>클릭</th><th>CTR</th><th>CPC</th><th>비용</th><th>전환</th><th>ROAS</th></tr></thead><tbody>'
-                +rows.map(r=>'<tr><td style="text-align:left">'+esc(r.k.t)+'</td><td>'+r.k.m+'</td><td style="text-align:left;color:var(--mute)">'+esc(cn[r.k.c])+'</td><td>'+int(r.imp)+'</td><td>'+int(r.clicks)+'</td><td>'+pctTd(r.ctr)+'</td><td>'+money(r.cpc)+'</td><td>'+money(r.spend)+'</td><td>'+int(r.conv)+'</td>'+roasTd(r.roas)+'</tr>').join('')
+                +rows.map(r=>'<tr><td style="text-align:left">'+esc(r.k.t)+'</td><td>'+esc(r.k.m)+'</td><td style="text-align:left;color:var(--mute)">'+esc(cn[r.k.c])+'</td><td>'+int(r.imp)+'</td><td>'+int(r.clicks)+'</td><td>'+pctTd(r.ctr)+'</td><td>'+money(r.cpc)+'</td><td>'+money(r.spend)+'</td><td>'+int(r.conv)+'</td>'+roasTd(r.roas)+'</tr>').join('')
                 +'</tbody></table>';
             }
           }
@@ -14386,7 +14423,7 @@ window.BAROYAM_FONT=(function(){
           let t=''; try{ t=localStorage.getItem(LS)||''; }catch(e){}
           const b0=t&&box.querySelector('[data-gads="'+t+'"]'); if(b0) pick(b0,false);
           /* 화면을 열 때 그린다(숨어 있을 때는 그래프 폭을 잴 수 없음) */
-          window.baroyamGadsOpen=()=>requestAnimationFrame(paint);
+          window.baroyamGadsOpen=()=>{ requestAnimationFrame(paint); load(); };
           let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if($('view-gads').style.display!=='none'&&tab==='daily') paintChart(); },150); });
         })();
         </script>
@@ -16985,7 +17022,7 @@ window.CsGuide=(function(){
     ['ops',1,'어드민 판매·재고','당일판매 · 재고현황','화면은 inventory_v1 · daily_sales_v1 을 읽기만 합니다. VPS 가 하루 몇 번 채우고, 모자라면 어드민 수집(크롬 확장)으로 채웁니다. 표시 이름·숨김·위험재고는 따로 저장.'],
     ['profit',1,'마진관리','마진표 · 원가표','원가표(profit_cost_v1)와 마진표(profit_calc_v1)를 바꾼 칸만 얹어 저장합니다. 고치기는 팀장·수정 권한 회원만.'],
     ['quote',1,'견적서','자리만 있음','아직 내용이 없습니다.'],
-    ['gads',1,'구글애즈관리','데일리 · 캠페인 · 키워드','메타광고관리와 같은 틀의 임시 화면 · 구글애즈와 아직 연결하지 않아 예시 데이터로만 그립니다(저장 없음).'],
+    ['gads',1,'구글애즈관리','데일리 · 캠페인 · 키워드','VPS(google_ads.js)가 구글애즈 API 로 받아 brand-files 의 gads/data.json 에 쓴 숫자를 읽기만 합니다(파일이 없으면 예시 화면).'],
     ['create',1,'콘텐츠제작','배너 · 상세페이지','배너 위 단추로 배너제작 / 상세페이지제작을 고릅니다. 아직 내용이 없습니다.'],
     ['shop',1,'쇼핑몰통합관리','판매처 상품·옵션 재고','판매처마다 상품·옵션의 설정된 재고와 판매상태를 보고 고칩니다. 카페24 는 VPS(cafe24_products.js)가 brand-files 의 shop/cafe24/ 에 목록을 쓰고, 반영은 shop/req → shop/res 로 주고받습니다.'],
     ['insta',1,'인스타콘텐츠','성과 · 일정 · 업로드','일정은 경로가 인스타인 프로젝트(projects 표 · 프로젝트 보드와 같은 일정 · 담당자·상태도 프로젝트 그대로 · 11-30 합침). 성과는 VPS 가 인스타그램 API 로 받아 채운 insta_insights_v1 을 읽기만 합니다(비어 있으면 예시 화면). 업로드는 파일을 brand-files 의 insta/up 에 올리고 insta_upload_v1 에 예약을 적으면, VPS(insta_publish.js · 2분마다)가 그 시각에 인스타그램에 올립니다. 쓰레드 업로드는 threads/up 과 threads_upload_v1 로 따로 적고 VPS(threads_publish.js · 2분마다)가 쓰레드에 올립니다.'],
@@ -17056,6 +17093,7 @@ window.CsGuide=(function(){
     ['content','settings','content_jobs_v1 · content_channels_v1'],
     ['content','youtube','채널 정보 읽기','r'],
     ['perf','settings','meta_ads_v1 읽기','r'],
+    ['gads','storage','gads/data.json 읽기','r'],
     ['account','settings','accounts_v1'],
     ['admin','settings','회원·권한·순서·글꼴·틀'],
     ['admin','runs','워크플로우 상태','r'],
