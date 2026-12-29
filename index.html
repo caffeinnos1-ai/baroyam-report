@@ -2988,7 +2988,7 @@ window.BAROYAM_FONT=(function(){
   .ga-dlg header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
   .ga-dlg header>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .ga-dlg header small{font-size:12px;color:var(--mute)} .ga-dlg header b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
   .ga-dlg-b{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:18px}
-  .ga-media{display:flex;flex-direction:column;gap:8px} .ga-media iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:12px;background:var(--chip-flat)} .ga-media img{width:100%;border-radius:12px}
+  .ga-media{display:flex;flex-direction:column;gap:8px} .ga-poster{position:relative;display:block;border-radius:12px;overflow:hidden;background:var(--chip-flat)} .ga-poster img{display:block} .ga-poster i{position:absolute;inset:0;margin:auto;width:56px;height:56px;display:grid;place-items:center;border-radius:99px;font-style:normal;font-size:18px;color:var(--paper);background:color-mix(in srgb,var(--ink) 70%,transparent)} .ga-media img{width:100%;border-radius:12px} .ga-media iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:12px;background:var(--chip-flat)}
   .ga-info>p{margin:0 0 8px;font-size:12.5px;color:var(--mute)}
   .ga-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
   .ga-nums div{padding:10px 12px;border-radius:12px;background:var(--chip-flat)} .ga-nums small{display:block;font-size:11.5px;color:var(--mute)} .ga-nums b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -2996,7 +2996,7 @@ window.BAROYAM_FONT=(function(){
   .ga-info ul{margin:0;padding:0;list-style:none} .ga-info li{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--body)}
   @media (max-width:760px){
     .ga-tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .ga-tile:nth-child(2){border-right:0} .ga-chart{height:220px}
-    .ga-dlg-b{grid-template-columns:1fr} .ga-media iframe{width:min(260px,100%);align-self:center}
+    .ga-dlg-b{grid-template-columns:1fr} :is(.ga-poster,.ga-media iframe){width:min(260px,100%);align-self:center}
   }
   /* 목록 */
   .ma .ma-search{width:200px;max-width:100%}
@@ -14584,9 +14584,12 @@ window.BAROYAM_FONT=(function(){
           function openAd(id){
             const o=ADS.find(x=>x.id===id); if(!o) return; const g=groupOf(o.g), c=campOf(g.c), P=period(), r={o,g,c}, x=derive(add(P.ds.map(d=>(A[d]||{})[id]))), y=o.vids[0], s=stateOf(r), dlg=$('gaDlg');
             const list=(t,a)=>a&&a.length?'<section><h4>'+t+'<small>'+a.length+'개</small></h4><ul>'+a.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></section>':'';
-            const media=y?'<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(y.yt)+'?rel=0" title="광고 영상" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>':o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
+            /* 광고 영상은 채널에서 다른 사이트 재생을 막아 둔 것이 있어(검은 오류 화면) 그런 영상(emb 가 아닌 것 · 서버가 확인)은 표지만 보이고 누르면 유튜브에서 연다 */
+            const yt=y?'https://www.youtube.com/watch?v='+encodeURIComponent(y.yt):'', th=y?'https://i.ytimg.com/vi/'+encodeURIComponent(y.yt)+'/':'';
+            const media=y&&y.emb?'<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(y.yt)+'?rel=0" title="광고 영상" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+              :y?'<a class="ga-poster" target="_blank" rel="noopener" href="'+yt+'" title="유튜브에서 재생"><img src="'+th+'mqdefault.jpg" alt="광고 영상 표지"><i>▶</i></a>':o.imgs[0]?'<img src="'+esc(o.imgs[0])+'" alt="광고 이미지">':'<p>영상·이미지가 없는 광고입니다.</p>';
             dlg.innerHTML='<header><div><small>'+esc(c.name)+' › '+esc(g.name)+'</small><b>'+esc(o.name)+'</b></div><span class="ga-st '+s[1]+'">'+s[0]+'</span><button type="button" class="ui-btn sm ghost icon" data-x aria-label="닫기">✕</button></header>'
-              +'<div class="ga-dlg-b"><div class="ga-media">'+media+(y?'<a class="ui-btn sm soft block" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+encodeURIComponent(y.yt)+'">유튜브에서 보기</a>':'')
+              +'<div class="ga-dlg-b"><div class="ga-media">'+media+(y?'<a class="ui-btn sm soft block" target="_blank" rel="noopener" href="'+yt+'">유튜브에서 재생</a>'+o.vids.slice(1).map((v,i)=>'<a class="ui-btn sm ghost block" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+encodeURIComponent(v.yt)+'" title="'+esc(v.t)+'">영상 '+(i+2)+' 유튜브에서 재생</a>').join(''):'')
               +(/^https?:\/\//i.test(o.url)?'<a class="ui-btn sm soft block" target="_blank" rel="noopener" href="'+esc(o.url)+'">상세페이지 열기</a>':'')+'</div>'
               +'<div class="ga-info"><p>'+P.name+' 성과'+(STR[o.str]?' · 광고 효력 '+STR[o.str]:'')+'</p><div class="ga-nums">'+['roas','spend','rev','conv','cpa','cvr','clicks','ctr','cpc','imp'].map(k=>'<div><small>'+MET[k][0]+'</small><b>'+MET[k][1](x[k])+'</b></div>').join('')+'</div>'
               +list('제목',o.h)+list('긴 제목',o.lh)+list('설명',o.d)+'</div></div>';
