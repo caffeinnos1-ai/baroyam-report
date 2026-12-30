@@ -42668,7 +42668,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   #bs .fill .w { color:rgba(255,255,255,.28); transition:color .25s; }
   #bs .fill .w.lit { color:#fff; }
 
-  /* 3. 바로얌 약속(12-30) · 흰 카드 세 장이 겹쳐 쌓임 · 카드마다 약속 하나(찜팩·PP 용기 / HACCP 생산시설 / 인증서 세 장) */
+  /* 3. 바로얌 약속(12-30) · 흰 카드가 겹쳐 쌓임 · 찜팩 사진 / 제조 현장 사진 아래쪽에 인증서 세 장이 겹침 */
   #bs .stack { padding:20px 0 60px; }
   #bs .stack .top { margin:0 0 36px; }
   #bs .stack h2 { font-size:56px; line-height:1; font-weight:800; letter-spacing:-.045em; margin:0; color:#fff; }
@@ -42691,6 +42691,13 @@ window.baroyamAsk=function(title,body,okText,opts){
   #bs .card .doc figure.mid { flex-grow:1.3; margin:0 -9%; z-index:2; }
   #bs .card .doc img { width:100%; aspect-ratio:5/7; object-fit:cover; display:block; background:#fff; box-shadow:0 12px 30px rgba(60,45,30,.2),0 1px 4px rgba(60,45,30,.12); }
   #bs .card .doc figcaption { text-align:center; font-size:14px; line-height:1.35; font-weight:800; letter-spacing:-.02em; margin:12px 0 0; }
+  /* 사진 위에 인증서가 겹치는 카드 · 사진(4:3)은 위, 아래는 작업대 색으로 이어짐 */
+  #bs .card .pic.mix { background:linear-gradient(#c3b7ad 70%,#e6dfd8); }
+  #bs .card .pic.mix>img { height:auto; aspect-ratio:4/3; -webkit-mask-image:linear-gradient(#000 74%,transparent); mask-image:linear-gradient(#000 74%,transparent); }
+  #bs .card .mix .ov { position:absolute; left:6%; right:6%; bottom:5.5%; display:flex; align-items:flex-end; justify-content:center; }
+  #bs .card .mix .ov figure { max-width:33%; } #bs .card .mix .ov figure.mid { flex-grow:1.12; margin:0 -4%; max-width:38%; }
+  #bs .card .mix figcaption { display:none; }
+  #bs .card .pic.mix .cnt { bottom:auto; top:12px; }
   #bs .card .cnt { position:absolute; right:14px; bottom:10px; font-size:11px; line-height:1.4; margin:0; color:#6b6761; }
   #bs .card .pic:not(.zm) .cnt { background:rgba(255,255,255,.82); padding:3px 8px; border-radius:4px; }
   #bs .card .pic.zm .cnt { bottom:6px; }
@@ -42837,18 +42844,19 @@ window.baroyamAsk=function(title,body,okText,opts){
       var big = isFinite(num) ? '<span class="js-count" data-to="' + num + '">0</span>' : e(x.num);
       return '<li class="up"><div class="big">' + big + (x.unit ? '<sup>' + e(x.unit) + '</sup>' : '') + '</div><div><p class="k">' + br(x.k) + '</p>' + (x.d ? '<p class="d">' + br(x.d) + '</p>' : '') + '</div></li>';
     }).join('') + '</ul></div></section>';
-  /* 바로얌 약속(12-30) · 겹쳐 쌓이는 흰 카드 · 사진(img)이 있으면 사진, 확대 사진(img2)도 있으면 동그란 확대창, 사진이 없으면 인증서(D.certs)가 보임 */
-  var pm = D.promise || {};
-  function docs() {
+  /* 바로얌 약속(12-30) · 겹쳐 쌓이는 흰 카드 · 사진(img)이 있으면 사진, 확대 사진(img2)도 있으면 동그란 확대창, 사진이 없으면 인증서(D.certs)만, 모든 카드에 사진이 있으면 마지막 카드 사진 위에 인증서가 겹침 */
+  var pm = D.promise || {}, bare = (pm.items || []).some(function (k) { return !k.img; });
+  function docs(over) {
     var a = ((D.certs || {}).items || []).filter(function (x) { return x && x.img; });
-    return a.length ? '<div class="pic doc">' + a.map(function (x, i) {
+    return a.length ? '<div class="' + (over ? 'ov doc' : 'pic doc') + '">' + a.map(function (x, i) {
       return '<figure' + (a.length === 3 && i === 1 ? ' class="mid"' : '') + '><img src="' + e(x.img) + '" alt="' + e(x.name) + ' 인증서" loading="lazy"><figcaption>' + br(x.name) + '</figcaption></figure>'; }).join('') + '</div>' : '';
   }
   if ((pm.items || []).length) out += '<section class="stack"><div class="col"><div class="top up">' + (pm.title ? '<h2>' + br(pm.title) + '</h2>' : '') + (pm.sub ? '<p class="sub">' + br(pm.sub) + '</p>' : '') + '</div>' +
     pm.items.map(function (k, i) {
-      var made = /brandpage\/(card|promise)-/.test(k.img || '') ? '<p class="cnt">연출한 이미지입니다</p>' : '';
+      var over = !bare && k.img && !k.img2 && i === pm.items.length - 1 ? docs(true) : '';
+      var made = /brandpage\/(card|promise)-/.test(k.img || '') ? '<p class="cnt">' + (over ? '현장 사진은 연출한 이미지입니다' : '연출한 이미지입니다') + '</p>' : '';
       return '<div class="card" style="--i:' + i + '"><div class="hd">' + (k.fact ? '<p class="no">' + br(k.fact) + '</p>' : '') + '<h3>' + br(k.title) + '</h3>' + (k.body ? '<p class="bd">' + br(k.body) + '</p>' : '') + '</div>' +
-        (k.img ? '<div class="pic' + (k.img2 ? ' zm' : '') + '">' + img(k.img) + (k.img2 ? '<div class="zoom">' + img(k.img2) + '</div>' + (k.cap ? '<p class="ztx">' + br(k.cap) + '</p>' : '') : '') + made + '</div>' : docs()) + '</div>';
+        (k.img ? '<div class="pic' + (k.img2 ? ' zm' : over ? ' mix' : '') + '">' + img(k.img) + over + (k.img2 ? '<div class="zoom">' + img(k.img2) + '</div>' + (k.cap ? '<p class="ztx">' + br(k.cap) + '</p>' : '') : '') + made + '</div>' : docs()) + '</div>';
     }).join('') + '</div></section>';
   /* ③-1 젖병 소재 PP 용기 칸은 12-11 사용자 요청으로 뺌(③-2 찜팩 칸도 12-06 에 뺌) */
   /* 이야기 · 글은 가운데 폭, 사진은 화면 폭 그대로 맨 아래에 */
@@ -42920,7 +42928,7 @@ window.baroyamAsk=function(title,body,okText,opts){
   const IMG='https://ecimg.cafe24img.com/pg667b39371627013/caffeinnos3/web/product/medium/';
   /* rev 2(11-29 사용자 요청) · 첫 화면 "간편하게 바로, 맛있게 얌" · 문구를 짧게 · 고객과의 약속은 ③ 카드로 합침(따로 칸 없음) */
   const PKB='https://erp.baroyam.com/brandpage/';   /* 첫 화면 패키지 누끼 · B2B 와 같은 그림 */
-  const DEF_REV=16;   /* 16 = HACCP 카드 사진을 실제 제조사 느낌으로(12-30) */   /* 15 = 바로얌 약속을 밝은 겹쳐 쌓이는 카드 세 장으로(12-30) */   /* 14 = 바로얌 약속 3분할로 줄임(12-30) */   /* 13 = 위생 사진 교체(12-30) */   /* 12 = PP 용기 사진을 분해도 컷으로(12-30) */   /* 11 = ③ 겹쳐 쌓이는 카드 → 바로얌 약속(12-30) */   /* 10 = ③-1 젖병 소재 PP 용기 칸 뺌(12-11) */   /* 9 = 첫 화면을 B2B 같은 패키지 누끼 묶음으로 · 숫자 칸 4,000만+ · 설명 뺌(12-11) */   /* 8 = ③-1 움직임 없이 · 꼬리표 뺌 · ③-2 찜팩 칸 뺌(12-06) */   /* 7 = ③-1 누끼 봉지 2단계(PP 용기 사진 뺌) */   /* 6 = ③-1·③-2 단계마다 사진(12-06 Codex 제품 사진) · 5 = 이야기 칸 라라스윗 느낌 새 문구 */   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
+  const DEF_REV=17;   /* 17 = 바로얌 약속 카드 두 장 · 제조 현장과 인증서를 겹침(12-30) */   /* 16 = HACCP 카드 사진을 실제 제조사 느낌으로(12-30) */   /* 15 = 바로얌 약속을 밝은 겹쳐 쌓이는 카드 세 장으로(12-30) */   /* 14 = 바로얌 약속 3분할로 줄임(12-30) */   /* 13 = 위생 사진 교체(12-30) */   /* 12 = PP 용기 사진을 분해도 컷으로(12-30) */   /* 11 = ③ 겹쳐 쌓이는 카드 → 바로얌 약속(12-30) */   /* 10 = ③-1 젖병 소재 PP 용기 칸 뺌(12-11) */   /* 9 = 첫 화면을 B2B 같은 패키지 누끼 묶음으로 · 숫자 칸 4,000만+ · 설명 뺌(12-11) */   /* 8 = ③-1 움직임 없이 · 꼬리표 뺌 · ③-2 찜팩 칸 뺌(12-06) */   /* 7 = ③-1 누끼 봉지 2단계(PP 용기 사진 뺌) */   /* 6 = ③-1·③-2 단계마다 사진(12-06 Codex 제품 사진) · 5 = 이야기 칸 라라스윗 느낌 새 문구 */   /* 3 = 첫 화면 머리글 BRAND STORY 뺌 · 4 = 4000만+ → 4천만+ · 마지막 글 "간편하게 바로 맛있게 얌!"(11-29) */
   const DEF={
     rev:9,
     hero:{eyebrow:'',title:'간편하게 바로,\n맛있게 얌.',sub:'데우기만 하면 완성되는 한 끼',
@@ -42929,12 +42937,11 @@ window.baroyamAsk=function(title,body,okText,opts){
       imgs:[IMG+'20261102/5e65b497c8f8c92fd1d386c82410b4ff.jpg',IMG+'20261102/2e6aaf7f54173111d542664a005f7f01.jpg',IMG+'20261102/fd550e85f9fbd9406e1702cadea88364.jpg',IMG+'20261102/a58680a43f18b28f3dce5e812c371c24.jpg']},
     fill:{lead:'대충 때우는 간편식 말고',text:'차려 먹긴 힘들고 대충 먹긴 아쉬울 때. 에어프라이어 하나로 기분 좋아지는 한 끼를 만듭니다.'},
     promise:{title:'BAROYAM\nPROMISE',sub:'뜯지 않고, 데우기만 하세요.\n나머지는 바로얌이 지킵니다.',items:[
-      {title:'뜯지 않고 데우는\n특허 찜팩',body:'아기 젖병에도 쓰이는 PP 용기 그대로 데우세요.',fact:'특허 제10-1391841호 · PP 용기',img:PKB+'promise-pp.webp',img2:PKB+'card-vent.webp',cap:'남는 증기는\n모서리 “V” 부분으로\n스스로 빠져나갑니다.'},
-      {title:'전문 시설에서 만드는\nHACCP 생산',body:'재료부터 포장까지 인증 시설에서 만듭니다.',fact:'HACCP 인증 시설',img:PKB+'card-factory.webp',img2:'',cap:''},
-      {title:'서류로 확인하는\n바로얌의 안심',body:'말보다 인증서로 보여 드립니다.',fact:'HACCP · 특허',img:'',img2:'',cap:''}]},
+      {title:'뜯지 않고 데우는\n특허 찜팩',body:'아기 젖병에도 쓰이는 PP 용기 그대로 데우세요.\n남는 증기는 모서리로 스스로 빠져나갑니다.',fact:'특허 제10-1391841호 · PP 용기',img:PKB+'card-steam.webp',img2:'',cap:''},
+      {title:'전문 제조사가 만들고\n서류로 증명합니다',body:'HACCP 인증 시설에서 확인하며 만듭니다.\n말보다 인증서로 보여 드립니다.',fact:'HACCP 인증 제조',img:PKB+'card-maker.webp',img2:'',cap:''}]},
     certs:{title:'보이지 않는 곳까지\n깐깐하게',items:[
-      {name:'HACCP',sub:'식품안전관리인증',img:PKB+'cert-haccp-food.webp'},
       {name:'특허 제10-1391841호',sub:'증기 배출 조리 용기',img:PKB+'cert-patent.webp'},
+      {name:'HACCP',sub:'식품안전관리인증',img:PKB+'cert-haccp-food.webp'},
       {name:'HACCP',sub:'축산물 안전관리인증',img:PKB+'cert-haccp-meat.webp'}]},
     nums:{title:'숫자로 보는\n바로얌',lead:'',items:[
       {num:'4,000',unit:'만+',k:'누적 판매',d:''},
@@ -42959,9 +42966,9 @@ window.baroyamAsk=function(title,body,okText,opts){
       ['chars.0','캐릭터 1 (패키지 6 아래)','img'],['chars.1','캐릭터 2 (패키지 3 왼쪽 아래)','img'],['chars.2','캐릭터 3 (패키지 4 아래)','img']]},
     {k:'nums',t:'④ 숫자',h:'화면에 들어오면 0부터 올라감',f:[['title','제목','area'],['lead','설명','area']],list:'items',max:5,name:'숫자',
       lf:[['num','숫자 (예: 60 · 4천만 · 글이 섞이면 세지 않음)'],['unit','단위 (예: 만+ · %)'],['k','제목'],['d','설명','area']],blank:{num:'',unit:'',k:'',d:''}},
-    {k:'promise',t:'③ 바로얌 약속',h:'겹쳐 쌓이는 흰 카드 · 카드마다 약속 하나 · 사진을 비운 카드에는 ③-2 인증서가 보임',f:[['title','큰 제목','area'],['sub','아래 문장','area']],list:'items',max:3,name:'약속',
-      lf:[['title','제목','area'],['body','설명','area'],['fact','제목 위 한 줄 (주황 · 예: 특허 번호)'],['img','사진 (비우면 인증서가 보임)','img'],['img2','동그란 확대 사진 (없으면 비움)','img'],['cap','확대 사진 옆 글','area']],blank:{title:'',body:'',fact:'',img:'',img2:'',cap:''}},
-    {k:'certs',t:'③-2 인증서',h:'약속 카드 중 사진을 비운 카드에 보임 · 세 장이면 가운데가 앞으로 · 유효기간이 남은 것만 넣기',f:[],list:'items',max:3,name:'인증서',
+    {k:'promise',t:'③ 바로얌 약속',h:'겹쳐 쌓이는 흰 카드 · 카드마다 약속 하나 · 마지막 카드 사진 아래쪽에 ③-2 인증서가 겹쳐 보임(사진을 비운 카드가 있으면 거기에만)',f:[['title','큰 제목','area'],['sub','아래 문장','area']],list:'items',max:3,name:'약속',
+      lf:[['title','제목','area'],['body','설명','area'],['fact','제목 위 한 줄 (주황 · 예: 특허 번호)'],['img','사진 (비우면 인증서만 보임)','img'],['img2','동그란 확대 사진 (없으면 비움)','img'],['cap','확대 사진 옆 글','area']],blank:{title:'',body:'',fact:'',img:'',img2:'',cap:''}},
+    {k:'certs',t:'③-2 인증서',h:'마지막 약속 카드 사진 위에 겹쳐 보임 · 세 장이면 가운데가 앞으로 · 유효기간이 남은 것만 넣기',f:[],list:'items',max:3,name:'인증서',
       lf:[['name','이름'],['sub','작은 설명'],['img','인증서 사진 (생년월일은 가리고)','img']],blank:{name:'',sub:'',img:''}},
     {k:'brands',t:'⑤ 브랜드 사진 줄 (맨 아래에서 흐름)',h:'옆으로 계속 흐르는 카드',f:[['title','제목']],list:'items',max:12,name:'브랜드',
       lf:[['name','이름'],['desc','한 줄 설명'],['img','사진','img'],['link','누르면 갈 주소']],blank:{name:'',desc:'',img:'',link:''}},
@@ -43065,6 +43072,13 @@ window.baroyamAsk=function(title,body,okText,opts){
       D.rev=15; moved=true;
     }
     if((D.rev||0)<16){ ((D.promise||{}).items||[]).forEach(x=>{ if(x&&/brandpage\/card-facility\.webp$/.test(x.img||'')) x.img=PKB+'card-factory.webp'; }); D.rev=16; moved=true; }   /* 직접 올린 사진은 그대로 */
+    if((D.rev||0)<17){   /* 카드 두 장으로(12-30) · 기본 사진 카드만 새것으로 · 직접 올린 사진 카드는 그대로 */
+      const it=(D.promise||{}).items||[], old=[/brandpage\/promise-pp\.webp$/,/brandpage\/card-factory\.webp$/]; let n=0;
+      old.forEach((re,i)=>{ if(it[i]&&re.test(it[i].img||'')){ it[i]=clone(DEF.promise.items[i]); n++; } });
+      if(n&&it[1]&&/card-maker/.test(it[1].img||'')&&it[2]&&!it[2].img) it.splice(2,1);
+      const c=(D.certs||{}).items||[]; if(c.length===3&&/cert-haccp-food/.test(c[0].img||'')&&/cert-patent/.test(c[1].img||'')) c.splice(0,2,c[1],c[0]);
+      D.rev=17; moved=true;
+    }
     Object.keys(DEF).forEach(k=>{ if(D[k]==null) D[k]=clone(DEF[k]); }); pub=(v&&v.pub)||null; loaded=true;
     paint(); preview(); if(moved&&can()) touch(); return true;
   }
