@@ -106,22 +106,28 @@ function cpPageGo({ what, page }) {
   if (el) el.click();
   return !!el;
 }
-// "상품평 코멘트만 모아보기" 스위치 · 모양을 몰라 글자 옆에서 스위치로 보이는 것을 차례로(k) 눌러 본다 · 켜졌는지는 표에서 빈 글이 사라졌는지로 안다
+// "상품평 코멘트만 모아보기" 스위치 · 글자 바로 왼쪽에 보이는 것이 스위치다(실제 화면) → 그 자리에 있는 것부터, 안 되면 스위치로 보이는 것을 차례로(k)
+// 켜졌는지는 부른 쪽이 "총 n개"가 줄었는지로 안다
 function cpPageOnly(k) {
   const lab = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() === '상품평 코멘트만 모아보기').pop();
-  if (!lab) return false;
-  let box = lab; const list = [];
+  if (!lab) return '';
+  lab.scrollIntoView({ block: 'center' });
+  const q = lab.getBoundingClientRect(), list = [];
+  for (const dx of [20, 28, 12, 36]) {
+    const e = document.elementFromPoint(q.left - dx, q.top + q.height / 2);
+    if (e && !e.contains(lab) && !e.closest('table')) list.push(e);
+  }
+  let box = lab;
   for (let d = 0; d < 4 && box.parentElement; d++) {
     box = box.parentElement;
     if (box.querySelector('table,select')) break;
     list.push(...box.querySelectorAll('input[type=checkbox],[role=switch],[role=checkbox],[data-wuic-props*="switch"],[data-wuic-props*="toggle"],[class*=switch],[class*=toggle]'));
   }
-  if (lab.previousElementSibling) list.push(lab.previousElementSibling);
   list.push(lab.closest('label') || lab);
   const el = [...new Set(list)][k];
-  if (!el) return false;
+  if (!el) return '';
   el.click();
-  return true;
+  return el.tagName + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).slice(0, 40);
 }
 // "10개씩 보기"가 보통 선택칸이 아닐 때 · 한 번은 펴고, 다음 번은 "50개씩 보기"를 고른다
 function cpPageSize(step) {
@@ -258,29 +264,38 @@ async function cpChunk(job, c, label, got) {
     s = await cpTable(job, c, null);
   }
   let n = 0;
-  // 코멘트만 모아보기 켜기 · 빈 글이 보이면 꺼진 것 · 끝내 못 켜면 전부 읽고 빈 글만 버린다
-  const blank = (x) => x.rows.some((r) => CP_BLANK.test(r.cells[5]));
-  for (let k = 0; k < 8 && blank(s); k++) {
-    job.say('상품평 코멘트만 모아보기를 켜는 중' + label);
+  // 코멘트만 모아보기 켜기 · "등록된 내용이 없습니다"가 하나도 없으면 이미 켜진 것 · 누른 뒤 총 개수가 줄면 켜진 것, 늘면 켜져 있던 것을 끈 것이라 다시 누른다
+  // (켜도 글 칸이 빈 상품평이 조금 남아, 빈 글이 있는지로 판단하면 도로 꺼 버린다 · 12-31 실제로 341건이 181건으로 들어온 원인)
+  let on = !s.rows.some((r) => CP_BLANK.test(r.cells[5])), how = on ? '이미 켜짐' : '';
+  const flip = async (k) => {
     const old = s;
     await cpRun(job, cpPageGo, { what: 'mark' });
-    if (!(await cpRun(job, cpPageOnly, k))) break;
-    s = await cpTable(job, c, null, old, 5000).catch((e) => { if (e.stop || e.closed) throw e; return old; });
+    const el = await cpRun(job, cpPageOnly, k);
+    if (el) s = await cpTable(job, c, null, old, 7000).catch((e) => { if (e.stop || e.closed) throw e; return old; });
+    return { el, diff: s.total - old.total };
+  };
+  for (let k = 0; k < 10 && !on; k++) {
+    job.say('상품평 코멘트만 모아보기를 켜는 중' + label);
+    let f = await flip(k);
+    if (!f.el) break;
+    if (f.diff > 0) f = await flip(k);
+    if (f.diff < 0) { on = true; how = f.el; }
   }
   s = await cpSize50(job, c, s);
   const total = s.total, pages = [];
   for (let k = 1; k < 2000; k++) {
-    pages.push(s.rows.filter((r) => !CP_BLANK.test(r.cells[5]))); n += s.rows.length;
+    pages.push(on ? s.rows : s.rows.filter((r) => !CP_BLANK.test(r.cells[5]))); n += s.rows.length;   // 끝내 못 켰으면 전부 읽고 글 없는 것만 버린다
     job.say('쿠팡 상품평 ' + (got + n) + (total != null ? ' / ' + (got + total) : '') + '건 읽는 중' + label);
     if (total != null ? n >= total || !s.rows.length : !s.next) break;
     if (!(await cpRun(job, cpPageGo, { what: 'next', page: k + 1 }))) break;
     s = await cpTable(job, c, s);
   }
   if (total != null && n < total) throw new Error('쿠팡 상품평 ' + total + '건 중 ' + n + '건만 읽혔습니다');
+  job.info = (job.info || []).concat({ from: c.start, to: c.end, total, read: n, pages: pages.length, blank: pages.reduce((a, p) => a + p.filter((r) => CP_BLANK.test(r.cells[5])).length, 0), on, how });
   return pages;
 }
 async function cpCollect(job, from, to) {
-  try { return await cpCollectAll(job, from, to); }
+  try { const n = await cpCollectAll(job, from, to); job.port.postMessage({ type: 'info', info: job.info, ver: chrome.runtime.getManifest().version }); return n; }
   catch (e) {
     const snap = job.winId != null && !job.stop ? await cpRun(job, cpPageSnap).catch(() => null) : null;
     if (snap) try { job.port.postMessage({ type: 'snap', message: e.message, snap, ver: chrome.runtime.getManifest().version }); } catch (x) {}

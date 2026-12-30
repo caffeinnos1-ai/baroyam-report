@@ -43697,7 +43697,7 @@ window.baroyamReviews=(function(){
     if(S.busy) return;
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
     if(!ver[0]){ note('네이버·쿠팡 리뷰 업데이트는 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 됩니다 · 휴대폰이나 다른 PC에서는 모아 둔 리뷰를 보기만 합니다. 설치 방법은 어드민 판매·재고의 어드민 수집과 같습니다.',true); return; }
-    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1009003){ note('확장 프로그램을 새 버전(1.9.3)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
+    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1009004){ note('확장 프로그램을 새 버전(1.9.4)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
     const v=runPick.value; if(!v) return;
     const to=v.end>kst()?kst():v.end;
     S.done=[]; S.bad=false; S.q2=plats; busy(true); next(v.start,to);
@@ -43727,7 +43727,7 @@ window.baroyamReviews=(function(){
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     const put=(path,o)=>db().fileUpload(BK,path,new File([JSON.stringify(o)],'r.json',{type:'application/json'}));
     for(const m of Object.keys(up)) await put(ROOT+'/'+m+'/'+id+'.json',{v:1,reviews:up[m]});
-    await put(ROOT+'/_runs/'+b.from+'_'+b.to+'_'+b.items.size+'_'+id+'.json',{v:1,add,chg});
+    await put(ROOT+'/_runs/'+b.from+'_'+b.to+'_'+b.items.size+'_'+id+'.json',{v:1,add,chg,info:b.info});
     return {add,chg};
   }
   window.addEventListener('message',async e=>{
@@ -43737,6 +43737,7 @@ window.baroyamReviews=(function(){
     /* 쿠팡에서 막혔을 때의 화면 모양(단추·제목 글자만) · 고칠 때 보려고 남긴다 */
     if(d.type==='snap'){ db().fileUpload(BK,ROOTS.cp+'/_fail/'+Date.now()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
     if(d.type==='error'){ const b=S.buf; S.buf=null; S.bad=true; S.done.push(PLAT[b.p]+' 실패 · '+d.message); next(b.from,b.to); return; }
+    if(d.type==='info'){ S.buf.info={ver:d.ver,parts:d.info}; return; }   /* 쿠팡 · 총 몇 건 중 몇 건을 읽었는지, 코멘트만 모아보기를 켰는지 → 수집 기록에 남긴다 */
     if(d.type==='page'){
       if(d.rows){ S.buf.raw+=d.rows.length; fromCoupang(d.rows,S.buf.n).forEach(r=>S.buf.items.set(r.id,r)); return; }
       const det=new Map((d.details||[]).map(x=>[String(x.id),x.data]));
@@ -43751,7 +43752,7 @@ window.baroyamReviews=(function(){
       b.items.forEach(r=>{ const d=kst(r.at); if(d<b.from) b.from=d; });   /* 쿠팡은 물어본 기간보다 넓게(지난 30일) 올 수 있다 */
       const r=await save(b);
       if(b.from<S.range.start||b.to>S.range.end){ S.range={start:b.from<S.range.start?b.from:S.range.start,end:b.to>S.range.end?b.to:S.range.end}; viewPick.set(S.range); }
-      S.done.push(PLAT[b.p]+' '+b.items.size.toLocaleString()+'건 확인 · 새 리뷰 '+r.add+'건 · 바뀐 리뷰 '+r.chg+'건');
+      S.done.push(PLAT[b.p]+' '+b.items.size.toLocaleString()+'건 확인 · 새 리뷰 '+r.add+'건 · 바뀐 리뷰 '+r.chg+'건'+(b.info&&b.info.parts&&b.info.parts.some(x=>!x.on)?' · 코멘트만 모아보기 스위치를 켜지 못해 전체에서 글 있는 것만 골랐습니다':''));
     }catch(err){ console.error(err); S.bad=true; S.done.push(PLAT[b.p]+' 저장 실패 · '+(err.message||err)+' · 다시 눌러 주세요'); }
     next(b.from,b.to);
   });
