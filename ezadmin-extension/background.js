@@ -329,3 +329,6 @@ chrome.downloads.onCreated.addListener(async () => {
   const job = await getJob();
   if (job && job.kind === 'coupang' && !job.dlStarted) { job.dlStarted = true; await setJob(job); }
 });
+
+// 네이버 리뷰 수집(1.8.0~)은 따로 한 파일 · 위 수집들과 섞이지 않는다
+importScripts('naver-bg.js');
