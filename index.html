@@ -2481,34 +2481,45 @@ window.BAROYAM_FONT=(function(){
   .mbx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}
   .mbx-cats{margin-top:10px}
   #emCats:empty{display:none}
-  .mbx-bar .mbx-q{flex:1 1 220px;max-width:360px}
+  .mbx-bar .mbx-q{flex:1 1 130px;max-width:360px}
   .mbx-when{margin-left:auto;font-size:12.5px;color:var(--mute)}
   .mbx-note{margin-top:12px;padding:10px 14px;border-radius:var(--ui-r);background:var(--btn-soft);color:var(--btn-soft-ink);font-size:13px}
   .mbx-note[hidden]{display:none}
-  .mbx{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);margin-top:12px;height:calc(100vh - 260px);min-height:360px;   /* 실제 높이는 fit() 이 창 아래까지 맞춘다 */
-    
+  .mbx{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);margin-top:12px;height:calc(100vh - 260px);min-height:360px;   /* 실제 높이는 fit() 이 창 아래까지 맞춘다 */
     border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper)}
   .mbx-list{overflow-y:auto;border-right:1px solid var(--line);min-width:0}
-  .mbx-it{all:unset;box-sizing:border-box;display:grid;grid-template-columns:8px minmax(0,1fr) auto;column-gap:10px;row-gap:3px;width:100%;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line)}
-  .mbx-row{position:relative}
-  .mbx-row .ui-btn{position:absolute;right:12px;bottom:8px;opacity:0;background:var(--paper)}
-  .mbx-row:hover .ui-btn,.mbx-row .ui-btn:focus-visible{opacity:1}
-  @media (hover:none){ .mbx-row .ui-btn{display:none} }   /* 손가락 화면은 메일을 열어 누른다 */
-  .mbx-it:hover{background:var(--chip-flat)}
+  /* 한 줄 = [메일함 로고 | 보낸 사람·제목·미리보기 | 날짜 + 읽음 단추] · 읽음 단추는 오른쪽 제자리가 있어 글을 덮지 않는다 */
+  .mbx-day{position:sticky;top:0;z-index:1;padding:7px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute)}
+  .mbx-row{display:grid;grid-template-columns:minmax(0,1fr) 78px;border-bottom:1px solid var(--line)}
+  .mbx-row:hover{background:var(--chip-flat)}
+  .mbx-row.un{box-shadow:inset 3px 0 0 var(--btn)}
+  .mbx-row.on{background:var(--btn-soft)}
+  .mbx-it{all:unset;box-sizing:border-box;display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:12px;row-gap:3px;min-width:0;padding:12px 4px 12px 16px;cursor:pointer}
   .mbx-it:focus-visible{box-shadow:inset 0 0 0 2px var(--btn)}
-  .mbx-it.on{background:var(--btn-soft)}
-  .mbx-it i{grid-row:1/3;width:8px;height:8px;border-radius:50%;margin-top:6px}
-  .mbx-it.un i{background:var(--btn)}
-  .mbx-it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mbx-it .f{font-size:13.5px;color:var(--body)}
-  .mbx-it .d{justify-self:end;font-size:12px;color:var(--mute)}
-  .mbx-it .s{font-size:13.5px;color:var(--body)}
-  .mbx-it.un .f,.mbx-it.un .s{color:var(--ink);font-weight:600}
-  .mbx-it .p{grid-column:2/4;font-size:12.5px;color:var(--mute)}
-  .mbx-it .b{font-size:11.5px;color:var(--mute);justify-self:end}
-  .mbx-it .d b{font-weight:500}
-  .mbx-it .d b.naver{color:var(--naver)}
-  .mbx-it .d b.gmail{color:var(--neg)}
+  .mbx-it .lg{grid-row:1/4}
+  .mbx-lg{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;flex:none}
+  .mbx-lg svg{width:24px;height:24px;display:block}
+  .mbx-it>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mbx-it .f{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--body)}
+  .mbx-it .f>span{overflow:hidden;text-overflow:ellipsis}
+  .mbx-it .f em{flex:none;padding:1px 7px;border-radius:6px;background:var(--chip-flat);font-style:normal;font-size:11px;font-weight:500;color:var(--mute)}
+  .mbx-row:hover .f em,.mbx-row.on .f em{background:var(--paper)}
+  .mbx-it .s{font-size:14px;color:var(--body)}
+  .mbx-row.un .f>span,.mbx-row.un .s{color:var(--ink);font-weight:600}
+  .mbx-it .p{font-size:12.5px;color:var(--mute)}
+  .mbx-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:6px;padding:12px 12px 10px 0;font-size:12px;color:var(--mute)}
+  .mbx-side .ui-btn{padding:0 9px;background:var(--paper)}
+  #emTabs .mbx-lg{width:18px;height:18px}
+  #emTabs .mbx-lg svg{width:18px;height:18px}
+  #emCats{gap:5px}
+  #emCats .ui-chip{padding:0 9px;gap:4px}
+  #emCats .new{margin-left:1px;padding:0 6px;border-radius:99px;background:var(--btn);color:var(--paper);font-size:11px;font-weight:600;line-height:17px}
+  .mbx-top{display:flex;align-items:flex-start;gap:12px}
+  .mbx-top h3{flex:1;min-width:0}
+  .mbx-nav{display:flex;gap:6px;flex:none}
+  .mbx-from{display:flex;align-items:center;gap:7px}
+  .mbx-from .mbx-lg{width:18px;height:18px}
+  .mbx-from .mbx-lg svg{width:18px;height:18px}
   .mbx-more{padding:14px 16px;text-align:center}
   .mbx-empty{padding:48px 20px;text-align:center;font-size:13.5px;line-height:1.7;color:var(--mute)}
   .mbx-read{display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -2529,7 +2540,9 @@ window.BAROYAM_FONT=(function(){
     .mbx-list{border-right:0}
     .mbx:not(.reading) .mbx-read,.mbx.reading .mbx-list{display:none}
     .mbx-head{padding:14px 16px 12px}
-    .mbx-head .mbx-back{display:inline-flex;margin-bottom:10px}
+    .mbx-head .mbx-back{display:inline-flex}
+    .mbx-top{flex-wrap:wrap;justify-content:space-between}
+    .mbx-top h3{order:3;flex:1 0 100%}
   }
   /* 인스타콘텐츠 › 일정 (ig-*) · 캘린더 모양은 프로젝트 캘린더(.pj-mcal-*)를 그대로 쓰고, 오른쪽에 다가오는 업로드 목록을 둔다 */
   .ig-plan{margin-top:22px;display:flex;flex-direction:column;gap:14px}
@@ -12009,7 +12022,7 @@ window.BAROYAM_FONT=(function(){
               <div class="ptitle">리뷰수집하기</div>
               <div class="rv-run">
                 <div class="ui-btn-row"><button type="button" id="rvRunRange" aria-label="수집할 기간"></button>
-                  <a class="ui-btn soft" id="rvCpLogin" href="https://wing.coupang.com/tenants/cs/product/review" target="_blank" rel="noopener noreferrer" title="쿠팡윙을 새 탭으로 엽니다 · 로그인한 뒤 리뷰 업데이트를 누르세요">쿠팡 로그인</a>
+                  <a class="ui-btn soft" id="rvCpLogin" href="https://wing.coupang.com/tenants/cs/product/review" target="_blank" rel="noopener noreferrer" title="쿠팡윙 로그인 창을 엽니다 · 로그인한 뒤 리뷰 업데이트를 누르세요">쿠팡 로그인</a>
                   <button type="button" class="ui-btn primary" id="rvRun">리뷰 업데이트</button></div>
                 <span class="rv-last" id="rvLast"></span>
               </div>
@@ -13249,8 +13262,8 @@ window.BAROYAM_FONT=(function(){
           <div class="mbx-bar">
             <div class="ui-tabs" id="emTabs" role="tablist" aria-label="메일함">
               <button type="button" class="ui-tab" role="tab" data-value="all">전체 <span class="n"></span></button>
-              <button type="button" class="ui-tab" role="tab" data-value="naver">네이버 메일 <span class="n"></span></button>
-              <button type="button" class="ui-tab" role="tab" data-value="gmail">구글 메일 <span class="n"></span></button>
+              <button type="button" class="ui-tab" role="tab" data-value="naver"><i class="mbx-lg" data-lg="naver"></i>네이버 메일 <span class="n"></span></button>
+              <button type="button" class="ui-tab" role="tab" data-value="gmail"><i class="mbx-lg" data-lg="gmail"></i>구글 메일 <span class="n"></span></button>
             </div>
             <div class="ui-chips" id="emUn" role="group" aria-label="읽음 거르기">
               <button type="button" class="ui-chip" data-un="1" aria-pressed="false">안 읽음</button>
@@ -13258,6 +13271,7 @@ window.BAROYAM_FONT=(function(){
             </div>
             <input class="ui-field mbx-q" id="emQ" type="search" maxlength="60" placeholder="보낸 사람·제목 찾기" aria-label="메일 찾기">
             <span class="mbx-when" id="emWhen"></span>
+            <button type="button" class="ui-chip" id="emAuto" aria-pressed="false" title="켜면 메일을 여는 순간 읽음으로 표시합니다(이 브라우저에만 기억)">열면 읽음 처리</button>
             <button type="button" class="ui-btn" id="emAll">모두 읽음</button>
             <button type="button" class="ui-btn" id="emSync">새로고침</button>
           </div>
@@ -13273,12 +13287,17 @@ window.BAROYAM_FONT=(function(){
           const $=id=>document.getElementById(id), LS='baroyam_mail_box', NAME={naver:'네이버',gmail:'구글'}, BK='brand-files';
           const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const wait=ms=>new Promise(r=>setTimeout(r,ms)), shown=()=>$('view-email').style.display!=='none';
+          /* 메일함 로고 · 맨 위 줄 메일 바로가기와 같은 그림을 빌려 쓴다 */
+          const LOGO={}; [['naver','mail.naver'],['gmail','mail.google']].forEach(([k,h])=>{ const g=document.querySelector('.tb-mail-btn[href*="'+h+'"] svg'); LOGO[k]=g?g.outerHTML:''; });
+          const logo=k=>'<i class="mbx-lg" title="'+NAME[k]+' 메일">'+LOGO[k]+'</i>';
+          document.querySelectorAll('#emTabs [data-lg]').forEach(e=>{ e.innerHTML=LOGO[e.dataset.lg]; });
+          let auto=false; try{ auto=localStorage.getItem('baroyam_mail_auto')==='1'; }catch(e){}
           let D=null, box='all', un='', cat='', rules={}, all=[], cur=null, found=null, readAt=0, loading=false, syncing=false, turn=0;
           const bodies=new Map();
           try{ const b=localStorage.getItem(LS); if(b==='naver'||b==='gmail') box=b; }catch(e){}
           /* ---------- 분류 · 보낸 주소와 제목으로 저절로 나눈다 · 틀리면 메일을 열어 바꾸고, 그 보낸 주소는 계속 그 분류로 간다
              (app_settings 의 mail_rules_v1 = {from:{보낸 주소:분류}} · 모든 회원이 같이 씀 · saveMerged 로 그 주소만) */
-          const RKEY='mail_rules_v1', CATS=[['coupang','쿠팡'],['naver','네이버'],['kakao','카카오'],['cafe24','카페24'],['shop','다른 판매처'],['meta','메타·인스타'],['pay','결제·정산'],['etc','거래처·일반'],['pitch','영업 제안'],['ad','홍보'],['info','보안·약관 안내']];
+          const RKEY='mail_rules_v1', CATS=[['coupang','쿠팡'],['naver','네이버'],['kakao','카카오'],['cafe24','카페24'],['shop','다른 판매처'],['meta','메타·인스타'],['pay','결제·정산'],['etc','거래처·일반'],['pitch','영업 제안'],['ad','홍보'],['info','보안·약관']];
           const cname=k=>(CATS.find(c=>c[0]===k)||['','거래처·일반'])[1];
           const DOM=[['naver',/(^|\.)(navercorp|navercloudcorp)\.com$/],['kakao',/(^|\.)(kakaocorp|kakaocommerce|kakaoenterprise|kakaopay|daumkakao)\.com$/],['cafe24',/(^|\.)cafe24\w*\.com$/],['meta',/(^|\.)(facebook|facebookmail|instagram|meta|threads)\.(com|net)$/],
             ['shop',/(^|\.)(gmarket\.com|gmarket\.co\.kr|ebay\.co\.kr|auction\.co\.kr|11st\.co\.kr|sk\.com|toss\.im|yogiyo\.co\.kr|woowahan\.com|bucketplace\.net|gripcorp\.co|alibaba-inc\.com|aliexpress\.com|cj\.net|ssg\.com|kurlycorp\.com|lotte\.net)$/]];
@@ -13313,8 +13332,23 @@ window.BAROYAM_FONT=(function(){
           }
           function label(){
             const b=$('emRead').querySelector('[data-mark]'), c=$('emRead').querySelector('[data-cat] .t');
+            const nx=$('emRead').querySelector('[data-next]'), pv=$('emRead').querySelector('[data-prev]');
+            if(nx&&cur){ nx.textContent=cur.un?'읽음 처리하고 다음':'다음 메일'; nx.disabled=!cur.un&&!near(1); pv.disabled=!near(-1); }
             if(b&&cur) b.textContent=cur.un?'읽음으로 표시':'안 읽음으로 표시'; if(c&&cur) c.textContent=cname(catOf(cur));
           }
+          /* 지금 메일의 앞뒤 · 거르기 때문에 목록에서 빠졌으면(안 읽음만 보다가 읽음 처리) 날짜로 자리를 찾는다 */
+          function near(d){
+            if(!cur) return null; const a=rows(), i=a.findIndex(x=>x.id===cur.id&&x.box===cur.box);
+            if(i>=0) return a[i+d]||null;
+            return d>0?a.find(x=>x.at<cur.at)||null:a.filter(x=>x.at>cur.at).pop()||null;
+          }
+          function go(d,read){
+            const x=near(d), was=cur; if(read&&was&&was.un) mark([was],0);
+            if(x){ open(x); const e=$('emList').querySelector('.mbx-row.on'); if(e) e.scrollIntoView({block:'nearest'}); }
+            else if(read) note('목록의 마지막 메일입니다.');
+          }
+          /* 고른 메일함·분류와 상관없는 메일이 오른쪽에 남아 헷갈리지 않게 비운다 */
+          function drop(){ if(cur&&!rows().some(x=>x.id===cur.id&&x.box===cur.box)){ cur=null; turn++; $('emBox').classList.remove('reading'); hint(); } }
           /* 메일 창을 화면 아래 끝까지 */
           function fit(){ if(!shown()) return; const b=$('emBox'), top=b.getBoundingClientRect().top+window.scrollY; b.style.height=Math.max(360,window.innerHeight-top-30)+'px'; }
           const boxes=()=>box==='all'?['naver','gmail']:[box];
@@ -13326,6 +13360,7 @@ window.BAROYAM_FONT=(function(){
             if(d.toDateString()===n.toDateString()) return t;
             return (d.getFullYear()===n.getFullYear()?'':String(d.getFullYear()).slice(2)+'.')+(d.getMonth()+1)+'.'+d.getDate();
           }
+          function dayOf(iso){ const d=new Date(iso), n=new Date(), t=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(), k=Math.round((t(n)-t(d))/864e5); return k<=0?'오늘':k===1?'어제':k<7?'최근 7일':'그 전'; }
           const size=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
           function note(t){ $('emNote').hidden=!t; $('emNote').textContent=t||''; fit(); }
           async function file(path){
@@ -13360,19 +13395,22 @@ window.BAROYAM_FONT=(function(){
             $('emWhen').textContent=D&&D.at?when(D.at)+' 받음':'';
             const ks=boxes(), bad=ks.filter(k=>B(k).state==='fail'), none=ks.filter(k=>B(k).state==='none');
             if(!syncing) note(bad.length?bad.map(k=>NAME[k]+' · '+B(k).message).join(' / '):D&&none.length&&none.length<ks.length?NAME[none[0]]+' 메일은 아직 연결되지 않았습니다.':'');
-            const L=$('emList'), q=$('emQ').value.trim(), a=rows(), top=L.scrollTop, cx=$('emCats').scrollLeft, cnt={};
-            all.forEach(x=>{ const c=catOf(x); cnt[c]=(cnt[c]||0)+1; });
-            $('emCats').innerHTML=all.length?[['','전체']].concat(CATS).filter(c=>!c[0]||cnt[c[0]]||c[0]===cat).map(c=>'<button type="button" class="ui-chip" data-cat="'+c[0]+'" aria-pressed="'+(c[0]===cat)+'">'+c[1]+' <b>'+(c[0]?cnt[c[0]]||0:all.length)+'</b></button>').join(''):'';
+            const L=$('emList'), q=$('emQ').value.trim(), a=rows(), top=L.scrollTop, cx=$('emCats').scrollLeft, cnt={}, nw={};
+            all.forEach(x=>{ const c=catOf(x); cnt[c]=(cnt[c]||0)+1; if(x.un) nw[c]=(nw[c]||0)+1; });
+            $('emCats').innerHTML=all.length?[['','전체']].concat(CATS).filter(c=>!c[0]||cnt[c[0]]||c[0]===cat).map(c=>'<button type="button" class="ui-chip" data-cat="'+c[0]+'" aria-pressed="'+(c[0]===cat)+'">'+c[1]+' <b>'+(c[0]?cnt[c[0]]||0:all.length)+'</b>'+(c[0]&&un!=='1'&&nw[c[0]]?'<span class="new" title="안 읽은 메일 '+nw[c[0]]+'통">'+nw[c[0]]+'</span>':'')+'</button>').join(''):'';
             $('emCats').scrollLeft=cx;
             document.querySelectorAll('#emUn .ui-chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.un===un));
-            $('emAll').disabled=!a.some(x=>x.un); fit();
+            const left=a.filter(x=>x.un).length; $('emAll').disabled=!left; $('emAll').textContent=left?(cat?cname(cat)+' ':'')+left+'통 모두 읽음':'모두 읽음';
+            $('emAuto').setAttribute('aria-pressed',auto); fit(); let day='';
             if(!D){ L.innerHTML='<div class="mbx-empty">메일을 불러오는 중입니다.</div>'; return; }
             if(none.length===ks.length){ L.innerHTML='<div class="mbx-empty">'+(box==='all'?'아직 연결된 메일이 없습니다.':NAME[box]+' 메일은 아직 연결되지 않았습니다.')+'<br>연결하면 받은편지함이 여기에 보입니다.</div>'; return; }
             L.innerHTML=(found?'<div class="mbx-more"><button type="button" class="ui-btn sm" data-clear>찾은 메일 '+found.items.length+'통 · 목록으로 돌아가기</button></div>':'')+
-              a.map(x=>'<div class="mbx-row"><button type="button" class="mbx-it'+(x.un?' un':'')+(cur&&cur.id===x.id&&cur.box===x.box?' on':'')+'" data-box="'+x.box+'" data-id="'+esc(x.id)+'"'+(x.un?' title="안 읽은 메일"':'')+'><i></i>'+
-                '<span class="f">'+esc(x.fn||x.fa||'보낸 사람 없음')+'</span><span class="d">'+(box==='all'?'<b class="'+x.box+'">'+NAME[x.box]+'</b> ':'')+when(x.at)+'</span>'+
-                '<span class="s">'+esc(x.subj||'(제목 없음)')+'</span><span class="b">'+(x.att?'첨부 '+x.att+' · ':'')+cname(catOf(x))+'</span>'+
-                (x.snip?'<span class="p">'+esc(x.snip)+'</span>':'')+'</button>'+(x.un?'<button type="button" class="ui-btn sm" data-read>읽음</button>':'')+'</div>').join('')+
+              a.map(x=>{
+                const g=dayOf(x.at), h=g!==day?'<div class="mbx-day">'+g+'</div>':''; day=g;
+                return h+'<div class="mbx-row'+(x.un?' un':'')+(cur&&cur.id===x.id&&cur.box===x.box?' on':'')+'"><button type="button" class="mbx-it" data-box="'+x.box+'" data-id="'+esc(x.id)+'"'+(x.un?' title="안 읽은 메일"':'')+'><span class="lg">'+logo(x.box)+'</span>'+
+                '<span class="f"><span>'+esc(x.fn||x.fa||'보낸 사람 없음')+'</span><em>'+cname(catOf(x))+'</em></span>'+
+                '<span class="s">'+esc(x.subj||'(제목 없음)')+'</span>'+(x.snip?'<span class="p">'+esc(x.snip)+'</span>':'')+'</button>'+
+                '<div class="mbx-side"><span>'+(g==='어제'?when(x.at,true).slice(-5):when(x.at))+'</span>'+(x.un?'<button type="button" class="ui-btn sm" data-read title="읽음으로 표시">✓ 읽음</button>':x.att?'<span>첨부 '+x.att+'</span>':'')+'</div></div>'; }).join('')+
               (a.length?'':'<div class="mbx-empty">'+(q||un||cat?'맞는 메일이 없습니다.':'받은 메일이 없습니다.')+'</div>')+
               (!found&&q?'<div class="mbx-more"><button type="button" class="ui-btn sm soft" data-find>받은편지함 전체에서 찾기</button></div>':'');
             L.scrollTop=top;
@@ -13390,22 +13428,25 @@ window.BAROYAM_FONT=(function(){
             return f;
           }
           const people=a=>(a||[]).map(x=>x.n?esc(x.n)+' &lt;'+esc(x.a)+'&gt;':esc(x.a)).join(', ');
-          function empty(t){ $('emRead').innerHTML='<div class="mbx-empty" style="margin:auto">'+esc(t)+'</div>'; }
+          function hint(){ $('emRead').innerHTML='<div class="mbx-empty" style="margin:auto">왼쪽에서 메일을 고르면 여기에 보입니다.<br>↑ ↓ 키로 넘기고, E 키를 누르면 읽음 처리하고 다음 메일로 갑니다.</div>'; }
+          async function getBody(x,quiet){
+            const key=x.box+'/'+x.id; let b=bodies.get(key); if(b) return b;
+            try{ b=await file('mail/body/'+key+'.json'); }catch(e){ if(quiet) return null; await ask({kind:'open',box:x.box,id:x.id}); b=await file('mail/body/'+key+'.json'); }
+            bodies.set(key,b); if(bodies.size>40) bodies.delete(bodies.keys().next().value); return b;
+          }
           async function open(x){
-            const my=++turn, key=x.box+'/'+x.id, R=$('emRead'); cur=x; $('emBox').classList.add('reading'); paint();
-            const head=(b)=>'<div class="mbx-head"><button type="button" class="ui-btn sm mbx-back" data-back>목록으로</button><h3>'+esc(x.subj||'(제목 없음)')+'</h3>'+
-              '<div class="mbx-meta">'+(b?people(b.from):esc(x.fn||x.fa))+'<br><small>'+when(x.at,true)+(b&&b.to&&b.to.length?' · 받는 사람 '+people(b.to):'')+(b&&b.cc&&b.cc.length?' · 참조 '+people(b.cc):'')+'</small></div>'+
+            const my=++turn, R=$('emRead'); cur=x; if(auto&&x.un) mark([x],0); $('emBox').classList.add('reading'); paint();
+            const head=(b)=>'<div class="mbx-head"><div class="mbx-top"><button type="button" class="ui-btn sm mbx-back" data-back>목록으로</button><h3>'+esc(x.subj||'(제목 없음)')+'</h3>'+
+              '<div class="mbx-nav"><button type="button" class="ui-btn sm" data-prev>이전</button><button type="button" class="ui-btn sm primary" data-next></button></div></div>'+
+              '<div class="mbx-meta"><div class="mbx-from">'+logo(x.box)+'<span>'+(b?people(b.from):esc(x.fn||x.fa))+'</span></div><small>'+when(x.at,true)+(b&&b.to&&b.to.length?' · 받는 사람 '+people(b.to):'')+(b&&b.cc&&b.cc.length?' · 참조 '+people(b.cc):'')+'</small></div>'+
               '<div class="mbx-acts"><button type="button" class="ui-btn sm" data-mark></button><button type="button" class="ui-field sm" data-cat title="이 보낸 사람의 분류 바꾸기"><span class="t"></span>▾</button><a class="ui-btn sm" target="_blank" rel="noopener noreferrer" href="'+(x.box==='gmail'?'https://mail.google.com/mail/#all/'+encodeURIComponent(x.id):'https://mail.naver.com')+'">'+NAME[x.box]+' 메일에서 열기</a>'+
               ((b&&b.atts)||[]).map((a,i)=>'<button type="button" class="ui-btn sm soft" data-att="'+i+'" title="'+esc(a.name)+'"><span>'+esc(a.name)+'</span> '+size(a.size)+'</button>').join('')+'</div></div>';
             R.innerHTML=head()+'<div class="mbx-empty">내용을 불러오는 중입니다.</div>'; label();
             try{
-              let b=bodies.get(key);
-              if(!b){
-                try{ b=await file('mail/body/'+key+'.json'); }catch(e){ await ask({kind:'open',box:x.box,id:x.id}); b=await file('mail/body/'+key+'.json'); }
-                bodies.set(key,b); if(bodies.size>40) bodies.delete(bodies.keys().next().value);
-              }
+              const b=await getBody(x);
               if(my!==turn) return;
               R.innerHTML=head(b); R.appendChild(frame(b)); label();
+              const nx=near(1); if(nx) getBody(nx,true);   /* 다음 메일은 미리 받아 바로 열리게 */
               R.querySelectorAll('[data-att]').forEach(btn=>btn.addEventListener('click',()=>down(x,b.atts[+btn.dataset.att],btn)));
             }catch(e){ if(my===turn) R.innerHTML=head()+'<div class="mbx-empty">'+esc(e.message)+'</div>'; label(); }
           }
@@ -13437,9 +13478,17 @@ window.BAROYAM_FONT=(function(){
             if(bad.length<ks.length) found={items:rs.flatMap(r=>r.value||[])};
             paint(); if(bad.length) note(bad.join(' / '));
           }
-          $('emTabs').addEventListener('click',e=>{ const b=e.target.closest('.ui-tab'); if(!b) return; box=b.dataset.value; found=null; try{ localStorage.setItem(LS,box); }catch(x){} $('emList').scrollTop=0; paint(); });
-          $('emUn').addEventListener('click',e=>{ const b=e.target.closest('[data-un]'); if(!b) return; un=un===b.dataset.un?'':b.dataset.un; paint(); });
-          $('emCats').addEventListener('click',e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; cat=b.dataset.cat===cat?'':b.dataset.cat; $('emList').scrollTop=0; paint(); });
+          $('emTabs').addEventListener('click',e=>{ const b=e.target.closest('.ui-tab'); if(!b) return; box=b.dataset.value; found=null; try{ localStorage.setItem(LS,box); }catch(x){} $('emList').scrollTop=0; drop(); paint(); });
+          $('emUn').addEventListener('click',e=>{ const b=e.target.closest('[data-un]'); if(!b) return; un=un===b.dataset.un?'':b.dataset.un; $('emList').scrollTop=0; paint(); label(); });
+          $('emCats').addEventListener('click',e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; cat=b.dataset.cat===cat?'':b.dataset.cat; $('emList').scrollTop=0; drop(); paint(); label(); });
+          $('emAuto').addEventListener('click',()=>{ auto=!auto; try{ localStorage.setItem('baroyam_mail_auto',auto?'1':'0'); }catch(e){} paint(); });
+          document.addEventListener('keydown',e=>{
+            if(!shown()||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.defaultPrevented) return;
+            const t=e.target; if(t!==document.body&&!$('view-email').contains(t)) return;
+            if(t.closest&&t.closest('input,textarea,select,[contenteditable],[role=tablist],[aria-expanded=true]')) return;
+            if(e.code==='ArrowDown'||e.code==='ArrowUp'){ e.preventDefault(); if(cur) go(e.code==='ArrowDown'?1:-1); else { const x=rows()[0]; if(x) open(x); } }
+            else if(e.code==='KeyE'&&cur&&!e.repeat) go(1,true);
+          });
           $('emAll').addEventListener('click',async()=>{
             const a=rows().filter(x=>x.un); if(!a.length) return;
             if(await window.baroyamAsk('지금 보이는 안 읽은 메일 '+a.length+'통을 읽음으로 표시할까요?','네이버 메일은 원래 메일함에도 읽음으로 바뀝니다. 구글 메일은 ERP 에서만 바뀝니다.','모두 읽음')) mark(a,0);
@@ -13455,11 +13504,13 @@ window.BAROYAM_FONT=(function(){
             else if(it){ const x=rows().find(y=>y.id===it.dataset.id&&y.box===it.dataset.box); if(x) open(x); }
           });
           $('emRead').addEventListener('click',e=>{ if(e.target.closest('[data-back]')) $('emBox').classList.remove('reading');
+            else if(cur&&e.target.closest('[data-next]')) go(1,true);
+            else if(cur&&e.target.closest('[data-prev]')) go(-1);
             else if(cur&&e.target.closest('[data-mark]')) mark([cur],cur.un?0:1);
             else if(cur&&e.target.closest('[data-cat]')){ e.stopPropagation(); const x=cur; window.UI.menu(e.target.closest('[data-cat]'),CATS.map(c=>({value:c[0],label:c[1]})),catOf(x),v=>setCat(x,v)); } });
           setInterval(()=>{ if(shown()&&!document.hidden) load(); },20e3);   /* load 안에서 1분에 한 번으로 줄인다 */
           document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&shown()) load(); });
-          empty('왼쪽에서 메일을 고르면 여기에 보입니다.'); paint();
+          hint(); paint();
           window.baroyamMailOpen=()=>{ fit(); load(); loadRules(); };
         })();
         </script>
@@ -43737,7 +43788,11 @@ window.baroyamReviews=(function(){
   $('rvDetail').addEventListener('click',e=>{ if(e.target.closest('[data-back]')) $('rvBox').classList.remove('is-detail'); });
   $('rvRun').addEventListener('click',start);
   /* 쿠팡 로그인 · 예전 수집기의 '로그인 창 열기'처럼 사람이 직접 로그인해 두고 업데이트를 누른다(같은 크롬이라 로그인이 이어진다) */
-  $('rvCpLogin').addEventListener('click',()=>{ if(!S.busy) note('새 탭에서 쿠팡윙에 로그인해 주세요 · 상품평 화면이 보이면 이 화면으로 돌아와 리뷰 업데이트를 누르세요'); });
+  $('rvCpLogin').addEventListener('click',e=>{
+    /* 예전 수집기 전용 크롬처럼 북마크·탭이 없는 단출한 창으로 · 창이 막히면 원래 링크대로 새 탭 */
+    const w=window.open(e.currentTarget.href,'baroyamCpLogin','popup,width=1200,height=860,left='+Math.max(0,(screen.availWidth-1200)/2|0)+',top=40');
+    if(w){ e.preventDefault(); w.focus(); }
+    if(!S.busy) note('열린 창에서 쿠팡윙에 로그인해 주세요 · 상품평 화면이 보이면 그 창을 닫고 리뷰 업데이트를 누르세요'); });
   let last=0;
   /* 화면을 열 때 · 1분 안에 다시 열면 그대로, 아니면 다른 PC가 모은 새 조각만 더 받는다 */
   function open(){ if(S.busy||S.loading||Date.now()-last<60000&&!S.err) return; last=Date.now(); load(true); }
