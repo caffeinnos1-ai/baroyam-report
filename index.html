@@ -43864,7 +43864,7 @@ window.baroyamReviews=(function(){
     if(sending()){ note('답글을 보내는 중입니다 · 끝난 뒤 다시 눌러 주세요'); return; }
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
     if(!ver[0]){ note('네이버·쿠팡 리뷰 업데이트는 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 됩니다 · 휴대폰이나 다른 PC에서는 모아 둔 리뷰를 보기만 합니다. 설치 방법은 어드민 판매·재고의 어드민 수집과 같습니다.',true); return; }
-    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010000){ note('확장 프로그램을 새 버전(1.10.0)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
+    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010001){ note('확장 프로그램을 새 버전(1.10.1)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
     const v=runPick.value; if(!v) return;
     const to=v.end>kst()?kst():v.end;
     S.done=[]; S.bad=false; S.q2=plats; S.login=!!login; busy(true); next(v.start,to);
@@ -43946,7 +43946,7 @@ window.baroyamReviews=(function(){
   function reply(r,text){
     if(S.busy){ S.send[r.id]={msg:'리뷰를 모으는 중입니다 · 끝난 뒤 다시 눌러 주세요',bad:1}; detail(); return; }
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
-    if(!ver[0]||ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010000){ S.send[r.id]={msg:ver[0]?'확장 프로그램을 새 버전(1.10.0)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)해 주세요':'답글은 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 보낼 수 있습니다',bad:1}; detail(); return; }
+    if(!ver[0]||ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010001){ S.send[r.id]={msg:ver[0]?'확장 프로그램을 새 버전(1.10.1)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)해 주세요':'답글은 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 보낼 수 있습니다',bad:1}; detail(); return; }
     S.edit[r.id]=text; S.send[r.id]={on:1,msg:'보내는 중…'}; detail();
     window.postMessage({source:'baroyam-dashboard',type:'review-reply',rid:r.id,p:isC(r)?'al':'nv',id:isC(r)?r.a:r.id,text,prev:r.rp||'',day:kst(r.at)},location.origin);
   }
@@ -43974,7 +43974,7 @@ window.baroyamReviews=(function(){
     if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||/^reply-/.test(d.type)||!S.buf) return;
     if(d.type==='status'){ note(d.message); return; }
     /* 쿠팡에서 막혔을 때의 화면 모양(단추·제목 글자만) · 고칠 때 보려고 남긴다 */
-    if(d.type==='snap'){ db().fileUpload(BK,ROOTS.cp+'/_fail/'+Date.now()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
+    if(d.type==='snap'){ db().fileUpload(BK,(d.al?ROOTS.al:ROOTS.cp)+'/_fail/'+Date.now()+'_'+uid()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
     if(d.type==='error'){ const b=S.buf; S.buf=null; if(d.login) S.done.push('자사몰 답글은 "자사몰 로그인"을 한 번 누르면 여기서 달 수 있습니다'); else{ S.bad=true; S.done.push(NAME[b.p]+' 실패 · '+d.message); } next(b.from,b.to); return; }
     if(d.type==='info'){ S.buf.info={ver:d.ver,parts:d.info}; return; }   /* 쿠팡 · 총 몇 건 중 몇 건을 읽었는지, 코멘트만 모아보기를 켰는지 → 수집 기록에 남긴다 */
     if(d.type==='page'){

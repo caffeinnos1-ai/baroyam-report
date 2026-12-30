@@ -121,7 +121,8 @@ async function nvCollect(job, from, to) {
 chrome.runtime.onConnect.addListener((port) => {
   if (!['naver-reviews', 'coupang-reviews', 'alpha-reviews'].includes(port.name)) return;   // 쿠팡(1.9.0~)은 coupang-review-bg.js
   const job = { port, stop: false, winId: null, dashTab: port.sender && port.sender.tab,
-    say: (message) => { try { port.postMessage({ type: 'status', message }); } catch (e) {} } };
+    say: (message) => { try { port.postMessage({ type: 'status', message }); } catch (e) {} },
+    snap: (snap) => { try { port.postMessage({ type: 'snap', al: 1, ver: chrome.runtime.getManifest().version, snap }); } catch (e) {} } };
   port.onDisconnect.addListener(() => { job.stop = true; });   // ERP 창을 닫거나 새로고침하면 멈춘다
   port.onMessage.addListener(async (msg) => {
     if (msg.type !== 'start') return;
