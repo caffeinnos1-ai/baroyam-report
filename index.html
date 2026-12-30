@@ -2481,6 +2481,9 @@ window.BAROYAM_FONT=(function(){
   .mbx-left .plan-hero{display:flex;align-items:center;gap:10px;padding:12px 16px;border:0;border-radius:0;border-bottom:1px solid var(--hero-line);flex:none}
   .mbx-left .plan-hero .ptitle{order:-1;margin:0;font-size:18px;line-height:34px}
   .mbx-left .plan-hero .ui-btn{margin-left:auto}
+  .mbx-left .plan-hero .ui-btn+.ui-btn{margin-left:0}
+  .mbx-pop #emFold{width:100%;margin-bottom:14px}
+  .mbx-pop #emFold .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
   .mbx-tools{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px 16px 10px;border-bottom:1px solid var(--line);flex:none}
   .mbx-tools .ui-tab{padding:0 8px}
   .mbx-line{display:flex;align-items:center;gap:8px}
@@ -2543,6 +2546,7 @@ window.BAROYAM_FONT=(function(){
   .mbx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .mbx-acts:empty{display:none}
   .mbx-acts [data-own]{margin-left:auto}
+  .mbx-it .f em{max-width:130px;overflow:hidden;text-overflow:ellipsis}
   .mbx-it .f em.own{background:var(--btn-soft);color:var(--btn-soft-ink)}
   /* 담당자 지정 창 */
   .ask-panel.mbx-own{max-width:460px;text-align:left}
@@ -2550,6 +2554,20 @@ window.BAROYAM_FONT=(function(){
   .mbx-own .from small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--mute)}
   .mbx-own .ui-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:46vh;overflow-y:auto}
   .mbx-own .tip{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--mute)}
+  .mbx-own .ui-tabs{margin:0 0 12px}
+  .mbx-own .ui-tabs[hidden]{display:none}
+  .ask-panel.mbx-own.wide{max-width:620px;display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+  .mbx-fl{flex:1;min-height:0;overflow-y:auto;margin-top:14px;border:1px solid var(--line);border-radius:var(--ui-r)}
+  .mbx-fr+.mbx-fr{border-top:1px solid var(--line)}
+  .mbx-fr>button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;cursor:pointer;font-size:13.5px}
+  .mbx-fr>button:hover{background:var(--bg)}
+  .mbx-fr>button:focus-visible{outline:2px solid var(--btn);outline-offset:-2px}
+  .mbx-fr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
+  .mbx-fr .n small{margin-left:7px;font-size:12px;font-weight:400;color:var(--mute)}
+  .mbx-fr .o{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+  .mbx-fr .o.on{color:var(--btn-soft-ink);font-weight:500}
+  .mbx-fr .o i{margin-right:6px;padding:1px 7px;border-radius:6px;background:var(--btn-soft);font-style:normal;font-size:11px}
+  .mbx-fr .ui-chips{padding:4px 14px 14px;max-height:none}
   .mbx-own .err{margin:10px 0 0;font-size:13px;color:var(--neg)}
   .mbx-own .err:empty{display:none}
   .mbx-own .mbx-foot{margin-top:16px;justify-content:flex-end}
@@ -13282,6 +13300,7 @@ window.BAROYAM_FONT=(function(){
               <div class="plan-hero">
                 <div class="ptag">업무 도구</div>
                 <div class="ptitle">이메일관리</div>
+                <button type="button" class="ui-btn sm" id="emFo" title="폴더마다 새 메일을 슬랙으로 알릴 담당자를 정합니다">폴더 담당자</button>
                 <button type="button" class="ui-btn sm" id="emSync">새로고침</button>
               </div>
               <div class="mbx-tools">
@@ -13307,6 +13326,8 @@ window.BAROYAM_FONT=(function(){
                     <button type="button" class="ui-chip" data-un="1">안 읽음</button>
                     <button type="button" class="ui-chip" data-un="0">읽음</button>
                   </div>
+                  <h4>폴더</h4>
+                  <button type="button" class="ui-field" id="emFold" aria-haspopup="listbox"><span class="t"></span>▾</button>
                   <h4>분류<small>여러 개를 고를 수 있어요 · 주황 숫자는 안 읽은 메일</small></h4>
                   <div class="ui-chips" id="emCats" role="group" aria-label="메일 분류"></div>
                   <div class="mbx-foot"><button type="button" class="ui-btn sm ghost" id="emReset">초기화</button><button type="button" class="ui-btn sm primary" id="emDone"></button></div>
@@ -13317,10 +13338,20 @@ window.BAROYAM_FONT=(function(){
             <div class="mbx-read" id="emRead"></div>
             <div class="mbx-note" id="emNote" role="status" hidden></div>
           </div>
+          <div class="ask" id="emFoDlg" role="dialog" aria-modal="true" aria-labelledby="emFoT" hidden>
+            <div class="ask-panel mbx-own wide">
+              <h2 class="ask-title" id="emFoT">폴더 담당자</h2>
+              <p class="tip" id="emFoTip"></p>
+              <div class="mbx-fl" id="emFoList"></div>
+              <p class="err" id="emFoErr" role="alert"></p>
+              <div class="mbx-foot"><button type="button" class="ui-btn ghost" id="emFoNo">취소</button><button type="button" class="ui-btn primary" id="emFoOk">저장</button></div>
+            </div>
+          </div>
           <div class="ask" id="emOwn" role="dialog" aria-modal="true" aria-labelledby="emOwnT" hidden>
             <div class="ask-panel mbx-own">
-              <h2 class="ask-title" id="emOwnT">이 보낸 사람의 담당자</h2>
+              <h2 class="ask-title" id="emOwnT">담당자 지정</h2>
               <div class="from" id="emOwnFrom"></div>
+              <div class="ui-tabs block" id="emOwnTabs" role="tablist" aria-label="담당 범위"></div>
               <div class="ui-chips" id="emOwnList" role="group" aria-label="담당자 고르기"></div>
               <p class="tip" id="emOwnTip"></p>
               <p class="err" id="emOwnErr" role="alert"></p>
@@ -13338,7 +13369,7 @@ window.BAROYAM_FONT=(function(){
           const logo=k=>'<i class="mbx-lg" title="'+NAME[k]+' 메일">'+LOGO[k]+'</i>';
           document.querySelectorAll('#emTabs [data-lg]').forEach(e=>{ e.innerHTML=LOGO[e.dataset.lg]; });
           let auto=false; try{ auto=localStorage.getItem('baroyam_mail_auto')==='1'; }catch(e){}
-          let D=null, box='all', un='', cats=new Set(), rules={}, all=[], cur=null, found=null, readAt=0, loading=false, syncing=false, turn=0;
+          let D=null, box='all', un='', cats=new Set(), fold='', lim=150, rules={}, all=[], cur=null, found=null, readAt=0, loading=false, syncing=false, turn=0;
           const bodies=new Map();
           try{ const b=localStorage.getItem(LS); if(b==='naver'||b==='gmail') box=b; }catch(e){}
           /* ---------- 분류 · 보낸 주소와 제목으로 저절로 나눈다 · 틀리면 메일을 열어 바꾸고, 그 보낸 주소는 계속 그 분류로 간다
@@ -13358,33 +13389,70 @@ window.BAROYAM_FONT=(function(){
             if(!/^\s*(re|fw|fwd|회신|답장)\s*:/i.test(t)&&/제안|협업|대행|마케팅|핫딜|체험단|실행사|최저가|광고 ?효율|웨비나|프로모션|crm|roas|인플루언서|공동구매|볼륨 확장|노하우|사례/i.test(t)) return 'pitch';
             return 'etc';
           }
-          /* ---------- 담당자 · 보낸 주소마다 우리 회원을 이어 두면 새 메일이 올 때 김비서가 그 회원에게 슬랙 개인 메시지를 보낸다
-             (app_settings 의 mail_owners_v1 = {from:{보낸 주소:{ids:[회원 id…],at,by}}} · 보내는 일은 VPS mail_notify.js) */
-          const OKEY='mail_owners_v1', obj=v=>{ if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v||{}; };
-          let owners=null, own=null;   /* owners 가 null 이면 아직 못 읽은 것 · 빈 것으로 알고 덮어쓰지 않는다 */
-          const addr=x=>(x.fa||'').toLowerCase(), ownIds=x=>{ const a=addr(x); return owners&&Object.prototype.hasOwnProperty.call(owners,a)&&owners[a].ids||[]; };
-          const ownNames=x=>ownIds(x).map(id=>{ const m=window.BAROYAM_MEMBERS.byId(id); return m&&m.name; }).filter(Boolean);
-          const ownText=x=>{ const n=ownNames(x); return n.length?n[0]+(n.length>1?' 외 '+(n.length-1):''):''; };
-          async function loadOwners(){ try{ owners=obj(await window.BAROYAM_DB.loadSetting(OKEY,true)).from||{}; paint(); label(); }catch(e){} }
+          /* ---------- 담당자 · 보낸 주소나 폴더에 우리 회원을 이어 두면 새 메일이 올 때 김비서가 그 회원에게 슬랙 개인 메시지를 보낸다
+             (app_settings 의 mail_owners_v1 = {from:{보낸 주소:{ids:[회원 id…],at,by}}, folder:{'naver|gmail/<폴더 k>':{ids,name,at,by}}} · 보내는 일은 VPS mail_notify.js) */
+          const OKEY='mail_owners_v1', obj=v=>{ if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v||{}; }, has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+          let owners=null, own=null, fdr=null;   /* owners 가 null 이면 아직 못 읽은 것 · 빈 것으로 알고 덮어쓰지 않는다 */
+          const addr=x=>(x.fa||'').toLowerCase(), mems=()=>window.BAROYAM_MEMBERS.load()||[], slk=id=>window.BAROYAM_PROFILES.get(id).slack;
+          const saved=(g,k)=>{ const o=owners&&owners[g]; return o&&has(o,k)&&o[k].ids||[]; };
+          /* 메일이 든 폴더(받은편지함 빼고) · [{key:'naver/…',n:'김태섭/톡딜-윤예은'}] */
+          const foldersOf=x=>(x.fo||[]).filter(k=>k!=='inbox').map(k=>{ const f=(B(x.box).folders||[]).find(f=>f.k===k); return f&&{key:x.box+'/'+k,n:f.n}; }).filter(Boolean);
+          const leaf=n=>n.split('/').pop();
+          const ownIds=x=>[...new Set([saved('from',addr(x)),...foldersOf(x).map(f=>saved('folder',f.key))].flat())];
+          const nameOf=id=>{ const m=window.BAROYAM_MEMBERS.byId(id); return m&&m.name; }, namesOf=ids=>[...ids].map(nameOf).filter(Boolean);
+          const ownNames=x=>namesOf(ownIds(x)), short=n=>n.length?n[0]+(n.length>1?' 외 '+(n.length-1):''):'', ownText=x=>short(ownNames(x));
+          async function loadOwners(){ try{ owners=obj(await window.BAROYAM_DB.loadSetting(OKEY,true)); paint(); label(); }catch(e){} }
+          async function ready(){ if(!owners) await loadOwners(); if(!owners) note('담당자를 읽지 못했습니다. 잠시 뒤 다시 해 주세요.'); return !!owners; }
+          const chips=ids=>mems().map(m=>'<button type="button" class="ui-chip" data-m="'+esc(m.id)+'" aria-pressed="'+ids.has(m.id)+'"><span>'+esc(m.name)+'</span>'+(slk(m.id)?'':'<b>슬랙 없음</b>')+'</button>').join('');
+          const TIP='새 메일이 오면 고른 사람에게 <b>슬랙 개인 메시지</b>로 알려요. 쉬는 날 온 메일은 다음 출근일 아침 8시에 모아서 보내요.', noTip=()=>mems().some(m=>!slk(m.id))?'<br>"슬랙 없음"은 표시만 되고 알림은 가지 않아요. 관리자 설정 › 회원설정에서 슬랙 ID 를 넣으면 그때부터 가요.':'';
+          /* 바꾼 줄만 서버 최신본에 얹는다 · ch = [[묶음,열쇠,ids,이름]] */
+          async function ownStore(ch,btn,err){
+            const me=window.BAROYAM_PROFILES.meMember(), v={from:{},folder:{}}; ch.forEach(([g,k,ids,n])=>{ v[g][k]=Object.assign({ids:[...ids],at:Date.now(),by:(me&&me.name)||''},n?{name:n}:{}); });
+            const lay=s=>Object.assign({},s,{from:Object.assign({},s.from,v.from),folder:Object.assign({},s.folder,v.folder)});
+            btn.disabled=true; btn.textContent='저장 중'; let r=null; try{ r=await window.BAROYAM_DB.saveMerged(OKEY,s=>lay(obj(s))); }catch(e){}
+            btn.disabled=false; btn.textContent='저장'; if(!r){ err.textContent='저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return false; }
+            owners=lay(owners); paint(); label(); return true;
+          }
+          const same=(a,b)=>a.size===b.length&&b.every(x=>a.has(x));
           function ownPaint(){
-            const P=window.BAROYAM_PROFILES, ms=window.BAROYAM_MEMBERS.load()||[], no=ms.filter(m=>!P.get(m.id).slack);
-            $('emOwnList').innerHTML=ms.map(m=>{ const on=own.ids.has(m.id), sl=P.get(m.id).slack; return '<button type="button" class="ui-chip" data-m="'+esc(m.id)+'" aria-pressed="'+on+'"'+(!sl&&!on?' disabled title="슬랙 ID 가 없어 알림을 보낼 수 없습니다"':'')+'><span>'+esc(m.name)+'</span>'+(sl?'':'<b>슬랙 없음</b>')+'</button>'; }).join('');
-            $('emOwnTip').innerHTML='앞으로 이 주소에서 새 메일이 오면 고른 사람에게 <b>슬랙 개인 메시지</b>로 알려요. 쉬는 날 온 메일은 다음 출근일 아침 8시에 모아서 보내요.'+(no.length?'<br>"슬랙 없음"은 관리자 설정 › 회원설정에서 슬랙 ID 를 넣으면 고를 수 있어요.':'');
+            const t=own.t[own.i]; $('emOwnTabs').hidden=own.t.length<2;
+            $('emOwnTabs').innerHTML=own.t.map((t,i)=>'<button type="button" class="ui-tab'+(i===own.i?' active':'')+'" role="tab" aria-selected="'+(i===own.i)+'" data-i="'+i+'" title="'+esc(t.n||'')+'">'+(t.g==='from'?'이 보낸 사람':'폴더 '+esc(leaf(t.n)))+'</button>').join('');
+            $('emOwnFrom').innerHTML=t.g==='from'?esc(own.x.fn||t.k)+'<small>'+esc(t.k)+'</small>':esc(leaf(t.n))+'<small>'+NAME[own.x.box]+' 폴더 · 보낸 사람과 상관없이 이 폴더로 들어오는 메일 모두</small>';
+            $('emOwnList').innerHTML=chips(t.ids); $('emOwnTip').innerHTML=TIP+noTip();
           }
           async function ownOpen(x){
-            if(!owners) await loadOwners();
-            if(!owners){ note('담당자를 읽지 못했습니다. 잠시 뒤 다시 해 주세요.'); return; }
-            own={x,ids:new Set(ownIds(x))}; $('emOwnErr').textContent=''; $('emOwnFrom').innerHTML=esc(x.fn||addr(x))+'<small>'+esc(addr(x))+'</small>';
-            ownPaint(); $('emOwn').hidden=false; const f=$('emOwnList').querySelector('.ui-chip:not(:disabled)'); if(f) f.focus();
+            if(!await ready()) return;
+            const t=[]; if(addr(x)) t.push({g:'from',k:addr(x)}); foldersOf(x).slice(0,2).forEach(f=>t.push({g:'folder',k:f.key,n:f.n})); if(!t.length) return;
+            t.forEach(o=>{ o.ids=new Set(saved(o.g,o.k)); }); own={x,t,i:0}; if(!t[0].ids.size){ const i=t.findIndex(o=>o.ids.size); if(i>0) own.i=i; }
+            $('emOwnErr').textContent=''; ownPaint(); $('emOwn').hidden=false; const f=$('emOwnList').querySelector('.ui-chip'); if(f) f.focus();
           }
           function ownClose(){ $('emOwn').hidden=true; own=null; const b=$('emRead').querySelector('[data-own]'); if(b) b.focus(); }
           async function ownSave(){
-            const o=own, a=addr(o.x), me=window.BAROYAM_PROFILES.meMember(), v={ids:[...o.ids],at:Date.now(),by:(me&&me.name)||''}, b=$('emOwnOk');
-            b.disabled=true; b.textContent='저장 중'; let r=null;
-            try{ r=await window.BAROYAM_DB.saveMerged(OKEY,s=>{ s=obj(s); return Object.assign({},s,{from:Object.assign({},s.from,{[a]:v})}); }); }catch(e){}
-            b.disabled=false; b.textContent='저장';
-            if(!r){ if(own===o) $('emOwnErr').textContent='저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
-            owners=Object.assign({},owners,{[a]:v}); if(own===o) ownClose(); paint(); label();
+            const o=own, ch=o.t.filter(t=>!same(t.ids,saved(t.g,t.k))).map(t=>[t.g,t.k,t.ids,t.n]);
+            if(!ch.length||await ownStore(ch,$('emOwnOk'),$('emOwnErr'))) if(own===o) ownClose();
+          }
+          /* 폴더 담당자 한꺼번에 · 이름에 회원 이름이 든 폴더(톡딜-윤예은)는 그 회원을 미리 골라 '추천'으로 보이고, 저장을 눌러야 정해진다 */
+          function guess(n){ const p=n.split('/').reverse(); for(const s of p){ const m=mems().filter(m=>m.name&&s.includes(m.name)); if(m.length) return m.map(m=>m.id); } return []; }
+          async function foOpen(){
+            if(!await ready()) return;
+            const last={}, cnt={}; ['naver','gmail'].forEach(b=>(B(b).items||[]).forEach(x=>(x.fo||[]).forEach(k=>{ const q=b+'/'+k; cnt[q]=(cnt[q]||0)+1; if(!(last[q]>x.at)) last[q]=x.at; })));
+            const lim=new Date(Date.now()-90*864e5).toISOString();
+            const l=['naver','gmail'].flatMap(b=>(B(b).folders||[]).filter(f=>f.k!=='inbox').map(f=>{ const k=b+'/'+f.k, had=owners.folder&&has(owners.folder,k), g=had||!cnt[k]?[]:guess(f.n); return {k,b,n:f.n,last:last[k]||'',ids:new Set(had?saved('folder',k):g),rec:g.length>0}; }));
+            l.forEach(f=>{ f.live=f.last>lim||f.ids.size>0; }); l.sort((a,b)=>(b.ids.size>0)-(a.ids.size>0)||(a.last<b.last?1:a.last>b.last?-1:a.n<b.n?-1:1));
+            fdr={l,open:'',more:false}; $('emFoErr').textContent=''; foPaint(); $('emFoDlg').hidden=false; $('emFoNo').focus();
+          }
+          function foPaint(){
+            const L=$('emFoList'), top=L.scrollTop, rest=fdr.l.filter(f=>!f.live).length, rec=fdr.l.filter(f=>f.rec).length;
+            $('emFoTip').innerHTML='폴더를 눌러 담당자를 고르세요. 보낸 사람과 상관없이 그 폴더로 들어오는 '+TIP+(rec?'<br><b>추천 '+rec+'개</b>는 폴더 이름에 적힌 담당자예요. <b>저장</b>을 눌러야 정해져요.':'')+noTip();
+            L.innerHTML=fdr.l.filter(f=>f.live||fdr.more).map(f=>{ const n=namesOf(f.ids), at=f.n.lastIndexOf('/'), on=fdr.open===f.k;
+              return '<div class="mbx-fr"><button type="button" data-f="'+esc(f.k)+'" aria-expanded="'+on+'">'+logo(f.b)+'<span class="n" title="'+esc(f.n)+'">'+esc(leaf(f.n))+(at>0?'<small>'+esc(f.n.slice(0,at))+'</small>':'')+'</span><span class="o'+(n.length?' on':'')+'">'+(f.rec?'<i>추천</i>':'')+(n.length?esc(n.join(', ')):'담당자 없음')+'</span>▾</button>'+(on?'<div class="ui-chips">'+chips(f.ids)+'</div>':'')+'</div>'; }).join('')+
+              (rest&&!fdr.more?'<div class="mbx-more"><button type="button" class="ui-btn sm" data-more>최근 메일이 없는 폴더 '+rest+'개 더 보기</button></div>':'')||'<div class="mbx-empty">아직 폴더를 받지 못했습니다. 잠시 뒤 다시 열어 주세요.</div>';
+            L.scrollTop=top;
+          }
+          function foClose(){ $('emFoDlg').hidden=true; fdr=null; $('emFo').focus(); }
+          async function foSave(){
+            const d=fdr, ch=d.l.filter(f=>!same(f.ids,saved('folder',f.k))).map(f=>['folder',f.k,f.ids,f.n]);
+            if(!ch.length||await ownStore(ch,$('emFoOk'),$('emFoErr'))) if(fdr===d){ foClose(); if(ch.length) note('폴더 '+ch.length+'개의 담당자를 저장했습니다.'); }
           }
           async function loadRules(){ try{ const v=await window.BAROYAM_DB.loadSetting(RKEY,true), o=typeof v==='string'?JSON.parse(v):v; rules=(o&&o.from)||{}; paint(); }catch(e){} }
           async function setCat(x,k){
@@ -13419,7 +13487,7 @@ window.BAROYAM_FONT=(function(){
           }
           function go(d,read){
             const x=near(d), was=cur; if(read&&was&&was.un) mark([was],0);
-            if(x){ open(x); const e=$('emList').querySelector('.mbx-row.on'); if(e) e.scrollIntoView({block:'nearest'}); }
+            if(x){ const i=rows().findIndex(y=>y.id===x.id&&y.box===x.box); if(i>=lim) lim=i+150; open(x); const e=$('emList').querySelector('.mbx-row.on'); if(e) e.scrollIntoView({block:'nearest'}); }
             else if(read) note('목록의 마지막 메일입니다.');
           }
           /* 고른 메일함·분류와 상관없는 메일이 오른쪽에 남아 헷갈리지 않게 비운다 */
@@ -13456,10 +13524,12 @@ window.BAROYAM_FONT=(function(){
             }
             throw new Error('서버가 답하지 않습니다. 잠시 뒤 다시 해 주세요.');
           }
+          const inFold=x=>{ const i=fold.indexOf('/'); return x.box===fold.slice(0,i)&&(x.fo||['inbox']).includes(fold.slice(i+1)); };
+          const foldName=()=>{ const i=fold.indexOf('/'), f=(B(fold.slice(0,i)).folders||[]).find(f=>f.k===fold.slice(i+1)); return f?NAME[fold.slice(0,i)]+' '+leaf(f.n):'고른 폴더'; };
           function rows(){
             const q=$('emQ').value.trim().toLowerCase();
             const src=found?found.items:boxes().flatMap(k=>(B(k).items||[]).map(x=>Object.assign({box:k},x)));
-            all=src.filter(x=>(un===''||(x.un?'1':'0')===un)&&(found||!q||(x.fn+' '+x.fa+' '+x.subj+' '+(x.snip||'')).toLowerCase().includes(q))).sort((a,b)=>a.at<b.at?1:-1);
+            all=src.filter(x=>(!fold||inFold(x))&&(un===''||(x.un?'1':'0')===un)&&(found||!q||(x.fn+' '+x.fa+' '+x.subj+' '+(x.snip||'')).toLowerCase().includes(q))).sort((a,b)=>a.at<b.at?1:-1);
             return cats.size?all.filter(x=>cats.has(catOf(x))):all;
           }
           function paint(){
@@ -13475,21 +13545,21 @@ window.BAROYAM_FONT=(function(){
             $('emCats').innerHTML=CATS.filter(c=>cnt[c[0]]||cats.has(c[0])).map(c=>'<button type="button" class="ui-chip" data-cat="'+c[0]+'" aria-pressed="'+cats.has(c[0])+'"><span>'+c[1]+'</span><b>'+(cnt[c[0]]||0)+'</b>'+(un!=='1'&&nw[c[0]]?'<span class="new" title="안 읽은 메일 '+nw[c[0]]+'통">'+nw[c[0]]+'</span>':'')+'</button>').join('');
             document.querySelectorAll('#emUn .ui-chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.un===un));
             /* 고른 필터는 찾기 줄 아래에 담겨 보이고 ✕ 로 하나씩 뺀다 */
-            $('emTags').innerHTML=(un!==''?'<button type="button" class="ui-chip on" data-off="un" title="이 필터 빼기">'+(un==='1'?'안 읽음':'읽음')+' ✕</button>':'')+CATS.filter(c=>cats.has(c[0])).map(c=>'<button type="button" class="ui-chip on" data-off="'+c[0]+'" title="이 필터 빼기">'+c[1]+' ✕</button>').join('');
-            $('emFil').querySelector('b').textContent=(cats.size+(un!==''?1:0))||''; $('emReset').disabled=!cats.size&&un===''; $('emDone').textContent=a.length+'통 보기';
+            $('emTags').innerHTML=(fold?'<button type="button" class="ui-chip on" data-off="fold" title="이 필터 빼기">'+esc(foldName())+' ✕</button>':'')+(un!==''?'<button type="button" class="ui-chip on" data-off="un" title="이 필터 빼기">'+(un==='1'?'안 읽음':'읽음')+' ✕</button>':'')+CATS.filter(c=>cats.has(c[0])).map(c=>'<button type="button" class="ui-chip on" data-off="'+c[0]+'" title="이 필터 빼기">'+c[1]+' ✕</button>').join('');
+            $('emFold').querySelector('.t').textContent=fold?foldName():'모든 폴더'; $('emFil').querySelector('b').textContent=(cats.size+(un!==''?1:0)+(fold?1:0))||''; $('emReset').disabled=!cats.size&&un===''&&!fold; $('emDone').textContent=a.length+'통 보기';
             const left=a.filter(x=>x.un).length; $('emAll').disabled=!left; $('emAll').textContent=left?(cats.size===1?cname([...cats][0])+' ':'')+left+'통 모두 읽음':'모두 읽음';
             $('emAuto').setAttribute('aria-pressed',auto); fit(); let day='';
             if(!D){ L.innerHTML='<div class="mbx-empty">메일을 불러오는 중입니다.</div>'; return; }
             if(none.length===ks.length){ L.innerHTML='<div class="mbx-empty">'+(box==='all'?'아직 연결된 메일이 없습니다.':NAME[box]+' 메일은 아직 연결되지 않았습니다.')+'<br>연결하면 받은편지함이 여기에 보입니다.</div>'; return; }
             L.innerHTML=(found?'<div class="mbx-more"><button type="button" class="ui-btn sm" data-clear>찾은 메일 '+found.items.length+'통 · 목록으로 돌아가기</button></div>':'')+
-              a.map(x=>{
-                const g=dayOf(x.at), h=g!==day?'<div class="mbx-day">'+g+'</div>':''; day=g;
+              a.slice(0,lim).map(x=>{
+                const fs=foldersOf(x), ot=ownText(x), g=dayOf(x.at), h=g!==day?'<div class="mbx-day">'+g+'</div>':''; day=g;
                 return h+'<div class="mbx-row'+(x.un?' un':'')+(cur&&cur.id===x.id&&cur.box===x.box?' on':'')+'"><button type="button" class="mbx-it" data-box="'+x.box+'" data-id="'+esc(x.id)+'"'+(x.un?' title="안 읽은 메일"':'')+'><span class="lg">'+logo(x.box)+'</span>'+
-                '<span class="f"><span>'+esc(x.fn||x.fa||'보낸 사람 없음')+'</span><em>'+cname(catOf(x))+'</em>'+(ownText(x)?'<em class="own" title="담당자">'+esc(ownText(x))+'</em>':'')+'</span>'+
+                '<span class="f"><span>'+esc(x.fn||x.fa||'보낸 사람 없음')+'</span>'+(fs.length?'<em title="폴더 '+esc(fs.map(f=>f.n).join(', '))+'">'+esc(leaf(fs[0].n))+'</em>':'<em>'+cname(catOf(x))+'</em>')+(ot&&!(fs[0]&&fs[0].n.includes(ownNames(x)[0]))?'<em class="own" title="담당자">'+esc(ot)+'</em>':'')+'</span>'+
                 '<span class="s">'+esc(x.subj||'(제목 없음)')+'</span>'+(x.snip?'<span class="p">'+esc(x.snip)+'</span>':'')+'</button>'+
-                '<div class="mbx-side"><span>'+(g==='어제'?when(x.at,true).slice(-5):when(x.at))+'</span>'+(x.un?'<button type="button" class="ui-btn sm" data-read title="읽음으로 표시">✓ 읽음</button>':x.att?'<span>첨부 '+x.att+'</span>':'')+'</div></div>'; }).join('')+
-              (a.length?'':'<div class="mbx-empty">'+(q||un!==''||cats.size?'맞는 메일이 없습니다.':'받은 메일이 없습니다.')+'</div>')+
-              (!found&&q?'<div class="mbx-more"><button type="button" class="ui-btn sm soft" data-find>받은편지함 전체에서 찾기</button></div>':'');
+                '<div class="mbx-side"><span>'+(g==='어제'?when(x.at,true).slice(-5):when(x.at))+'</span>'+(x.un?'<button type="button" class="ui-btn sm" data-read title="읽음으로 표시">✓ 읽음</button>':x.att?'<span>첨부 '+x.att+'</span>':'')+'</div></div>'; }).join('')+(a.length>lim?'<div class="mbx-more"><button type="button" class="ui-btn sm" data-rest>'+(a.length-lim)+'통 더 보기</button></div>':'')+
+              (a.length?'':'<div class="mbx-empty">'+(q||un!==''||cats.size||fold?'맞는 메일이 없습니다.':'받은 메일이 없습니다.')+'</div>')+
+              (!found&&q?'<div class="mbx-more"><button type="button" class="ui-btn sm soft" data-find>모든 폴더에서 옛 메일까지 찾기</button></div>':'');
             L.scrollTop=top;
           }
           /* 메일 글은 남이 쓴 것이라 스크립트·폼이 꺼진 격리 칸(sandbox)에서만 그린다 · 링크는 새 탭 */
@@ -13555,18 +13625,22 @@ window.BAROYAM_FONT=(function(){
             if(bad.length<ks.length) found={items:rs.flatMap(r=>r.value||[])};
             paint(); if(bad.length) note(bad.join(' / '));
           }
-          $('emTabs').addEventListener('click',e=>{ const b=e.target.closest('.ui-tab'); if(!b) return; box=b.dataset.value; found=null; try{ localStorage.setItem(LS,box); }catch(x){} $('emList').scrollTop=0; drop(); paint(); });
+          $('emTabs').addEventListener('click',e=>{ const b=e.target.closest('.ui-tab'); if(!b) return; box=b.dataset.value; found=null; lim=150; if(fold&&box!=='all'&&!fold.startsWith(box+'/')) fold=''; try{ localStorage.setItem(LS,box); }catch(x){} $('emList').scrollTop=0; drop(); paint(); });
           function pop(on){ $('emPop').hidden=!on; $('emFil').setAttribute('aria-expanded',on); if(on) $('emPop').style.top=($('emFil').offsetTop+$('emFil').offsetHeight+6)+'px'; }
-          function filtered(){ $('emList').scrollTop=0; drop(); paint(); label(); }
+          function filtered(){ lim=150; $('emList').scrollTop=0; drop(); paint(); label(); }
           $('emFil').addEventListener('click',()=>pop($('emPop').hidden));
           $('emDone').addEventListener('click',()=>{ pop(false); $('emFil').focus(); });
-          $('emReset').addEventListener('click',()=>{ cats.clear(); un=''; filtered(); });
+          $('emReset').addEventListener('click',()=>{ cats.clear(); un=''; fold=''; filtered(); });
           /* 고를 때마다 칩을 다시 그려 눌린 칩이 문서에서 빠지므로 composedPath 로 창 안을 눌렀는지 본다 */
-          document.addEventListener('click',e=>{ if(!$('emPop').hidden){ const p=e.composedPath(); if(!p.includes($('emPop'))&&!p.includes($('emFil'))) pop(false); } });
+          document.addEventListener('click',e=>{ if(!$('emPop').hidden){ const p=e.composedPath(); if(!p.includes($('emPop'))&&!p.includes($('emFil'))&&!p.some(n=>n.classList&&n.classList.contains('ui-menu'))) pop(false); } });
           document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('emPop').hidden){ pop(false); $('emFil').focus(); } });
+          $('emFold').addEventListener('click',e=>{
+            e.stopPropagation(); const cnt={}; boxes().forEach(b=>(B(b).items||[]).forEach(x=>(x.fo||['inbox']).forEach(k=>{ cnt[b+'/'+k]=(cnt[b+'/'+k]||0)+1; })));
+            window.UI.menu($('emFold'),[{value:'',label:'모든 폴더'},...boxes().flatMap(b=>(B(b).folders||[]).map(f=>({value:b+'/'+f.k,tag:NAME[b],label:f.n,sub:cnt[b+'/'+f.k]?cnt[b+'/'+f.k]+'통':''})).filter(o=>o.sub))],fold,v=>{ fold=v; filtered(); },{search:true,placeholder:'폴더 이름 찾기'});
+          });
           $('emUn').addEventListener('click',e=>{ const b=e.target.closest('[data-un]'); if(!b) return; un=b.dataset.un; filtered(); });
           $('emCats').addEventListener('click',e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; const k=b.dataset.cat; if(!cats.delete(k)) cats.add(k); filtered(); const n=$('emCats').querySelector('[data-cat="'+k+'"]'); if(n) n.focus({preventScroll:true}); });
-          $('emTags').addEventListener('click',e=>{ const b=e.target.closest('[data-off]'); if(!b) return; if(b.dataset.off==='un') un=''; else cats.delete(b.dataset.off); filtered(); });
+          $('emTags').addEventListener('click',e=>{ const b=e.target.closest('[data-off]'); if(!b) return; if(b.dataset.off==='un') un=''; else if(b.dataset.off==='fold') fold=''; else cats.delete(b.dataset.off); filtered(); });
           $('emAuto').addEventListener('click',()=>{ auto=!auto; try{ localStorage.setItem('baroyam_mail_auto',auto?'1':'0'); }catch(e){} paint(); });
           document.addEventListener('keydown',e=>{
             if(!shown()||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.defaultPrevented) return;
@@ -13585,7 +13659,7 @@ window.BAROYAM_FONT=(function(){
           $('emSync').addEventListener('click',sync);
           $('emList').addEventListener('click',e=>{
             const f=e.target.closest('[data-find]'), it=e.target.closest('.mbx-it');
-            if(f) find(f); else if(e.target.closest('[data-clear]')){ found=null; $('emQ').value=''; paint(); }
+            if(f) find(f); else if(e.target.closest('[data-rest]')){ lim+=300; paint(); } else if(e.target.closest('[data-clear]')){ found=null; $('emQ').value=''; paint(); }
             else if(e.target.closest('[data-read]')){ const y=e.target.closest('.mbx-row').querySelector('.mbx-it'), x=rows().find(z=>z.id===y.dataset.id&&z.box===y.dataset.box); if(x) mark([x],0); }
             else if(it){ const x=rows().find(y=>y.id===it.dataset.id&&y.box===it.dataset.box); if(x) open(x); }
           });
@@ -13594,12 +13668,21 @@ window.BAROYAM_FONT=(function(){
             else if(cur&&e.target.closest('[data-prev]')) go(-1);
             else if(cur&&e.target.closest('[data-mark]')) mark([cur],cur.un?0:1);
             else if(cur&&e.target.closest('[data-cat]')){ e.stopPropagation(); const x=cur; window.UI.menu(e.target.closest('[data-cat]'),CATS.map(c=>({value:c[0],label:c[1]})),catOf(x),v=>setCat(x,v)); } });
-          document.body.appendChild($('emOwn'));
+          document.body.append($('emOwn'),$('emFoDlg'));
           $('emRead').addEventListener('click',e=>{ if(cur&&e.target.closest('[data-own]')) ownOpen(cur); });
-          $('emOwnList').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const k=b.dataset.m; if(!own.ids.delete(k)) own.ids.add(k); b.setAttribute('aria-pressed',own.ids.has(k)); });
+          $('emOwnList').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const k=b.dataset.m; const s=own.t[own.i].ids; if(!s.delete(k)) s.add(k); b.setAttribute('aria-pressed',s.has(k)); });
+          $('emOwnTabs').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b){ own.i=+b.dataset.i; ownPaint(); } });
+          $('emFo').addEventListener('click',foOpen); $('emFoOk').addEventListener('click',foSave); $('emFoNo').addEventListener('click',foClose);
+          $('emFoDlg').addEventListener('click',e=>{ if(e.target===$('emFoDlg')) foClose(); });
+          $('emFoList').addEventListener('click',e=>{
+            const h=e.target.closest('[data-f]'), m=e.target.closest('[data-m]');
+            if(e.target.closest('[data-more]')){ fdr.more=true; foPaint(); }
+            else if(h){ const k=h.dataset.f; fdr.open=fdr.open===k?'':k; foPaint(); const n=[...$('emFoList').querySelectorAll('[data-f]')].find(b=>b.dataset.f===k); if(n) n.focus({preventScroll:true}); }
+            else if(m){ const f=fdr.l.find(f=>f.k===fdr.open), k=m.dataset.m; if(!f.ids.delete(k)) f.ids.add(k); f.rec=false; foPaint(); const n=$('emFoList').querySelector('[data-m="'+k+'"]'); if(n) n.focus({preventScroll:true}); }
+          });
           $('emOwnOk').addEventListener('click',ownSave); $('emOwnNo').addEventListener('click',ownClose);
           $('emOwn').addEventListener('click',e=>{ if(e.target===$('emOwn')) ownClose(); });
-          document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&own) ownClose(); });
+          document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(own) ownClose(); else if(fdr) foClose(); } });
           setInterval(()=>{ if(shown()&&!document.hidden) load(); },20e3);   /* load 안에서 1분에 한 번으로 줄인다 */
           document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&shown()) load(); });
           hint(); paint();
@@ -17612,7 +17695,7 @@ window.CsGuide=(function(){
      desc:'영상분석 AI에서 AI분석을 누르면 서버가 유튜브 자막(CC)을 대신 받아 와요. 늘 켜져 있고, 꺼지면 10초 뒤 저절로 다시 켜져요.', task:'systemd'},
     /* caffeinnos-automation/mail_sync.js · systemd mail-sync · 상태는 vps/bot_check.sh 가 10분마다 한 줄(run_id vps-mail-sync) */
     {name:'이메일 수집', cat:'live', where:'ERP 이메일관리', always:true, record:'이메일 수집',
-     desc:'네이버 메일과 구글 메일의 받은편지함을 3분마다 읽어 이메일관리에 보여 줘요. 담당자를 정한 보낸 사람에게서 새 메일이 오면 그 담당자에게 슬랙 개인 메시지로 알려요. 읽음 표시 말고는 메일을 바꾸거나 보내지 않아요.', task:'systemd'},
+     desc:'네이버 메일과 구글 메일의 받은편지함과 폴더를 3분마다 읽어 이메일관리에 보여 줘요. 담당자를 정한 보낸 사람이나 폴더로 새 메일이 오면 그 담당자에게 슬랙 개인 메시지로 알려요. 읽음 표시 말고는 메일을 바꾸거나 보내지 않아요.', task:'systemd'},
     /* 받는 사람은 김태섭(팀장·개발자) 한 명 · caffeinnos-automation/run_watch.js */
     {name:'자동화 실패 알림', cat:'check', where:'김태섭 개인 메시지', always:true,
      record:'자동화 실패 알림',
