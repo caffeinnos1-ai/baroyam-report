@@ -34350,7 +34350,8 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
   const CH_ST_KEY='baroyam_ch_status';
   const chSt=new Set();
   try{ (JSON.parse(localStorage.getItem(CH_ST_KEY)||'[]')||[]).forEach(k=>{ if(STATUS_KEYS.includes(k)) chSt.add(k); }); }catch(e){}
-  const chSeen=p=>(p.channel||'')===chActive&&(canSeeAllProjects()||!myName()||p.owner===myName()||isMeetingOwner(p.owner))&&(()=>{ const vn=pjViewNames(); return !vn||vn.some(n=>pjHas(p,n)); })();
+  /* 12-30 사용자 요청 · 판매채널은 회원과 상관없이 경로로만 거른다(일반 회원·프로젝트 회원 필터를 정한 회원도 전부 봄) */
+  const chSeen=p=>(p.channel||'')===chActive;
   function paintChStatus(){
     const box=$('chStatus'); if(!box) return;
     const mine=state.projects.filter(chSeen), n={};
@@ -34404,7 +34405,7 @@ const AGENDA_API_URL='https'+':'+'/'+'/'+'scrip'+'t.google.com/macros/s/AKfycbwr
     if(chTab==='proj'){
       paintChStatus();
       renderCal({host:$('chCal'),month:chCalMonth,
-        /* 경로가 이 채널인 것만 · 일반 회원은 프로젝트 보드처럼 자기 프로젝트만 · 고른 상태만 */
+        /* 경로가 이 채널인 것만(모든 회원이 전부 봄) · 고른 상태만 */
         filter:p=>chSeen(p)&&(!chSt.size||chSt.has(p.status||'')),
         empty:'이 달에 '+(chSt.size?[...chSt].join('·')+' 상태인 ':'')+esc(chActive)+' 경로 프로젝트가 없습니다'});
     }
