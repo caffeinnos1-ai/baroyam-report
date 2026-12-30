@@ -8709,7 +8709,7 @@ window.BAROYAM_FONT=(function(){
   .sb-subnav-item:focus-visible,.sb-subnav-group:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
   .sb-subnav-home .sb-subnav-external{width:12px;height:12px;margin-left:auto;opacity:.65}
   .sb-subnav-caption{padding:2px 10px 7px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:.02em}
-  /* 브랜드별 리뷰(2026-12-30) · 숫자 여섯 칸 → 문제 유형 | 별점·판매처 → 추이 → 브랜드·상품 표 → 문제 리뷰 */
+  /* 브랜드별 리뷰(2026-12-30) · 숫자 여섯 칸 → 문제 유형 | 별점·판매처 → 추이 → 브랜드 표(전체 브랜드에서만) → 문제 리뷰 */
   .rv-kpis.rd-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
   .rd-kpis .rv-kpi small{display:block;margin-top:3px;font-size:12px;color:var(--mute)}
   .rd-kpis .rv-kpi small span{display:inline;font-size:inherit} .rd-kpis .rv-kpi small .bad{color:var(--neg)} .rd-kpis .rv-kpi small .good{color:var(--pos)}
@@ -8739,7 +8739,7 @@ window.BAROYAM_FONT=(function(){
   #rdRoot .rd-tw th{padding:8px 10px;font-size:12px;font-weight:500;color:var(--mute);text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
   #rdRoot .rd-tw td{padding:10px;font-size:13px;font-weight:400;text-align:right;color:var(--ink);white-space:nowrap;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
   #rdRoot .rd-tw :is(th,td):first-child{text-align:left} #rdRoot .rd-tw td:first-child{white-space:normal;min-width:180px;font-weight:500} #rdRoot .rd-tw :is(th,td):last-child{text-align:left} #rdRoot .rd-tw td:last-child{white-space:normal;word-break:keep-all}
-  #rdRoot .rd-tw tbody tr[data-b],.rd-tw tbody tr[data-p]{cursor:pointer} #rdRoot .rd-tw tbody tr:is([data-b],[data-p]):hover td{background:var(--chip-flat)} #rdRoot .rd-tw tr.on td{background:var(--btn-soft)}
+  #rdRoot .rd-tw tbody tr[data-b]{cursor:pointer} #rdRoot .rd-tw tbody tr[data-b]:hover td{background:var(--chip-flat)}
   #rdRoot .rd-tw .bad{color:var(--neg);font-weight:600}
   .rd-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
   .rd-rev{padding:14px 2px;border-top:1px solid var(--line)}
@@ -43673,7 +43673,7 @@ window.baroyamReviews=(function(){
   const iss=r=>{ let x=IC.get(r); if(!x){ x=issuesOf(r.c); IC.set(r,x); } return x; };
   const isBad=r=>isNeg(r)||iss(r).length>0;
   const MAIN=['오꾸밥','홀떡피자','잡채랑','밥카츠','쫀득란빵','이응떡볶이','파스타스','방구석포차','바비쿡'];
-  const D={brand:'',days:30,range:null,issue:'',prod:'',star:'',n:20,loading:0,err:''};
+  const D={brand:'',days:30,range:null,issue:'',star:'',n:20,loading:0,err:''};
   try{ D.brand=localStorage.getItem('baroyam_rv_brand')||''; }catch(e){}
   const dRange=()=>D.range||{start:D.days==='year'?kst().slice(0,4)+'-01-01':addDay(kst(),1-D.days),end:kst()};
   const nDays=v=>Math.round((Date.parse(v.end)-Date.parse(v.start))/864e5)+1;
@@ -43705,7 +43705,7 @@ window.baroyamReviews=(function(){
     $('sbReviewSubnavList').insertAdjacentHTML('beforeend',MAIN.concat(more,[ETC]).map(b=>'<button type="button" class="sb-subnav-item'+(!on&&D.brand===b?' active':'')+'" data-brand="'+esc(b)+'"><i class="sb-subnav-dot"></i>'+esc(b)+'</button>').join(''));
   }
   function brand(b){
-    D.brand=b||''; D.issue=D.prod=D.star=''; D.n=20;
+    D.brand=b||''; D.issue=D.star=''; D.n=20;
     try{ localStorage.setItem('baroyam_rv_brand',D.brand); }catch(e){}
     side(); dash();
   }
@@ -43724,11 +43724,11 @@ window.baroyamReviews=(function(){
       +a.map(([k,x])=>'<div class="rd-bar" title="'+lab(k)+(by===7?'부터 한 주':'')+' · 리뷰 '+x[0]+'건 · 문제 '+x[1]+'건('+f1(pct(x[1],x[0]))+'%)">'+(x[1]?'<span>'+x[1]+'</span>':'')+'<i style="height:'+(x[0]-x[1])/top*80+'%"></i><u style="height:'+x[1]/top*80+'%"></u></div>').join('')
       +'</div><div class="rd-axis">'+a.map(([k],i)=>'<span>'+(i%step?'':lab(k))+'</span>').join('')+'</div>';
   }
-  function table(l,key,head,attr){
-    const g=new Map(); l.forEach(r=>{ const k=key(r); (g.get(k)||g.set(k,[]).get(k)).push(r); });
+  function table(l){
+    const g=new Map(); l.forEach(r=>{ const k=brandOf(r.pn); (g.get(k)||g.set(k,[]).get(k)).push(r); });
     const rows=[...g].map(([k,x])=>[k,sum(x)]).sort((a,b)=>b[1].bad-a[1].bad||b[1].n-a[1].n);
-    return '<div class="rd-tw"><table><thead><tr><th>'+head+'</th><th>리뷰</th><th>평균 평점</th><th>긍정</th><th>부정 1~2점</th><th>문제 리뷰</th><th>문제 비율</th><th>많이 나온 문제</th></tr></thead><tbody>'
-      +rows.slice(0,30).map(([k,s])=>'<tr '+attr+'="'+esc(k)+'"'+(attr==='data-p'&&D.prod===k?' class="on"':'')+'><td>'+esc(k)+'</td><td>'+s.n+'</td><td>'+(s.avg?s.avg.toFixed(2):'-')+'</td><td>'+f1(pct(s.pos,s.n))+'%</td><td'+(s.neg?' class="bad"':'')+'>'+s.neg+'</td><td>'+s.bad+'</td><td'+(s.n>=10&&pct(s.bad,s.n)>=10?' class="bad"':'')+'>'+f1(pct(s.bad,s.n))+'%'+(s.n<10?' <small>(리뷰 적음)</small>':'')+'</td><td>'+(s.top.slice(0,3).map(t=>INAME[t]+' '+s.is[t]).join(' · ')||'-')+'</td></tr>').join('')+'</tbody></table></div>';
+    return '<div class="rd-tw"><table><thead><tr><th>브랜드</th><th>리뷰</th><th>평균 평점</th><th>긍정</th><th>부정 1~2점</th><th>문제 리뷰</th><th>문제 비율</th><th>많이 나온 문제</th></tr></thead><tbody>'
+      +rows.slice(0,30).map(([k,s])=>'<tr data-b="'+esc(k)+'"><td>'+esc(k)+'</td><td>'+s.n+'</td><td>'+(s.avg?s.avg.toFixed(2):'-')+'</td><td>'+f1(pct(s.pos,s.n))+'%</td><td'+(s.neg?' class="bad"':'')+'>'+s.neg+'</td><td>'+s.bad+'</td><td'+(s.n>=10&&pct(s.bad,s.n)>=10?' class="bad"':'')+'>'+f1(pct(s.bad,s.n))+'%'+(s.n<10?' <small>(리뷰 적음)</small>':'')+'</td><td>'+(s.top.slice(0,3).map(t=>INAME[t]+' '+s.is[t]).join(' · ')||'-')+'</td></tr>').join('')+'</tbody></table></div>';
   }
   function paintDash(){
     const v=dRange(), cur=pick(v,D.brand), prev=pick(prevOf(v),D.brand), a=sum(cur), p=comparable(cur,prev)?sum(prev):null;
@@ -43754,12 +43754,12 @@ window.baroyamReviews=(function(){
       +'<div class="rd-tw" style="margin-top:14px"><table><thead><tr><th>판매처</th><th>리뷰</th><th>평점</th><th>문제 비율</th></tr></thead><tbody>'
       +[[false,'네이버'],[true,'카페24']].map(x=>{ const s=sum(cur.filter(r=>isC(r)===x[0])); return '<tr><td style="min-width:0">'+x[1]+'</td><td>'+s.n+'</td><td>'+(s.avg?s.avg.toFixed(2):'-')+'</td><td>'+(s.n?f1(pct(s.bad,s.n))+'%':'-')+'</td></tr>'; }).join('')+'</tbody></table></div></div></div>';
     h+='<div class="rd-card"><h3>리뷰와 문제 추이</h3>'+trend(cur,v)+'</div>';
-    h+='<div class="rd-card"><h3>'+(D.brand?'상품별 비교':'브랜드별 비교')+'</h3><p>문제 리뷰가 많은 순 · '+(D.brand?'누르면 아래에 그 상품의 문제 리뷰만 보입니다':'누르면 그 브랜드로 갑니다')+'</p>'
-      +(D.brand?table(cur,r=>r.pn,'상품','data-p'):table(cur,r=>brandOf(r.pn),'브랜드','data-b'))+'</div>';
-    const l=cur.filter(r=>isBad(r)&&(!D.issue||iss(r).some(x=>x.k===D.issue))&&(!D.prod||r.pn===D.prod)&&(!D.star||(D.star==='low'?isNeg(r):D.star==='mid'?r.s===3:r.s>3))).sort((x,y)=>x.at<y.at?1:-1);
+    /* 상품별 비교는 뺐다(2026-12-30 사용자 요청) · 브랜드별 비교는 전체 브랜드에서만 */
+    if(!D.brand) h+='<div class="rd-card"><h3>브랜드별 비교</h3><p>문제 리뷰가 많은 순 · 누르면 그 브랜드로 갑니다</p>'+table(cur)+'</div>';
+    const l=cur.filter(r=>isBad(r)&&(!D.issue||iss(r).some(x=>x.k===D.issue))&&(!D.star||(D.star==='low'?isNeg(r):D.star==='mid'?r.s===3:r.s>3))).sort((x,y)=>x.at<y.at?1:-1);
     h+='<div class="rd-card" id="rdList"><h3>문제 리뷰 '+l.length+'건</h3><p>색칠한 곳이 문제로 읽은 말입니다 · 규칙으로 찾은 것이라 가끔 틀릴 수 있습니다</p><div class="rd-filter"><div class="ui-chips">'
       +[['','모든 별점'],['low','1~2점'],['mid','3점'],['high','4~5점 속 불만']].map(x=>'<button type="button" class="ui-chip" data-star="'+x[0]+'" aria-pressed="'+(D.star===x[0])+'">'+x[1]+'</button>').join('')+'</div>'
-      +(D.issue?'<button type="button" class="ui-chip on" data-x="issue">'+INAME[D.issue]+' ✕</button>':'')+(D.prod?'<button type="button" class="ui-chip on" data-x="prod">'+esc(D.prod.slice(0,24))+' ✕</button>':'')+'</div>'
+      +(D.issue?'<button type="button" class="ui-chip on" data-x="issue">'+INAME[D.issue]+' ✕</button>':'')+'</div>'
       +(l.slice(0,D.n).map(r=>'<div class="rd-rev"><div class="rv-top">'+stars(r.s)+'<span class="rv-pill">'+(isC(r)?'카페24':'네이버')+'</span>'+iss(r).map(x=>'<span class="rv-pill neg">'+INAME[x.k]+'</span>').join('')+'<time>'+when(r.at)+'</time></div><p>'+mark(r)+'</p><div class="rv-prod">'+(D.brand?'':esc(brandOf(r.pn))+' · ')+esc(r.pn)+'</div></div>').join('')||'<div class="rv-empty">조건에 맞는 리뷰가 없습니다</div>')
       +(l.length>D.n?'<div class="rv-more"><button type="button" class="ui-btn ghost sm" data-more>더 보기 ('+(l.length-D.n)+'건)</button></div>':'')+'</div>';
     el.innerHTML=h;
@@ -43767,11 +43767,11 @@ window.baroyamReviews=(function(){
   const dPick=UI.datePicker($('rdRange'),{mode:'range',max:kst(),placeholder:'범위 선택',presets:['month','prevMonth','custom'],onChange:v=>{ D.range=v; D.n=20; dash(); }});
   $('rdDays').addEventListener('click',e=>{ const b=e.target.closest('[data-d]'); if(!b) return; D.days=b.dataset.d==='year'?'year':+b.dataset.d; D.range=null; dPick.set(null); D.n=20; dash(); });
   $('rdRoot').addEventListener('click',e=>{
-    const b=e.target.closest('[data-k],[data-b],[data-p],[data-star],[data-x],[data-more]'); if(!b) return;
+    const b=e.target.closest('[data-k],[data-b],[data-star],[data-x],[data-more]'); if(!b) return;
     const t=b.dataset;
     if(t.b!=null){ brand(t.b); document.getElementById('view-review').scrollIntoView(); return; }
     let go=false;
-    if(t.k!=null){ D.issue=D.issue===t.k?'':t.k; go=!!D.issue; } else if(t.p!=null){ D.prod=D.prod===t.p?'':t.p; go=!!D.prod; }
+    if(t.k!=null){ D.issue=D.issue===t.k?'':t.k; go=!!D.issue; }
     else if(t.star!=null) D.star=t.star; else if(t.x) D[t.x]=''; else { D.n+=20; paintDash(); return; }
     D.n=20; paintDash(); if(go) $('rdList').scrollIntoView({behavior:'smooth',block:'start'});
   });
