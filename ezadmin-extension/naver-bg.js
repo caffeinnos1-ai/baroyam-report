@@ -46,6 +46,13 @@ const nvBody = (from, to, page, size) => ({
 });
 const nvOk = (r) => !!(r && r.ok && r.data && Array.isArray(r.data.contents));
 
+// 내려 둔 창 열기 · 크롬이 '내려서 열기'를 무시하고 그대로 띄우는 경우가 있어, 연 직후 상태를 보고 다시 내린다(쿠팡도 같이 씀)
+async function nvHidden(url) {
+  const win = await chrome.windows.create({ url, type: 'normal', state: 'minimized', focused: false });
+  const now = await chrome.windows.get(win.id).catch(() => null);
+  if (now && now.state !== 'minimized') await chrome.windows.update(win.id, { state: 'minimized' }).catch(() => {});
+  return win;
+}
 // 로그인된 스마트스토어 탭 찾기 · 이미 열린 탭이 되면 그 탭을 쓰고(닫지 않음), 아니면 최소화 창을 새로 연다
 async function nvOpen(job, day) {
   const probe = (id) => nvExec(id, nvPageSearch, nvBody(day, day, 0, 1)).catch(() => null);
@@ -54,7 +61,7 @@ async function nvOpen(job, day) {
     const r = await nvLimit(probe(t.id), 8000).catch(() => null);
     if (nvOk(r)) return t.id;
   }
-  const win = await chrome.windows.create({ url: NV_REVIEW_URL, type: 'normal', state: 'minimized', focused: false });
+  const win = await nvHidden(NV_REVIEW_URL);
   job.winId = win.id;
   const tabId = win.tabs[0].id, t0 = Date.now();
   let fails = 0, shown = false;

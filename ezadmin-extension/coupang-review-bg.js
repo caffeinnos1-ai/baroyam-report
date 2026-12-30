@@ -184,9 +184,15 @@ async function cpModal(job) {
   if (m) throw Object.assign(new Error('쿠팡이 조회를 거절했습니다 · ' + m), { stop: true });
 }
 
+// 창을 보이게 · 내려 둔 창의 탭을 북마크·탭 없는 창으로 꺼낸다(탭은 그대로라 하던 일이 이어짐)
+async function cpShow(job, focused) {
+  const w = await chrome.windows.create({ tabId: job.tabId, type: 'popup', focused, width: 1280, height: 880 }).catch(() => null);
+  if (w) job.winId = w.id;
+  else await chrome.windows.update(job.winId, { state: 'normal', focused }).catch(() => {});
+}
 async function cpOpen(job) {
-  // 1.9.2 · 로그인·수집을 한 창에서 이어서 한다 · 북마크·탭이 없는 창을 보이는 채로 연다(내려 둔 창은 화면이 덜 그려질 수 있음)
-  const win = await chrome.windows.create({ url: CP_REVIEW_URL, type: 'popup', focused: true, width: 1280, height: 880 });
+  // 1.9.5 · 창은 내려 둔 채 모은다(사용자 요청 · 수집 과정을 보고 싶지 않음) · 로그인이 필요할 때만 앞에 띄우고, 로그인하면 다시 내린다
+  const win = await nvHidden(CP_REVIEW_URL);
   job.winId = win.id; job.tabId = win.tabs[0].id;
   const t0 = Date.now(); let shown = false, moved = 0, movedAt = Date.now();
   while (Date.now() - t0 < NV_LOGIN_MS) {
@@ -196,6 +202,10 @@ async function cpOpen(job) {
     const s = await cpRun(job, cpPageState).catch(() => null);
     if (s && s.denied) throw new Error('쿠팡이 이 크롬의 접속을 막았습니다(Access Denied) · 잠시 뒤 다시 해 주세요');
     if (s && s.ready && s.host === 'wing.coupang.com') {
+      if (shown) {
+        await chrome.windows.update(job.winId, { state: 'minimized' }).catch(() => {});
+        if (job.dashTab) chrome.windows.update(job.dashTab.windowId, { focused: true }).catch(() => {});
+      }
       return;
     }
     // 로그인 뒤 윙 첫 화면으로 간 경우 · 상품평 화면으로 보낸다(로그인·본인 확인 화면은 주소가 달라 건드리지 않음)
@@ -205,7 +215,8 @@ async function cpOpen(job) {
     }
     if (!shown && Date.now() - t0 > (s && s.host === 'wing.coupang.com' ? 15000 : 4000)) {
       shown = true;
-      job.say('열린 창에서 쿠팡윙에 로그인해 주세요 · 로그인하면 그 창에서 저절로 모읍니다(건너뛰려면 창을 닫으세요)');
+      await cpShow(job, true);
+      job.say('열린 창에서 쿠팡윙에 로그인해 주세요 · 로그인하면 창이 내려가고 저절로 모읍니다(건너뛰려면 창을 닫으세요)');
     }
   }
   throw new Error('10분 동안 쿠팡에 로그인되지 않아 멈췄습니다');
@@ -271,7 +282,7 @@ async function cpChunk(job, c, label, got) {
     const old = s;
     await cpRun(job, cpPageGo, { what: 'mark' });
     const el = await cpRun(job, cpPageOnly, k);
-    if (el) s = await cpTable(job, c, null, old, 7000).catch((e) => { if (e.stop || e.closed) throw e; return old; });
+    if (el) s = await cpTable(job, c, null, old, 12000).catch((e) => { if (e.stop || e.closed) throw e; return old; });
     return { el, diff: s.total - old.total };
   };
   for (let k = 0; k < 10 && !on; k++) {
@@ -291,7 +302,7 @@ async function cpChunk(job, c, label, got) {
     s = await cpTable(job, c, s);
   }
   if (total != null && n < total) throw new Error('쿠팡 상품평 ' + total + '건 중 ' + n + '건만 읽혔습니다');
-  job.info = (job.info || []).concat({ from: c.start, to: c.end, total, read: n, pages: pages.length, blank: pages.reduce((a, p) => a + p.filter((r) => CP_BLANK.test(r.cells[5])).length, 0), on, how });
+  job.info = (job.info || []).concat({ from: c.start, to: c.end, total, read: n, pages: pages.length, blank: pages.reduce((a, p) => a + p.filter((r) => CP_BLANK.test(r.cells[5])).length, 0), on, how, shown: job.shown || '' });
   return pages;
 }
 async function cpCollect(job, from, to) {
@@ -318,7 +329,8 @@ async function cpCollectAll(job, from, to) {
     try { pages = await cpChunk(job, chunks[k], label, got); }
     catch (e) {
       if (job.stop || e.closed) throw e;
-      // 화면을 새로 열어 한 번만 더
+      // 화면을 새로 열어 한 번만 더 · 내려 둔 창이라 쿠팡이 화면을 덜 그렸을 수 있으니 이때만 창을 보이게 둔다
+      job.shown = e.message; await cpShow(job, false);
       job.say('쿠팡 화면을 다시 여는 중' + label);
       await chrome.tabs.update(job.tabId, { url: CP_REVIEW_URL }); await nvSleep(1500);
       await cpWait(job, 30000, '상품평 화면을', async () => (await cpRun(job, cpPageState)).ready);
