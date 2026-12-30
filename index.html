@@ -619,11 +619,27 @@ window.BAROYAM_DB=(function(){
   async function loadProjects(){
     if(!(await ensureSession())) throw new Error('로그인되지 않았습니다');
     const c=await client();
-    const r=await c.from('projects').select('*')
-      .order('sort_order',{ascending:true,nullsFirst:false}).order('created_on',{ascending:true});
-    if(r.error) throw r.error;
+    /* Supabase 는 한 번에 1,000줄까지만 준다 · 12-30 표가 1,000줄(지운 것 포함)을 넘자 맨 뒤의 새 프로젝트가 잘려
+       화면에서 사라졌다 · id 순으로 이어서 빈 쪽이 나올 때까지 받고(도중에 줄이 늘거나 순서가 바뀌어도 빠지지 않음) 순서는 여기서 맞춘다 */
+    const rows=[];
+    for(let last=null;;){
+      let q=c.from('projects').select('*').order('id',{ascending:true}).limit(1000);
+      if(last!=null) q=q.gt('id',last);
+      const r=await q;
+      if(r.error) throw r.error;
+      if(!r.data||!r.data.length) break;
+      r.data.forEach(function(x){ rows.push(x); });
+      last=r.data[r.data.length-1].id;
+    }
+    const ordOf=function(x){ return x.sort_order==null?Infinity:+x.sort_order; };
+    rows.sort(function(a,b){
+      const x=ordOf(a), y=ordOf(b);
+      if(x!==y) return x<y?-1:1;
+      const m=a.created_on||'9999', n=b.created_on||'9999';
+      return m<n?-1:m>n?1:0;
+    });
     const live=[], gone=[];
-    (r.data||[]).forEach(function(row){ if(row.deleted_at) gone.push(String(row.id)); else live.push(projFromRow(row)); });
+    rows.forEach(function(row){ if(row.deleted_at) gone.push(String(row.id)); else live.push(projFromRow(row)); });
     return {live:live,gone:gone};
   }
   /* 한 프로젝트 저장 · 서버 줄을 읽어 이 창이 바꾼 칸만 얹는다(base = 이 창이 고치기 전 값) ·
