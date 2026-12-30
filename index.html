@@ -12022,7 +12022,7 @@ window.BAROYAM_FONT=(function(){
               <div class="ptitle">리뷰수집하기</div>
               <div class="rv-run">
                 <div class="ui-btn-row"><button type="button" id="rvRunRange" aria-label="수집할 기간"></button>
-                  <a class="ui-btn soft" id="rvCpLogin" href="https://wing.coupang.com/tenants/cs/product/review" target="_blank" rel="noopener noreferrer" title="쿠팡윙 로그인 창을 엽니다 · 로그인한 뒤 리뷰 업데이트를 누르세요">쿠팡 로그인</a>
+                  <button type="button" class="ui-btn soft" id="rvCpLogin" title="쿠팡윙 창을 엽니다 · 로그인하면 그 창에서 쿠팡 리뷰를 바로 모읍니다">쿠팡 로그인</button>
                   <button type="button" class="ui-btn primary" id="rvRun">리뷰 업데이트</button></div>
                 <span class="rv-last" id="rvLast"></span>
               </div>
@@ -43576,9 +43576,8 @@ window.baroyamReviews=(function(){
     return r;
   }
   /* 쿠팡 윙 상품평 표 한 쪽 → 저장할 모양 · 칸 순서 = [번호, 등록일, 상품ID(옵션ID), 상품명, 별점, 코멘트, 작성자] ·
-     리뷰 번호가 없어 내용으로 번호를 만든다(같은 쪽에 똑같은 줄이 또 있으면 뒤에 순서를 붙임) · 작성자는 첫 글자만 */
-  function fromCoupang(rows){
-    const n={};
+     리뷰 번호가 없어 내용으로 번호를 만든다(똑같은 줄이 또 있으면 뒤에 순서를 붙임 · n = 이번 수집에서 센 수 · 같은 고객이 같은 글을 여러 개 남기기도 한다) · 작성자는 첫 글자만 */
+  function fromCoupang(rows,n){
     return rows.map(x=>{
       const c=x.cells, t=(c[1]||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/), pid=((c[2]||'').match(/\d+/)||[])[0];
       if(!t||!pid) return null;
@@ -43658,20 +43657,20 @@ window.baroyamReviews=(function(){
     runPick.set({start:from,end:to});
   }
   const runPick=UI.datePicker($('rvRunRange'),{mode:'range',max:kst(),min:addDay(kst(),-364),presets:['last7','last30','month','prevMonth','custom'],value:{start:addDay(kst(),-29),end:kst()},onChange:v=>{ S.run=v; if(!v) setRunRange(); }});
-  function start(){
+  function start(plats){
     if(S.busy) return;
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
     if(!ver[0]){ note('네이버·쿠팡 리뷰 업데이트는 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 됩니다 · 휴대폰이나 다른 PC에서는 모아 둔 리뷰를 보기만 합니다. 설치 방법은 어드민 판매·재고의 어드민 수집과 같습니다.',true); return; }
-    if(ver[0]*1000+(ver[1]||0)<1009){ note('확장 프로그램을 새 버전으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
+    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1009002){ note('확장 프로그램을 새 버전(1.9.2)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
     const v=runPick.value; if(!v) return;
     const to=v.end>kst()?kst():v.end;
-    S.done=[]; S.bad=false; S.q2=['nv','cp']; busy(true); next(v.start,to);
+    S.done=[]; S.bad=false; S.q2=plats; busy(true); next(v.start,to);
   }
   /* 네이버 → 쿠팡 차례로 · 한쪽이 실패해도 다른 쪽은 이어서 하고, 결과는 끝에 한 줄로 모아 알린다(카페24는 서버가 매시간) */
   async function next(from,to){
     const p=S.q2.shift();
     if(!p){ S.run=null; await load(true); busy(false); note(S.done.join(' / '),S.bad); return; }
-    S.buf={p,from,to,items:new Map(),raw:0}; note(S.done.concat(PLAT[p]+' 리뷰를 확인하는 중').join(' / '));
+    S.buf={p,from,to,items:new Map(),raw:0,n:{}}; note(S.done.concat(PLAT[p]+' 리뷰를 확인하는 중').join(' / '));
     window.postMessage({source:'baroyam-dashboard',type:(p==='cp'?'coupang':'naver')+'-reviews-start',from,to},location.origin);
   }
   async function save(b){
@@ -43703,7 +43702,7 @@ window.baroyamReviews=(function(){
     if(d.type==='snap'){ db().fileUpload(BK,ROOTS.cp+'/_fail/'+Date.now()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
     if(d.type==='error'){ const b=S.buf; S.buf=null; S.bad=true; S.done.push(PLAT[b.p]+' 실패 · '+d.message); next(b.from,b.to); return; }
     if(d.type==='page'){
-      if(d.rows){ S.buf.raw+=d.rows.length; fromCoupang(d.rows).forEach(r=>S.buf.items.set(r.id,r)); return; }
+      if(d.rows){ S.buf.raw+=d.rows.length; fromCoupang(d.rows,S.buf.n).forEach(r=>S.buf.items.set(r.id,r)); return; }
       const det=new Map((d.details||[]).map(x=>[String(x.id),x.data]));
       (d.contents||[]).forEach(c=>{ const r=fromNaver(c,det.get(String(c&&c.id))); if(r) S.buf.items.set(r.id,r); });
       return;
@@ -43713,6 +43712,7 @@ window.baroyamReviews=(function(){
     note(PLAT[b.p]+' 리뷰 '+b.items.size+'건을 저장하는 중');
     try{
       if(b.raw&&!b.items.size) throw new Error('쿠팡 표의 칸 모양이 달라졌습니다');
+      b.items.forEach(r=>{ const d=kst(r.at); if(d<b.from) b.from=d; });   /* 쿠팡은 물어본 기간보다 넓게(지난 30일) 올 수 있다 */
       const r=await save(b);
       if(b.from<S.range.start||b.to>S.range.end){ S.range={start:b.from<S.range.start?b.from:S.range.start,end:b.to>S.range.end?b.to:S.range.end}; viewPick.set(S.range); }
       S.done.push(PLAT[b.p]+' '+b.items.size.toLocaleString()+'건 확인 · 새 리뷰 '+r.add+'건 · 바뀐 리뷰 '+r.chg+'건');
@@ -43786,13 +43786,9 @@ window.baroyamReviews=(function(){
     detail(); $('rvDetail').scrollTop=0; $('rvBox').classList.add('is-detail');
   });
   $('rvDetail').addEventListener('click',e=>{ if(e.target.closest('[data-back]')) $('rvBox').classList.remove('is-detail'); });
-  $('rvRun').addEventListener('click',start);
-  /* 쿠팡 로그인 · 예전 수집기의 '로그인 창 열기'처럼 사람이 직접 로그인해 두고 업데이트를 누른다(같은 크롬이라 로그인이 이어진다) */
-  $('rvCpLogin').addEventListener('click',e=>{
-    /* 예전 수집기 전용 크롬처럼 북마크·탭이 없는 단출한 창으로 · 창이 막히면 원래 링크대로 새 탭 */
-    const w=window.open(e.currentTarget.href,'baroyamCpLogin','popup,width=1200,height=860,left='+Math.max(0,(screen.availWidth-1200)/2|0)+',top=40');
-    if(w){ e.preventDefault(); w.focus(); }
-    if(!S.busy) note('열린 창에서 쿠팡윙에 로그인해 주세요 · 상품평 화면이 보이면 그 창을 닫고 리뷰 업데이트를 누르세요'); });
+  $('rvRun').addEventListener('click',()=>start(['nv','cp']));
+  /* 쿠팡 로그인 · 확장이 북마크·탭 없는 창을 열고, 사람이 로그인하면 그 창에서 바로 쿠팡만 모은다 */
+  $('rvCpLogin').addEventListener('click',()=>start(['cp']));
   let last=0;
   /* 화면을 열 때 · 1분 안에 다시 열면 그대로, 아니면 다른 PC가 모은 새 조각만 더 받는다 */
   function open(){ if(S.busy||S.loading||Date.now()-last<60000&&!S.err) return; last=Date.now(); load(true); }
