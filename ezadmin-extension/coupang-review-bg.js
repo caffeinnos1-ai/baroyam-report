@@ -21,9 +21,22 @@ function cpPageState() {
     return { cells: td.map((c) => c.textContent.replace(/\s+/g, ' ').trim()), url: a ? a.href : '', imgs: td[5] ? [...td[5].querySelectorAll('img')].map((i) => i.src).filter((u) => /^https:/.test(u)) : [] };
   }).filter((r) => r.cells.length >= 7) : [];
   return {
-    host: location.host, path: location.pathname, ready: [...document.querySelectorAll('h1,h2,h3,h4,h5,[role=heading]')].some((h) => vis(h) && h.textContent.trim() === '상품평'),
+    host: location.host, path: location.pathname, ready: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].some((h) => vis(h) && h.textContent.trim() === '상품평')
+      || (location.pathname.startsWith('/tenants/cs/product/review') && (!!table || [...document.querySelectorAll('button')].some((b) => vis(b) && b.textContent.includes('검색 열기')))),
+    denied: /^\s*Access Denied/i.test(document.body ? document.body.innerText : ''),
     loading: !!(load && vis(load)), table: !!table, marked: !!document.querySelector('[data-baroyam-old]'), total: total ? +total.textContent.replace(/\D/g, '') : null,
     active: act ? act.getAttribute('data-wuic-attrs') + act.textContent.trim() : '', next: !!next, rows,
+  };
+}
+// 실패했을 때 화면이 어떤 모양이었는지 · 제목·단추·표 머리글 같은 화면 글자만 담고 리뷰 글·이름은 담지 않는다(ERP 가 brand-files 에 남겨 고칠 때 본다)
+function cpPageSnap() {
+  const vis = (e) => e.getClientRects().length > 0, t = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+  const all = (q, f) => [...document.querySelectorAll(q)].filter(vis).slice(0, 40).map(f || t);
+  return {
+    host: location.host, path: location.pathname, title: document.title.slice(0, 60), size: innerWidth + 'x' + innerHeight, state: document.visibilityState,
+    heads: all('h1,h2,h3,h4,h5,h6,[role=heading]'), buttons: all('button,[role=button],input[type=submit]'), th: all('th'),
+    selects: all('select', (s) => [...s.options].map((o) => o.value).join('|').slice(0, 80)), inputs: all('input', (i) => i.type + ':' + (i.name || i.id || i.placeholder || '').slice(0, 30)),
+    dates: all('[data-wuic-props*="date"]', (e) => e.getAttribute('data-wuic-props').slice(0, 80)).slice(0, 6), paging: all('[data-wuic-props="name:paging"]').slice(0, 2), frames: document.querySelectorAll('iframe').length,
   };
 }
 // 검색 칸 펴기 → 상태 전체 · 50개씩 → 두 달력의 지금 날짜
@@ -140,6 +153,7 @@ async function cpOpen(job) {
     const t = await cpAlive(job);
     if (t.status !== 'complete' && Date.now() - t0 < 20000) continue;
     const s = await cpRun(job, cpPageState).catch(() => null);
+    if (s && s.denied) throw new Error('쿠팡이 이 크롬의 접속을 막았습니다(Access Denied) · 잠시 뒤 다시 해 주세요');
     if (s && s.ready && s.host === 'wing.coupang.com') {
       if (shown) {
         await chrome.windows.update(win.id, { state: 'minimized' }).catch(() => {});
@@ -203,6 +217,14 @@ async function cpChunk(job, c, label, got) {
   return pages;
 }
 async function cpCollect(job, from, to) {
+  try { return await cpCollectAll(job, from, to); }
+  catch (e) {
+    const snap = job.winId != null && !job.stop ? await cpRun(job, cpPageSnap).catch(() => null) : null;
+    if (snap) try { job.port.postMessage({ type: 'snap', message: e.message, snap, ver: chrome.runtime.getManifest().version }); } catch (x) {}
+    throw e;
+  }
+}
+async function cpCollectAll(job, from, to) {
   job.say('쿠팡 윙을 여는 중');
   await cpOpen(job);
   const chunks = [];

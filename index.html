@@ -12009,6 +12009,7 @@ window.BAROYAM_FONT=(function(){
               <div class="ptitle">리뷰수집하기</div>
               <div class="rv-run">
                 <div class="ui-btn-row"><button type="button" id="rvRunRange" aria-label="수집할 기간"></button>
+                  <a class="ui-btn soft" id="rvCpLogin" href="https://wing.coupang.com/tenants/cs/product/review" target="_blank" rel="noopener noreferrer" title="쿠팡윙을 새 탭으로 엽니다 · 로그인한 뒤 리뷰 업데이트를 누르세요">쿠팡 로그인</a>
                   <button type="button" class="ui-btn primary" id="rvRun">리뷰 업데이트</button></div>
                 <span class="rv-last" id="rvLast"></span>
               </div>
@@ -43647,6 +43648,8 @@ window.baroyamReviews=(function(){
     const d=e.data;
     if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||!S.buf) return;
     if(d.type==='status'){ note(d.message); return; }
+    /* 쿠팡에서 막혔을 때의 화면 모양(단추·제목 글자만) · 고칠 때 보려고 남긴다 */
+    if(d.type==='snap'){ db().fileUpload(BK,ROOTS.cp+'/_fail/'+Date.now()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
     if(d.type==='error'){ const b=S.buf; S.buf=null; S.bad=true; S.done.push(PLAT[b.p]+' 실패 · '+d.message); next(b.from,b.to); return; }
     if(d.type==='page'){
       if(d.rows){ S.buf.raw+=d.rows.length; fromCoupang(d.rows).forEach(r=>S.buf.items.set(r.id,r)); return; }
@@ -43733,6 +43736,8 @@ window.baroyamReviews=(function(){
   });
   $('rvDetail').addEventListener('click',e=>{ if(e.target.closest('[data-back]')) $('rvBox').classList.remove('is-detail'); });
   $('rvRun').addEventListener('click',start);
+  /* 쿠팡 로그인 · 예전 수집기의 '로그인 창 열기'처럼 사람이 직접 로그인해 두고 업데이트를 누른다(같은 크롬이라 로그인이 이어진다) */
+  $('rvCpLogin').addEventListener('click',()=>{ if(!S.busy) note('새 탭에서 쿠팡윙에 로그인해 주세요 · 상품평 화면이 보이면 이 화면으로 돌아와 리뷰 업데이트를 누르세요'); });
   let last=0;
   /* 화면을 열 때 · 1분 안에 다시 열면 그대로, 아니면 다른 PC가 모은 새 조각만 더 받는다 */
   function open(){ if(S.busy||S.loading||Date.now()-last<60000&&!S.err) return; last=Date.now(); load(true); }
