@@ -6,7 +6,7 @@
 // 표의 칸은 뜻을 풀지 않고 그대로 ERP 로 넘긴다(저장 모양은 index.html 의 fromCoupang).
 
 const CP_REVIEW_URL = 'https://wing.coupang.com/tenants/cs/product/review';
-const CP_CHUNK = 24, CP_SPAN = 28, CP_DAY = 864e5;
+const CP_CHUNK = 24, CP_SPAN = 28, CP_DAY = 864e5, CP_BLANK = /^(등록된 내용이 없습니다\.?)?$/;
 
 // ---- 아래 함수들은 윙 화면 안에서 돈다(바깥 변수를 쓰지 못함) ----
 function cpPageState() {
@@ -39,26 +39,14 @@ function cpPageSnap() {
     dates: all('[data-wuic-props*="date"]', (e) => e.getAttribute('data-wuic-props').slice(0, 80)).slice(0, 6), paging: all('[data-wuic-props*="paging"],[class*=paging],[class*=pagination]').slice(0, 3), total: ([...document.querySelectorAll('body *')].map(t).filter((x) => /^총\s*[\d,]+/.test(x) && x.length < 20).pop()) || '', frames: document.querySelectorAll('iframe').length,
   };
 }
-// 검색 칸 펴기 → 상태 전체 · 50개씩 → 두 달력의 지금 날짜
-function cpPageForm({ quick }) {
+// 검색 칸 펴기 → 두 달력의 지금 날짜
+function cpPageForm() {
   const vis = (e) => e.getClientRects().length > 0;
   const go = [...document.querySelectorAll('button')].filter(vis).find((b) => b.type === 'submit' && /검색/.test(b.textContent) || b.textContent.trim() === '검색');
   if (!go) {
     const o = [...document.querySelectorAll('button')].find((b) => vis(b) && b.textContent.includes('검색 열기'));
     if (o) o.click();
     return { wait: o ? '검색 칸이 열리기를' : '검색 단추를' };
-  }
-  [['true', ''], ['50', '50']].forEach(([has, v]) => {
-    const s = [...document.querySelectorAll('select')].find((x) => vis(x) && [...x.options].some((o) => o.value === has));
-    if (!s || s.value === v || ![...s.options].some((o) => o.value === v)) return;
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v);
-    s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  // 최근 30일 · 윙이 처음부터 "지난 30일"로 열리므로 달력을 건드리지 않고 그 단추만 눌러 둔다
-  if (quick) {
-    const b = [...document.querySelectorAll('button,a,label,span')].filter(vis).find((x) => x.textContent.trim() === '지난 30일');
-    if (b) b.click();
-    return { quick: true };
   }
   const d = [...document.querySelectorAll('[data-wuic-props^="name:datepk lang:"]')].filter(vis).map((p) => (p.getAttribute('data-wuic-props').match(/date:(\d{4}-\d{2}-\d{2})/) || [])[1]);
   return d.length === 2 && d[0] && d[1] ? { start: d[0], end: d[1] } : { wait: '날짜 칸을' };
@@ -105,6 +93,7 @@ function cpPageGo({ what, page }) {
   const tr = [...document.querySelectorAll('tr')].find((x) => x.querySelectorAll(':scope > td').length >= 7);
   if (tr) tr.setAttribute('data-baroyam-old', '1');   // 이 표시가 사라지면 표가 새로 그려진 것
   let el = null;
+  if (what === 'mark') return true;
   if (what === 'next') {
     el = document.querySelector('[data-wuic-props="name:paging"] [data-wuic-partial="next"]:not([data-wuic-attrs*="disabled"]) a');
     // 쪽 단추 모양이 다르면 표 아래에서 다음 쪽 숫자 → 없으면 '다음' 화살표
@@ -114,6 +103,36 @@ function cpPageGo({ what, page }) {
         || low.find((e) => /next|다음/i.test(e.className + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '') + ' ' + e.textContent.trim().slice(0, 6)) && !/disabled/i.test(e.className) && !e.disabled);
     }
   } else el = [...document.querySelectorAll('button')].filter(vis).find((b) => b.type === 'submit' && /검색/.test(b.textContent) || b.textContent.trim() === '검색');
+  if (el) el.click();
+  return !!el;
+}
+// "상품평 코멘트만 모아보기" 스위치 · 모양을 몰라 글자 옆에서 스위치로 보이는 것을 차례로(k) 눌러 본다 · 켜졌는지는 표에서 빈 글이 사라졌는지로 안다
+function cpPageOnly(k) {
+  const lab = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() === '상품평 코멘트만 모아보기').pop();
+  if (!lab) return false;
+  let box = lab; const list = [];
+  for (let d = 0; d < 4 && box.parentElement; d++) {
+    box = box.parentElement;
+    if (box.querySelector('table,select')) break;
+    list.push(...box.querySelectorAll('input[type=checkbox],[role=switch],[role=checkbox],[data-wuic-props*="switch"],[data-wuic-props*="toggle"],[class*=switch],[class*=toggle]'));
+  }
+  if (lab.previousElementSibling) list.push(lab.previousElementSibling);
+  list.push(lab.closest('label') || lab);
+  const el = [...new Set(list)][k];
+  if (!el) return false;
+  el.click();
+  return true;
+}
+// "10개씩 보기"가 보통 선택칸이 아닐 때 · 한 번은 펴고, 다음 번은 "50개씩 보기"를 고른다
+function cpPageSize(step) {
+  if (step === 'select') {
+    const s = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === '50'));
+    if (!s || s.value === '50') return s ? 'already' : '';
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '50');
+    s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'set';
+  }
+  const el = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length > 0 && !e.closest('select') && e.textContent.trim() === (step ? '50개씩 보기' : '10개씩 보기')).pop();
   if (el) el.click();
   return !!el;
 }
@@ -199,15 +218,17 @@ async function cpPickDate(job, m) {
   throw new Error('쿠팡 달력에서 ' + m.date + ' 을 고르지 못했습니다');
 }
 // 새 표가 다 그려질 때까지 · 두 번 이어 같은 모양이고, 옛 표가 아니고, 날짜가 물어본 기간 안일 때
-async function cpTable(job, c, before) {
+// before = 앞 쪽(쪽을 넘긴 뒤) · same = 쪽은 그대로인데 스위치·개수만 바꾼 뒤
+async function cpTable(job, c, before, same, limit) {
   let sig = '';
-  return cpWait(job, 25000, '상품평 표를', async (ms) => {
+  return cpWait(job, limit || 25000, '상품평 표를', async (ms) => {
     await cpModal(job);
-    const s = await cpRun(job, cpPageState), now = JSON.stringify([s.active, s.total, s.rows]), same = now === sig;
+    const s = await cpRun(job, cpPageState), now = JSON.stringify([s.active, s.total, s.rows]), still = now === sig;
     sig = now;
-    if (s.loading || !s.table || !same || ms < 900) return null;
+    if (s.loading || !s.table || !still || ms < 900) return null;
     // 같은 고객이 같은 글을 여러 개 남기기도 해 앞뒤 쪽의 줄이 똑같을 수 있다 · 줄이 같으면 표가 새로 그려졌는지·쪽 번호가 바뀌었는지로 본다
-    if (before) {
+    if (same) { if (JSON.stringify([s.total, s.rows]) === JSON.stringify([same.total, same.rows])) return null; }
+    else if (before) {
       const moved = s.active !== before.active, fresh = JSON.stringify(s.rows) !== JSON.stringify(before.rows);
       if (!fresh && !(moved && (!s.marked || ms > 5000))) return null;
       if (s.active && !moved) return null;
@@ -216,14 +237,40 @@ async function cpTable(job, c, before) {
     return out ? null : s;
   });
 }
+// 50개씩 보기 · 바꾸는 순간 윙이 스스로 다시 검색하고 검색 칸을 접는다(그래서 검색 칸을 펴기 전에 먼저 한다 · 12-31 실제 화면 기록으로 확인)
+async function cpSize50(job, c, s) {
+  if (!(s.total > s.rows.length) || s.rows.length >= 50) return s;
+  await cpRun(job, cpPageGo, { what: 'mark' });
+  const how = await cpRun(job, cpPageSize, 'select');
+  if (how === 'already') return s;
+  if (!how) { if (!(await cpRun(job, cpPageSize, 0))) return s; await nvSleep(500); if (!(await cpRun(job, cpPageSize, 1))) return s; }
+  return cpTable(job, c, null, s, 12000).catch((e) => { if (e.stop || e.closed) throw e; return s; });
+}
 async function cpChunk(job, c, label, got) {
-  const form = await cpWait(job, 12000, '검색 칸을', async () => { const f = await cpRun(job, cpPageForm, { quick: !!c.quick }); return f.wait ? null : f; });
-  if (!c.quick) for (const m of cpMoves(form, c)) await cpPickDate(job, m);
-  await nvSleep(400);
-  if (!(await cpRun(job, cpPageGo, { what: 'search' }))) throw new Error('쿠팡 화면에서 검색 단추를 찾지 못했습니다');
-  let s = await cpTable(job, c, null), n = 0; const total = s.total, pages = [];
+  // 윙은 "지난 30일 · 판매중"으로 열린다 → 최근 30일은 검색 칸을 건드리지 않는다 · 그보다 앞은 50개씩을 먼저 맞춘 뒤 칸을 펴고 달력 → 검색
+  const any = { start: '0000-00-00', end: '9999-99-99' };
+  let s = await cpSize50(job, c.quick ? c : any, await cpTable(job, c.quick ? c : any, null));
+  if (!c.quick) {
+    const form = await cpWait(job, 12000, '검색 칸을', async () => { const f = await cpRun(job, cpPageForm); return f.wait ? null : f; });
+    for (const m of cpMoves(form, c)) await cpPickDate(job, m);
+    await nvSleep(400);
+    if (!(await cpRun(job, cpPageGo, { what: 'search' }))) throw new Error('쿠팡 화면에서 검색 단추를 찾지 못했습니다');
+    s = await cpTable(job, c, null);
+  }
+  let n = 0;
+  // 코멘트만 모아보기 켜기 · 빈 글이 보이면 꺼진 것 · 끝내 못 켜면 전부 읽고 빈 글만 버린다
+  const blank = (x) => x.rows.some((r) => CP_BLANK.test(r.cells[5]));
+  for (let k = 0; k < 8 && blank(s); k++) {
+    job.say('상품평 코멘트만 모아보기를 켜는 중' + label);
+    const old = s;
+    await cpRun(job, cpPageGo, { what: 'mark' });
+    if (!(await cpRun(job, cpPageOnly, k))) break;
+    s = await cpTable(job, c, null, old, 5000).catch((e) => { if (e.stop || e.closed) throw e; return old; });
+  }
+  s = await cpSize50(job, c, s);
+  const total = s.total, pages = [];
   for (let k = 1; k < 2000; k++) {
-    pages.push(s.rows); n += s.rows.length;
+    pages.push(s.rows.filter((r) => !CP_BLANK.test(r.cells[5]))); n += s.rows.length;
     job.say('쿠팡 상품평 ' + (got + n) + (total != null ? ' / ' + (got + total) : '') + '건 읽는 중' + label);
     if (total != null ? n >= total || !s.rows.length : !s.next) break;
     if (!(await cpRun(job, cpPageGo, { what: 'next', page: k + 1 }))) break;
