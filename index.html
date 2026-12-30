@@ -1339,6 +1339,7 @@ window.BAROYAM_ACCESS=(function(){
   const MENUS=[
     {k:'project',   name:'프로젝트',     sel:'.sidebar .sb-item[data-view="project"]', views:['project']},
     {k:'channel',   name:'판매채널',     sel:'#sbChannelGroup',                        views:['channel']},
+    {k:'email',     name:'이메일관리',   sel:'.sidebar .sb-item[data-view="email"]',   views:['email'], before:'shop'},
     {k:'shop',      name:'쇼핑몰통합관리', sel:'.sidebar .sb-item[data-view="shop"]',    views:['shop']},
     {k:'perf',      name:'메타광고관리', sel:'.sidebar .sb-item[data-view="perf"]',  views:['perf']},
     {k:'gads',      name:'구글애즈관리', sel:'.sidebar .sb-item[data-view="gads"]',  views:['gads']},
@@ -10632,6 +10633,11 @@ window.BAROYAM_FONT=(function(){
             <button class="sb-subitem" type="button" data-channel="톡딜">톡딜</button>
           </div>
         </div>
+        <!-- 이메일관리 · 12-30 사용자 요청으로 자리만 만들어 두었다(쇼핑몰통합관리 위) -->
+        <button class="sb-item" type="button" data-view="email">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.2 7.4 12 13l7.8-5.6"/></svg>
+          <span>이메일관리</span>
+        </button>
         <!-- 쇼핑몰관리 · 11-20 사용자 요청으로 자리만 만들어 두었다(내용은 아직 비어 있다) -->
         <button class="sb-item" type="button" data-view="shop">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 9.2 5.4 4.5h13.2l1.2 4.7"/><path d="M4.2 9.2c0 1.4 1.1 2.4 2.5 2.4s2.6-1 2.6-2.4c0 1.4 1.1 2.4 2.7 2.4s2.7-1 2.7-2.4c0 1.4 1.1 2.4 2.6 2.4s2.5-1 2.5-2.4"/><path d="M5.4 11.5v8h13.2v-8M10 19.5v-4.6h4v4.6"/></svg>
@@ -14060,6 +14066,17 @@ window.BAROYAM_FONT=(function(){
           </div>
         </div>
       </div><!-- /view-insta -->
+      <!-- 이메일관리 · 대시보드 자리만 있다(12-30 · 내용은 아직 비어 있다) -->
+      <div id="view-email" style="display:none">
+        <section class="section" style="padding-top:0">
+          <div class="plan-hero">
+            <div class="ptag">업무 도구</div>
+            <div class="ptitle">이메일관리</div>
+            <div class="psub">회사 이메일을 한곳에서 확인하고 관리합니다.</div>
+          </div>
+          <div class="profit-empty" style="margin-top:22px">아직 준비 중인 화면입니다.</div>
+        </section>
+      </div><!-- /view-email -->
       <!-- 쇼핑몰관리 · 판매처(카페24·쿠팡윙·네이버·톡딜·11번가·G마켓·옥션)마다 상품 → 옵션의 재고수량·판매가·판매상태를 보고 고친다 ·
            11-20 임시 구현: 판매처와 아직 연결되지 않아 예시 데이터로 그리고, 고친 값은 이 창 메모리에만 있다(반영 누르면 안내만) -->
       <div id="view-shop" style="display:none">
@@ -17529,6 +17546,7 @@ window.CsGuide=(function(){
     ['quote',1,'견적서','자리만 있음','아직 내용이 없습니다.'],
     ['gads',1,'구글애즈관리','데일리 · 정밀성과 · 자사몰 판매현황','VPS(google_ads.js)가 구글애즈 API 로 받아 brand-files 의 gads/data.json 에 쓴 숫자를 읽기만 합니다(캠페인 › 광고그룹 › 광고 · 올해 1월 1일부터).'],
     ['create',1,'콘텐츠제작','배너 · 상세페이지','배너 위 단추로 배너제작 / 상세페이지제작을 고릅니다. 아직 내용이 없습니다.'],
+    ['email',1,'이메일관리','자리만 있음','아직 내용이 없습니다.'],
     ['shop',1,'쇼핑몰통합관리','판매처 상품·옵션 재고','판매처마다 상품·옵션의 설정된 재고와 판매상태를 보고 고칩니다. 카페24 는 VPS(cafe24_products.js)가 brand-files 의 shop/cafe24/ 에 목록을 쓰고, 반영은 shop/req → shop/res 로 주고받습니다.'],
     ['insta',1,'인스타콘텐츠','성과 · 일정 · 업로드','일정은 경로가 인스타인 프로젝트(projects 표 · 프로젝트 보드와 같은 일정 · 담당자·상태도 프로젝트 그대로 · 11-30 합침). 성과는 VPS 가 인스타그램 API 로 받아 채운 insta_insights_v1 을 읽기만 합니다(비어 있으면 예시 화면). 업로드는 파일을 brand-files 의 insta/up 에 올리고 insta_upload_v1 에 예약을 적으면, VPS(insta_publish.js · 2분마다)가 그 시각에 인스타그램에 올립니다. 쓰레드 업로드는 threads/up 과 threads_upload_v1 로 따로 적고 VPS(threads_publish.js · 2분마다)가 쓰레드에 올립니다.'],
     ['brand',1,'브랜드전략실','브랜드 · 출시 체크리스트','브랜드(brand_strategy_v1)·대표 이미지(brand_images_v1)·체크리스트 틀(brand_template_v1). 항목 파일은 brand-files, 드라이브 연동은 드라이브 색인을 빌려 씁니다.'],
@@ -18755,7 +18773,9 @@ window.BAROYAM_SIDEBAR_ORDER=(function(){
     const out=(saved||[]).filter((k,i,a)=>DEFAULT.indexOf(k)>=0&&a.indexOf(k)===i);
     DEFAULT.forEach((k,i)=>{
       if(out.indexOf(k)>=0) return;
-      let at=0;
+      let at=out.indexOf(MOVABLE[i].before);   /* before 를 적은 메뉴는 그 메뉴 바로 위에 끼운다 */
+      if(at>=0){ out.splice(at,0,k); return; }
+      at=0;
       for(let j=i-1;j>=0;j--){ const p=out.indexOf(DEFAULT[j]); if(p>=0){ at=p+1; break; } }
       out.splice(at,0,k);
     });
@@ -19558,6 +19578,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     document.getElementById('view-create').style.display=v==='create'?'':'none';
     document.getElementById('view-gads').style.display=v==='gads'?'':'none';
     if(v==='gads'&&window.baroyamGadsOpen) window.baroyamGadsOpen();
+    document.getElementById('view-email').style.display=v==='email'?'':'none';
     document.getElementById('view-shop').style.display=v==='shop'?'':'none';
     document.getElementById('view-insta').style.display=v==='insta'?'':'none';
     document.getElementById('view-ops').style.display=v==='ops'?'':'none';
@@ -19575,7 +19596,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     document.body.classList.toggle('view-is-wide',v==='home'||v==='project'||v==='drive');
     document.body.classList.toggle('view-is-project',v==='project');
     document.body.classList.toggle('view-is-brand',v==='brand');
-    document.body.classList.toggle('view-is-profit',v==='profit'||v==='insta'||v==='perf'||v==='content'||v==='channel'||v==='account'||v==='shop'||v==='create'||v==='gads');   /* 판매채널도 마진표처럼 흰 판 + 배너(11-04) */   /* 인스타콘텐츠·퍼포먼스마케팅·유튜브콘텐츠도 손익처럼 흰 판을 넓게 */
+    document.body.classList.toggle('view-is-profit',v==='profit'||v==='insta'||v==='perf'||v==='content'||v==='channel'||v==='account'||v==='shop'||v==='create'||v==='gads'||v==='email');   /* 판매채널도 마진표처럼 흰 판 + 배너(11-04) */   /* 인스타콘텐츠·퍼포먼스마케팅·유튜브콘텐츠도 손익처럼 흰 판을 넓게 */
     if(v==='perf'&&window.baroyamMetaAds) window.baroyamMetaAds.open();
     if(v==='profit'&&window.baroyamProfitOpen) window.baroyamProfitOpen();
     if(v==='ops'&&window.baroyamOpsOpen) window.baroyamOpsOpen();
@@ -19586,7 +19607,7 @@ window.BAROYAM_PJ_MEMBER_ORDER=(function(){
     document.getElementById('view-agenda-host').style.display=v==='agenda'?'':'none';
     /* 회의 기록은 여기 들어올 때 처음 받아 온다(1MB가 넘어 첫 화면에서는 받지 않는다) */
     if(v==='agenda') document.dispatchEvent(new CustomEvent('baroyam-agenda-refresh'));
-    const hideHero=(v==='home'||v==='project'||v==='channel'||v==='goal'||v==='trend'||v==='review'||v==='collector'||v==='admin'||v==='manual'||v==='drive'||v==='account'||v==='agenda'||v==='perf'||v==='content'||v==='profit'||v==='quote'||v==='create'||v==='gads'||v==='shop'||v==='insta'||v==='ops'||v==='brand');
+    const hideHero=(v==='home'||v==='project'||v==='channel'||v==='goal'||v==='trend'||v==='review'||v==='collector'||v==='admin'||v==='manual'||v==='drive'||v==='account'||v==='agenda'||v==='perf'||v==='content'||v==='profit'||v==='quote'||v==='create'||v==='gads'||v==='email'||v==='shop'||v==='insta'||v==='ops'||v==='brand');
     document.getElementById('mainHero').style.display=hideHero?'none':'';
     document.getElementById('heroViewTabs').style.display=hideHero?'none':'';
     document.getElementById('heroTitle').textContent=v==='month'?'월간 성과보고서':'주간 데이터 보고서';
@@ -42596,7 +42617,7 @@ window.baroyamAsk=function(title,body,okText,opts){
 <script>
 /* 배너 제목 왼쪽 아이콘 · 화면마다 사이드바 메뉴의 같은 아이콘을 붙인다(제목 글자는 다른 코드가 바꾸므로 글 안에 넣지 않고 ::before/::after 로 그림) */
 (function(){
-  const MAP={goal:'goal',trend:'trend',collector:'review',review:'review',drive:'drive',perf:'perf',gads:'gads',content:'content',ops:'ops',insta:'insta',quote:'quote',create:'create',shop:'shop',brand:'brand',account:'account',agenda:'agenda'};
+  const MAP={goal:'goal',trend:'trend',collector:'review',review:'review',drive:'drive',perf:'perf',gads:'gads',content:'content',ops:'ops',insta:'insta',quote:'quote',create:'create',email:'email',shop:'shop',brand:'brand',account:'account',agenda:'agenda'};
   function icoOf(sel){
     const svg=document.querySelector(sel); if(!svg) return '';
     const c=svg.cloneNode(true); c.removeAttribute('class'); c.setAttribute('xmlns','http://www.w3.org/2000/svg');
