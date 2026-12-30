@@ -1,10 +1,11 @@
 // 김비서AI 확장프로그램 · 네이버 리뷰 수집 (1.8.0~ · 2026-12-30)
 // ERP 리뷰수집 › 리뷰수집하기의 "리뷰 수집"이 부른다 · 네이버 공식 API 가 아니라, 이 크롬에 로그인된 스마트스토어센터 화면 안에서
 // 그 화면이 쓰는 리뷰 조회 주소를 그대로 물어본다(예전 PC 리뷰 수집기·"바로얌 네이버 답글 관리" 확장과 같은 방식).
-// 읽기만 한다(답글 등록 없음). 받은 리뷰는 고르지 않고 ERP 로 넘기고, 필요한 칸만 뽑아 저장하는 일은 ERP(index.html)가 한다 ·
+// 여기서는 읽기만 한다(답글 달기는 reply-bg.js). 받은 리뷰는 고르지 않고 ERP 로 넘기고, 필요한 칸만 뽑아 저장하는 일은 ERP(index.html)가 한다 ·
 // 그래야 저장 모양을 바꿔도 PC 마다 확장을 다시 받지 않아도 된다.
 // 이지어드민·쿠팡 수집(background.js)과 섞이지 않게 메시지 대신 따로 연결(port 'naver-reviews')을 쓴다.
 
+importScripts('reply-bg.js');   // 답글 달기 · 자사몰 답글 상태(1.10.0~)
 const NV_ORIGIN = 'https://sell.smartstore.naver.com';
 const NV_REVIEW_URL = NV_ORIGIN + '/#/review/search';
 const NV_PAGE = 500;
@@ -118,7 +119,7 @@ async function nvCollect(job, from, to) {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== 'naver-reviews' && port.name !== 'coupang-reviews') return;   // 쿠팡(1.9.0~)은 coupang-review-bg.js
+  if (!['naver-reviews', 'coupang-reviews', 'alpha-reviews'].includes(port.name)) return;   // 쿠팡(1.9.0~)은 coupang-review-bg.js
   const job = { port, stop: false, winId: null, dashTab: port.sender && port.sender.tab,
     say: (message) => { try { port.postMessage({ type: 'status', message }); } catch (e) {} } };
   port.onDisconnect.addListener(() => { job.stop = true; });   // ERP 창을 닫거나 새로고침하면 멈춘다
@@ -129,10 +130,11 @@ chrome.runtime.onConnect.addListener((port) => {
     if (nvRunning) { port.postMessage({ type: 'error', message: '다른 창에서 이미 수집하고 있습니다' }); return; }
     nvRunning = true;
     try {
-      const count = await (port.name === 'coupang-reviews' ? cpCollect : nvCollect)(job, msg.from, msg.to);
+      await rpCloseAll();
+      const count = await (port.name === 'coupang-reviews' ? cpCollect : port.name === 'alpha-reviews' ? alCollect : nvCollect)(job, msg.from, msg.to, msg);
       port.postMessage({ type: 'done', count });
     } catch (e) {
-      try { port.postMessage({ type: 'error', message: e.message }); } catch (x) {}
+      try { port.postMessage({ type: 'error', message: e.message, login: !!e.login }); } catch (x) {}
     } finally {
       nvRunning = false;
       if (job.winId != null) chrome.windows.remove(job.winId).catch(() => {});   // 내가 연 창만 닫는다

@@ -8858,6 +8858,14 @@ window.BAROYAM_FONT=(function(){
   .rv-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0 0 16px;font-size:13px;color:var(--ink)}
   .rv-meta dt{font-size:12px;color:var(--mute)} .rv-meta dd{margin:2px 0 0;overflow-wrap:anywhere}
   .rv-reply{padding:14px 16px;border-radius:12px;background:var(--chip-flat);font-size:13.5px;line-height:1.7;color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+  .rv-comp-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink)}
+  .rv-comp-h .rv-pill{font-weight:500}
+  .rv-comp textarea.ui-field{display:block;width:100%;height:auto;min-height:132px;padding:12px 14px;resize:vertical;font-size:14px;font-weight:400;line-height:1.7;white-space:pre-wrap}
+  .rv-comp-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mute)}
+  .rv-comp-f .sp{flex:1}
+  .rv-comp-m{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--mute);word-break:keep-all}
+  .rv-comp-m.is-bad{color:var(--neg)}
+  .rv-pill.ai{background:var(--btn-soft);color:var(--btn-soft-ink)}
   .rv-reply b{display:block;margin-bottom:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
   .rv-detail .ui-btn-row{margin-top:14px}
   .rv-detail a.ui-btn{text-decoration:none}
@@ -12063,11 +12071,12 @@ window.BAROYAM_FONT=(function(){
               <div class="rv-run">
                 <div class="ui-btn-row"><button type="button" id="rvRunRange" aria-label="수집할 기간"></button>
                   <button type="button" class="ui-btn soft" id="rvCpLogin" title="쿠팡윙 창을 엽니다 · 로그인하면 그 창에서 쿠팡 리뷰를 바로 모읍니다">쿠팡 로그인</button>
+                  <button type="button" class="ui-btn soft" id="rvAlLogin" title="카페24 관리자 창을 엽니다 · 로그인해 알파리뷰를 열면 자사몰 답글 상태를 확인하고, 여기서 답글을 달 수 있습니다">자사몰 로그인</button>
                   <button type="button" class="ui-btn primary" id="rvRun">리뷰 업데이트</button></div>
                 <span class="rv-last" id="rvLast"></span>
               </div>
             </div>
-            <p class="psub">네이버 스마트스토어 · 쿠팡 · 카페24 자사몰 리뷰를 모아 모든 회원이 함께 봅니다 · 카페24는 매시간 저절로 들어옵니다</p>
+            <p class="psub">네이버 스마트스토어 · 쿠팡 · 카페24 자사몰 리뷰를 모아 모든 회원이 함께 봅니다 · 네이버와 자사몰은 AI가 써 둔 답글을 읽어 보고 전송하면 바로 달립니다</p>
           </div>
           <div class="rv" id="rvRoot">
             <p class="rv-note" id="rvNote" role="status" aria-live="polite" hidden></p>
@@ -17676,6 +17685,9 @@ window.CsGuide=(function(){
     {name:'카페24 리뷰 수집', cat:'collect', where:'ERP 리뷰수집', days:[0,1,2,3,4,5,6],
      times:Array.from({length:24},(_,i)=>(i<10?'0':'')+i+':14'), record:'카페24 리뷰 수집',
      desc:'자사몰 상품 리뷰(카페24 게시판)를 공식 API 로 받아 리뷰수집 화면에 넣습니다. 매시간 최근 14일을 다시 확인합니다. 알파리뷰에서 단 답글은 오지 않습니다.', task:'cron'},
+    {name:'리뷰 AI 답글', cat:'collect', where:'ERP 리뷰수집 · 리뷰수집하기', days:[0,1,2,3,4,5,6], times:[],
+     timeText:'리뷰를 모으면 1~3분 안에', record:'리뷰 AI 답글',
+     desc:'답글이 없는 네이버·자사몰 리뷰를 클로드가 읽고 답글을 미리 써 둬요. 보내지는 않아요 · 사람이 읽어 보고 전송을 눌러야 달려요.', task:'cron'},
     {name:'카페24 CS 현황', cat:'collect', where:'ERP 쇼핑몰통합관리 · CS 현황', days:[0,1,2,3,4,5,6],
      times:Array.from({length:144},(_,i)=>(i/6<10?'0':'')+Math.floor(i/6)+':'+(i%6?i%6*10:'00')), record:'카페24 CS 현황',
      desc:'카페24 주문을 모으지 않고 상태별 건수(취소·반품·교환 신청, 배송 단계)와 답변 전 문의 수만 받아 CS 현황에 보여 줘요.', task:'cron'},
@@ -17750,7 +17762,7 @@ window.CsGuide=(function(){
         else if(a.times.length>=6&&even) tl=gaps[0]<60?gaps[0]+'분마다':(gaps[0]%60?gaps[0]+'분마다':gaps[0]/60+'시간마다');
         else if(a.times.length>6) tl=a.times.slice(0,4).join(' · ')+' 외 '+(a.times.length-4)+'번';
         else tl=a.times.join(' · ');
-        sched=dayLabel(a.days)+' '+tl;
+        sched=a.timeText||dayLabel(a.days)+' '+tl;
         if(nx) next=esc(nx.label);
         const hist=a.record?(by[a.record]||[]):[], run=hist[0];
         if(!run) st='<span class="wt-st">기록 없음</span>';
@@ -43715,17 +43727,20 @@ window.baroyamAsk=function(title,body,okText,opts){
        app_settings 에 두면 저장할 때마다 이력이 통째로 쌓여 쓰지 않는다)
    ③ 모으기를 끝낼 때마다 reviews/naver/_runs/<시작>_<끝>_<읽은 수>_<임의>.json 을 남겨 "마지막 수집"으로 쓴다
    카페24 자사몰은 서버(caffeinnos-automation/cafe24_reviews.js)가 매시간 공식 API 로 받아 reviews/cafe24/<달>.json 한 장에 쓴다(id 'c24:…' · p 'c24') ·
-     알파리뷰에서 단 답글은 API 로 오지 않아 ra=-1(모름)이고 '답글 대기'로 세지 않는다
+     알파리뷰에서 단 답글은 API 로 오지 않아 ra=-1(모름)이고 '답글 대기'로 세지 않는다 ·
+     확장이 로그인된 알파리뷰에서 읽은 답글 상태를 reviews/alpha/<달>/*.json {links:{<리뷰 id>:{a:알파리뷰 번호,ra,rp,rpAt}}} 에 쌓아 그 위에 얹는다(12-31)
+   ④ AI 추천 답글은 서버(caffeinnos-automation/review_drafts.js)가 답글 대기 리뷰를 읽고 reviews/draft/<달>.json 에 써 둔다 ·
+     "전송"을 누르면 확장(reply-bg.js)이 스마트스토어·알파리뷰에 달고, 달린 것을 확인하면 그 리뷰 한 줄을 조각으로 더한다
    조각의 앞뒤는 PC 시계가 아니라 서버가 적은 올린 시각(created_at)으로 정한다. */
 window.baroyamReviews=(function(){
-  const $=id=>document.getElementById(id), BK='brand-files', ROOTS={nv:'reviews/naver',cp:'reviews/coupang'}, CACHE='baroyam-reviews-v1';
+  const $=id=>document.getElementById(id), BK='brand-files', ROOTS={nv:'reviews/naver',cp:'reviews/coupang',al:'reviews/alpha'}, CACHE='baroyam-reviews-v1';
   if(!$('rvRoot')) return null;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const kst=(d,n)=>new Date((d?new Date(d).getTime():Date.now())+9*36e5+(n||0)*864e5).toISOString().slice(0,10);
   const addDay=(s,n)=>new Date(Date.parse(s+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
   const monthsOf=(a,b)=>{ const r=[]; let y=+a.slice(0,4), m=+a.slice(5,7); while(r.length<60){ const k=y+'-'+String(m).padStart(2,'0'); if(k>b.slice(0,7)) break; r.push(k); if(++m>12){ m=1; y++; } } return r; };
   const db=()=>window.BAROYAM_DB, STEP=60;
-  const S={by:new Map(), months:{}, runs:{}, busy:false, buf:null, tab:'all', plat:'', c24:null, c24At:{}, brand:'', q:'', sel:'', n:STEP, err:'', loading:0,
+  const S={by:new Map(), months:{}, runs:{}, busy:false, buf:null, tab:'all', plat:'', c24:null, c24At:{}, link:new Map(), draft:{}, draftAt:{}, edit:{}, fix:'', send:{}, brand:'', q:'', sel:'', n:STEP, err:'', loading:0,
     range:{start:addDay(kst(),-29),end:kst()}, run:null};
 
   /* 상품 이름 → 브랜드 · 예전 수집기 규칙(brands.mjs) 그대로에 새 브랜드를 더함 · 위에서부터 먼저 맞는 것 */
@@ -43783,8 +43798,19 @@ window.baroyamReviews=(function(){
       .sort((a,b)=>a.created_at<b.created_at?-1:a.created_at>b.created_at?1:0);
     const parts=new Array(files.length); let i=0;
     await Promise.all(Array.from({length:6},async()=>{ while(i<files.length){ const k=i++; parts[k]=await readPart(ROOT+'/'+m+'/'+files[k].name); } }));
-    parts.forEach((p,k)=>{ (p.reviews||[]).forEach(r=>S.by.set(r.id,r)); o.seen.add(files[k].name); });
+    parts.forEach((p,k)=>{ (p.reviews||[]).forEach(r=>S.by.set(r.id,r)); Object.entries(p.links||{}).forEach(([k,v])=>S.link.set(k,v)); o.seen.add(files[k].name); });
+    if(p==='al'&&files.length) applyLinks();
     o.ok=true;
+  }
+  /* 자사몰 리뷰에 알파리뷰의 답글 상태를 얹는다 */
+  function applyLinks(){ S.link.forEach((l,k)=>{ const r=S.by.get(k); if(r){ r.a=l.a; r.ra=l.ra; r.rp=l.rp||''; r.rpAt=l.rpAt||''; } }); }
+  /* AI 추천 답글 · 서버가 고쳐 쓰므로 고친 시각이 달라진 달만 다시 받는다 */
+  async function loadDrafts(from,to){
+    const want=monthsOf(from,to); let hit=false;
+    await Promise.all((await db().fileList(BK,'reviews/draft')).filter(f=>want.includes(f.name.slice(0,7))&&S.draftAt[f.name]!==(f.updated_at||f.created_at)).map(async f=>{
+      Object.assign(S.draft,JSON.parse(await db().fileText(BK,'reviews/draft/'+f.name)).drafts||{}); S.draftAt[f.name]=f.updated_at||f.created_at; hit=true;
+    }));
+    return hit;
   }
   async function loadRuns(){
     await Promise.all(Object.keys(ROOTS).map(async p=>{
@@ -43803,6 +43829,7 @@ window.baroyamReviews=(function(){
       (j.reviews||[]).forEach(r=>S.by.set(r.id,r));
       S.c24At[f.name]=f.updated_at||f.created_at;
     }));
+    applyLinks();
   }
   /* fresh=true 면 이미 읽은 달도 새 조각이 있는지 다시 본다 */
   async function ensure(from,to,fresh){
@@ -43815,38 +43842,39 @@ window.baroyamReviews=(function(){
       setRunRange();
       const a=S.range.start<kst().slice(0,8)+'01'?S.range.start:kst().slice(0,8)+'01', b=S.range.end>kst()?S.range.end:kst();
       /* 한쪽을 못 읽어도 다른 쪽은 보인다 */
-      const done=await Promise.allSettled([ensure(a,b,fresh),loadC24(a,b)]);
-      done.forEach((d,i)=>{ if(d.status==='rejected'){ console.error(d.reason); S.err=(i?'카페24':'네이버·쿠팡')+' 리뷰를 불러오지 못했습니다 · '+(d.reason.message||d.reason); } });
+      const done=await Promise.allSettled([ensure(a,b,fresh),loadC24(a,b),loadDrafts(a,b)]);
+      done.forEach((d,i)=>{ if(d.status==='rejected'){ console.error(d.reason); S.err=['네이버·쿠팡 리뷰를','카페24 리뷰를','AI 추천 답글을'][i]+' 불러오지 못했습니다 · '+(d.reason.message||d.reason); } });
       if(S.err&&!S.busy) note(S.err,true);
     }catch(e){ console.error(e); S.err='리뷰를 불러오지 못했습니다 · '+(e.message||e); }
-    S.loading--; paint(); side(); paintDash();
+    S.loading--; paint(); side(); paintDash(); waitDrafts();
   }
   /* ---------- 모으기 ---------- */
   function note(t,bad){ const el=$('rvNote'); el.hidden=!t; el.textContent=t||''; el.classList.toggle('is-bad',!!bad); }
-  function busy(on){ S.busy=on; $('rvRun').disabled=on; $('rvRun').textContent=on?'업데이트 중…':'리뷰 업데이트'; }
+  function busy(on){ S.busy=on; $('rvRun').disabled=on; $('rvRun').textContent=on?'업데이트 중…':'리뷰 업데이트'; $('rvCpLogin').disabled=$('rvAlLogin').disabled=on; }
   function setRunRange(){
     if(S.run) return;
     /* 처음은 최근 30일 · 그다음은 마지막 수집 끝날보다 2주 앞부터(그사이 달린 답글도 다시 확인) */
-    const to=kst(), lo=addDay(to,-364); let from=Object.keys(ROOTS).map(p=>S.runs[p]?addDay(S.runs[p].to,-14):addDay(to,-29)).sort()[0];
+    const to=kst(), lo=addDay(to,-364); let from=['nv','cp'].map(p=>S.runs[p]?addDay(S.runs[p].to,-14):addDay(to,-29)).sort()[0];
     if(from<lo) from=lo;
     runPick.set({start:from,end:to});
   }
   const runPick=UI.datePicker($('rvRunRange'),{mode:'range',max:kst(),min:addDay(kst(),-364),presets:['last7','last30','month','prevMonth','custom'],value:{start:addDay(kst(),-29),end:kst()},onChange:v=>{ S.run=v; if(!v) setRunRange(); }});
-  function start(plats){
+  function start(plats,login){
     if(S.busy) return;
+    if(sending()){ note('답글을 보내는 중입니다 · 끝난 뒤 다시 눌러 주세요'); return; }
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
     if(!ver[0]){ note('네이버·쿠팡 리뷰 업데이트는 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 됩니다 · 휴대폰이나 다른 PC에서는 모아 둔 리뷰를 보기만 합니다. 설치 방법은 어드민 판매·재고의 어드민 수집과 같습니다.',true); return; }
-    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1009005){ note('확장 프로그램을 새 버전(1.9.5)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
+    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010000){ note('확장 프로그램을 새 버전(1.10.0)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
     const v=runPick.value; if(!v) return;
     const to=v.end>kst()?kst():v.end;
-    S.done=[]; S.bad=false; S.q2=plats; busy(true); next(v.start,to);
+    S.done=[]; S.bad=false; S.q2=plats; S.login=!!login; busy(true); next(v.start,to);
   }
   /* 네이버 → 쿠팡 차례로 · 한쪽이 실패해도 다른 쪽은 이어서 하고, 결과는 끝에 한 줄로 모아 알린다(카페24는 서버가 매시간) */
   async function next(from,to){
     const p=S.q2.shift();
     if(!p){ S.run=null; await load(true); busy(false); note(S.done.join(' / '),S.bad); return; }
-    S.buf={p,from,to,items:new Map(),raw:0,n:{}}; note(S.done.concat(PLAT[p]+' 리뷰를 확인하는 중').join(' / '));
-    window.postMessage({source:'baroyam-dashboard',type:(p==='cp'?'coupang':'naver')+'-reviews-start',from,to},location.origin);
+    S.buf={p,from,to,items:new Map(),raw:0,n:{}}; note(S.done.concat(NAME[p]+' 확인하는 중').join(' / '));
+    window.postMessage({source:'baroyam-dashboard',type:({cp:'coupang',nv:'naver',al:'alpha'})[p]+'-reviews-start',from,to,login:S.login},location.origin);
   }
   async function save(b){
     const ROOT=ROOTS[b.p];
@@ -43869,15 +43897,88 @@ window.baroyamReviews=(function(){
     await put(ROOT+'/_runs/'+b.from+'_'+b.to+'_'+b.items.size+'_'+id+'.json',{v:1,add,chg,info:b.info});
     return {add,chg};
   }
+  /* 알파리뷰 리뷰 ↔ 카페24 리뷰 짝 맞추기 · 같은 상품·별점·글이고 하루 안에 쓴 것 · 같은 글이 여럿이면 시각이 가장 가까운 것부터 하나씩 */
+  const flat=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&').replace(/\([^()]*네이버\s?페이\s?구매평\)\s*$/,'').replace(/\s+/g,'');
+  function matchAlpha(list,from,to){
+    const pool=new Map(), out={}; let miss=0;
+    S.by.forEach(r=>{ if(!isC(r)) return; const d=kst(r.at); if(d<addDay(from,-1)||d>addDay(to,1)) return; const k=r.pid+'|'+r.s; if(!pool.has(k)) pool.set(k,[]); pool.get(k).push({r,t:flat(r.c),at:Date.parse(r.at)}); });
+    const pairs=[];
+    list.forEach((a,i)=>{
+      const pr=a.product_info||a.product||{}, raw=String(a.created_at||''), at=Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(raw)?raw:raw.trim().replace(' ','T')+'+09:00'), t=flat(a.plain_content||a.content);
+      (pool.get(String(pr.product_no||'')+'|'+(Number(a.ratings)||0))||[]).forEach(c=>{
+        const gap=Math.abs(c.at-at); if(!(gap<=864e5)) return;
+        const same=t===c.t||(t.length>=12&&c.t.length>=12&&(t.startsWith(c.t.slice(0,40))||c.t.startsWith(t.slice(0,40))));
+        if(same&&(t||gap<6e5)) pairs.push([gap,i,c.r.id]);
+      });
+    });
+    const used=new Set(), done=new Set();
+    pairs.sort((x,y)=>x[0]-y[0]).forEach(([,i,id])=>{ if(done.has(i)||used.has(id)) return; done.add(i); used.add(id);
+      const a=list[i], c=Array.isArray(a.review_comment)?a.review_comment[0]:a.review_comment, has=!!(c&&typeof c==='object'&&txt(c.content));
+      out[id]={a:String(a.id),ra:has?1:0,rp:has?txt(String(c.content).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'')):'',rpAt:has?txt(c.updated_at||c.created_at):''}; });
+    list.forEach((a,i)=>{ if(!done.has(i)) miss++; });
+    return {out,miss};
+  }
+  async function saveAlpha(b){
+    await loadC24(b.from,b.to); await ensure(b.from,b.to,true);
+    const {out,miss}=matchAlpha(b.alpha,b.from,b.to), up={}; let wait=0;
+    Object.entries(out).forEach(([id,l])=>{ if(!l.ra) wait++; if(JSON.stringify(S.link.get(id))===JSON.stringify(l)) return; const m=kst(S.by.get(id).at).slice(0,7); (up[m]=up[m]||{})[id]=l; });
+    const id=uid();
+    for(const m of Object.keys(up)) await putJson(ROOTS.al+'/'+m+'/'+id+'.json',{v:1,links:up[m]});
+    /* 짝이 안 맞을 때 고칠 수 있게 칸 이름만 남긴다(값은 남기지 않음) */
+    await putJson(ROOTS.al+'/_runs/'+b.from+'_'+b.to+'_'+b.alpha.length+'_'+id+'.json',{v:1,miss,keys:Object.keys(b.alpha[0]||{})});
+    return {n:Object.keys(out).length,wait,miss};
+  }
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const putJson=(path,o)=>db().fileUpload(BK,path,new File([JSON.stringify(o)],'r.json',{type:'application/json'}));
+
+  /* ---------- 답글 ---------- */
+  const canReply=r=>(platOf(r)==='nv'||isC(r)&&!!r.a)&&(!r.st||r.st==='NORMAL');
+  const sending=()=>Object.values(S.send).some(x=>x.on);
+  const draftOf=r=>S.draft[r.id]?S.draft[r.id].t:'';
+  /* 답글 대기인데 AI 추천이 아직 없는 최근 리뷰가 있으면 20초마다 다시 본다(서버가 1~3분 안에 씀) */
+  let dT=null, dN=0;
+  const lack=()=>inRange().some(r=>canReply(r)&&isWait(r)&&!draftOf(r)&&r.at>new Date(Date.now()-59*864e5).toISOString());
+  function waitDrafts(again){
+    if(!again) dN=0;
+    clearTimeout(dT); if(!lack()||++dN>45) return;
+    dT=setTimeout(async()=>{ try{ if($('view-collector').offsetParent&&!document.hidden&&await loadDrafts(S.range.start,S.range.end)) paint(); }catch(e){ console.error(e); } waitDrafts(true); },20000);
+  }
+  function reply(r,text){
+    if(S.busy){ S.send[r.id]={msg:'리뷰를 모으는 중입니다 · 끝난 뒤 다시 눌러 주세요',bad:1}; detail(); return; }
+    const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
+    if(!ver[0]||ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010000){ S.send[r.id]={msg:ver[0]?'확장 프로그램을 새 버전(1.10.0)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)해 주세요':'답글은 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 보낼 수 있습니다',bad:1}; detail(); return; }
+    S.edit[r.id]=text; S.send[r.id]={on:1,msg:'보내는 중…'}; detail();
+    window.postMessage({source:'baroyam-dashboard',type:'review-reply',rid:r.id,p:isC(r)?'al':'nv',id:isC(r)?r.a:r.id,text,prev:r.rp||'',day:kst(r.at)},location.origin);
+  }
+  async function keepReply(r,c){
+    const v=Object.assign({},r,{ra:1,rp:c.text,rpAt:c.at&&!isNaN(Date.parse(c.at))?c.at:new Date().toISOString()}), m=kst(r.at).slice(0,7);
+    S.by.set(r.id,v);
+    let by=''; try{ by=window.BAROYAM_PROFILES.meId()||''; }catch(e){}
+    if(isC(r)){ const l={a:r.a,ra:1,rp:v.rp,rpAt:v.rpAt}; S.link.set(r.id,l); await putJson(ROOTS.al+'/'+m+'/'+uid()+'.json',{v:1,by,links:{[r.id]:l}}); }
+    else await putJson(ROOTS.nv+'/'+m+'/'+uid()+'.json',{v:1,by,reviews:[v]});
+  }
   window.addEventListener('message',async e=>{
     const d=e.data;
-    if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||!S.buf) return;
+    if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||!/^reply-/.test(d.type)) return;
+    const r=S.by.get(d.rid); if(!r) return;
+    if(d.type==='reply-status'){ S.send[r.id]={on:1,msg:d.message}; detail(); return; }
+    if(d.type==='reply-error'){ S.send[r.id]={msg:'전송하지 못했습니다 · '+d.message,bad:1}; if(S.sel!==r.id) note('답글 전송 실패 · '+r.pn+' · '+d.message,true); detail(); return; }
+    const c=d.exists||d.reply; let msg='';
+    try{ await keepReply(r,c); }catch(err){ console.error(err); msg=' · ERP 기록은 저장하지 못했습니다(다음 리뷰 업데이트 때 들어옵니다)'; }
+    if(d.exists) S.send[r.id]={msg:'이미 다른 답글이 달려 있어 보내지 않았습니다 · 바꾸려면 답글 고치기를 눌러 주세요'+msg,bad:1};
+    else{ S.send[r.id]={msg:'답글이 달렸습니다'+msg}; delete S.edit[r.id]; if(S.fix===r.id) S.fix=''; }
+    paint();
+  });
+  window.addEventListener('message',async e=>{
+    const d=e.data;
+    if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||/^reply-/.test(d.type)||!S.buf) return;
     if(d.type==='status'){ note(d.message); return; }
     /* 쿠팡에서 막혔을 때의 화면 모양(단추·제목 글자만) · 고칠 때 보려고 남긴다 */
     if(d.type==='snap'){ db().fileUpload(BK,ROOTS.cp+'/_fail/'+Date.now()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
-    if(d.type==='error'){ const b=S.buf; S.buf=null; S.bad=true; S.done.push(PLAT[b.p]+' 실패 · '+d.message); next(b.from,b.to); return; }
+    if(d.type==='error'){ const b=S.buf; S.buf=null; if(d.login) S.done.push('자사몰 답글은 "자사몰 로그인"을 한 번 누르면 여기서 달 수 있습니다'); else{ S.bad=true; S.done.push(NAME[b.p]+' 실패 · '+d.message); } next(b.from,b.to); return; }
     if(d.type==='info'){ S.buf.info={ver:d.ver,parts:d.info}; return; }   /* 쿠팡 · 총 몇 건 중 몇 건을 읽었는지, 코멘트만 모아보기를 켰는지 → 수집 기록에 남긴다 */
     if(d.type==='page'){
+      if(d.alpha){ S.buf.alpha=(S.buf.alpha||[]).concat(d.alpha); return; }
       if(d.rows){ S.buf.raw+=d.rows.length; fromCoupang(d.rows,S.buf.n).forEach(r=>S.buf.items.set(r.id,r)); return; }
       const det=new Map((d.details||[]).map(x=>[String(x.id),x.data]));
       (d.contents||[]).forEach(c=>{ const r=fromNaver(c,det.get(String(c&&c.id))); if(r) S.buf.items.set(r.id,r); });
@@ -43885,6 +43986,11 @@ window.baroyamReviews=(function(){
     }
     if(d.type!=='done') return;
     const b=S.buf; S.buf=null;
+    if(b.p==='al'){
+      try{ b.alpha=b.alpha||[]; const x=await saveAlpha(b); S.done.push('자사몰 답글 상태 '+x.n+'건 확인 · 답글 대기 '+x.wait+'건'+(x.miss?' · 짝을 못 찾은 리뷰 '+x.miss+'건':'')); if(b.alpha.length>=10&&x.n<b.alpha.length/2) S.bad=true; }
+      catch(err){ console.error(err); S.bad=true; S.done.push('자사몰 답글 상태 저장 실패 · '+(err.message||err)); }
+      next(b.from,b.to); return;
+    }
     note(PLAT[b.p]+' 리뷰 '+b.items.size+'건을 저장하는 중');
     try{
       if(b.raw&&!b.items.size) throw new Error('쿠팡 표의 칸 모양이 달라졌습니다');
@@ -43901,7 +44007,7 @@ window.baroyamReviews=(function(){
   const when=(iso,long)=>{ const d=new Date(new Date(iso).getTime()+9*36e5), p=n=>String(n).padStart(2,'0');
     return (long||d.getUTCFullYear()!==new Date().getFullYear()?d.getUTCFullYear()+'. ':'')+(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'. '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
   const pills=r=>'<span class="rv-pill">'+PLAT[platOf(r)]+'</span>'+(isNeg(r)?'<span class="rv-pill neg">부정</span>':'')+(r.ra<0?'':r.ra?'<span class="rv-pill ok">답글 완료</span>':isWait(r)?'<span class="rv-pill wait">답글 대기</span>':'<span class="rv-pill">비공개</span>');
-  const PLAT={nv:'네이버',cp:'쿠팡',c24:'카페24'}, PK=Object.keys(PLAT);
+  const PLAT={nv:'네이버',cp:'쿠팡',c24:'카페24'}, PK=Object.keys(PLAT), NAME={nv:'네이버 리뷰',cp:'쿠팡 리뷰',al:'자사몰 답글 상태'};
   const whenR=(r,long)=>r.d?when(r.at,long).replace(/\s\S+$/,''):when(r.at,long);   /* 쿠팡이 날짜만 주면 시각은 적지 않는다 */
   const TABS=[['all','전체',()=>true],['neg','부정',isNeg],['pos','긍정',r=>!isNeg(r)],['wait','답글 대기',isWait]];
   const inRange=()=>[...S.by.values()].filter(r=>{ const d=kst(r.at); return d>=S.range.start&&d<=S.range.end; });
@@ -43921,7 +44027,8 @@ window.baroyamReviews=(function(){
     $('rvPlat').innerHTML='<span class="t">'+(S.plat?PLAT[S.plat]:'모든 판매처')+'</span>▾';
     $('rvLast').textContent=S.loading&&!S.runs.nv&&!S.c24?'불러오는 중…':'마지막 수집 · '+['nv','cp'].map(p=>PLAT[p]+' '+(S.runs[p]?when(S.runs[p].at):'없음')).join(' · ')+' · 카페24 '+(S.c24?when(S.c24.at):'없음');
     const list=shown(base);
-    if(!list.some(r=>r.id===S.sel)){ S.sel=list[0]?list[0].id:''; $('rvBox').classList.remove('is-detail'); }
+    /* 답글을 보내 '답글 대기'에서 빠지면 맨 위가 아니라 그 자리의 다음 리뷰로 */
+    if(!list.some(r=>r.id===S.sel)){ const o=S.by.get(S.sel), nx=o&&S.send[S.sel]&&list.find(r=>r.at<=o.at); S.sel=nx?nx.id:list[0]?list[0].id:''; $('rvBox').classList.remove('is-detail'); }
     $('rvList').innerHTML=list.length?list.slice(0,S.n).map(r=>'<button type="button" class="rv-item" data-id="'+esc(r.id)+'"'+(r.id===S.sel?' aria-current="true"':'')+'>'
         +'<span class="rv-top">'+stars(r.s)+pills(r)+'<time>'+whenR(r)+'</time></span>'
         +'<span class="rv-text">'+esc(r.c||'(글 없음)')+'</span><span class="rv-prod" style="display:block">'+esc(r.pn)+'</span></button>').join('')
@@ -43930,7 +44037,10 @@ window.baroyamReviews=(function(){
     detail();
   }
   function detail(){
-    const r=S.by.get(S.sel), el=$('rvDetail');
+    const r=S.by.get(S.sel), el=$('rvDetail'), sd=r&&S.send[r.id]||null;
+    /* 답글을 고치는 중에 목록이 새로 그려져도 적던 글과 커서를 건드리지 않는다 */
+    const key=r?JSON.stringify([r.id,r.ra,r.rp,r.a,draftOf(r),S.fix===r.id,sd]):'';
+    if(key&&el.dataset.key===key) return; el.dataset.key=key;
     if(!r){ el.innerHTML='<div class="rv-empty">리뷰를 고르면 여기에 자세히 보입니다</div>'; return; }
     const link=/^https:\/\//.test(r.u)?r.u:r.pid&&platOf(r)==='nv'?'https://smartstore.naver.com/main/products/'+encodeURIComponent(r.pid):'';
     el.innerHTML='<button type="button" class="ui-btn ghost sm rv-back" data-back>‹ 목록</button>'
@@ -43940,9 +44050,19 @@ window.baroyamReviews=(function(){
       +(r.m&&r.m.length?'<div class="rv-imgs">'+r.m.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(u)+'" alt="리뷰 사진" loading="lazy" referrerpolicy="no-referrer"></a>').join('')+'</div>':'')
       +'<dl class="rv-meta"><div><dt>작성자</dt><dd>'+esc(r.w||'-')+'</dd></div><div><dt>브랜드</dt><dd>'+esc(brandOf(r.pn))+'</dd></div>'
       +'<div><dt>리뷰 번호</dt><dd>'+esc(r.p==='cp'?'쿠팡은 번호를 주지 않음':r.id.replace('c24:',''))+'</dd></div><div><dt>구분</dt><dd>'+esc(r.k||'일반')+' 리뷰</dd></div></dl>'
-      +(r.ra<0?'<div class="rv-reply">'+(isC(r)?'자사몰 답글은 알파리뷰에서만 볼 수 있습니다':'쿠팡 상품평에는 답글 정보가 없습니다')+'</div>':r.ra?'<div class="rv-reply"><b>판매자 답글'+(r.rpAt&&!isNaN(Date.parse(r.rpAt))?' · '+when(r.rpAt):'')+'</b>'+esc(r.rp||'답글이 달려 있습니다(글은 읽지 못했습니다)')+'</div>':'<div class="rv-reply">아직 답글이 없습니다</div>')
+      +(canReply(r)&&(!r.ra||S.fix===r.id)?compose(r,sd):r.ra<0?'<div class="rv-reply">'+(isC(r)&&S.runs.al&&kst(r.at)<=S.runs.al.to&&kst(r.at)>=S.runs.al.from?'이 리뷰는 알파리뷰에서 짝을 찾지 못해 여기서 답글을 달 수 없습니다 · 아래 알파리뷰 관리에서 달아 주세요':isC(r)?'위의 <b style="display:inline">자사몰 로그인</b>을 한 번 하면 답글 상태를 확인하고 여기서 바로 답글을 달 수 있습니다':'쿠팡 상품평에는 답글 정보가 없습니다')+'</div>':r.ra?'<div class="rv-reply"><b>판매자 답글'+(r.rpAt&&!isNaN(Date.parse(r.rpAt))?' · '+when(r.rpAt):'')+'</b>'+esc(r.rp||'답글이 달려 있습니다(글은 읽지 못했습니다)')+'</div>'+(sd?'<p class="rv-comp-m'+(sd.bad?' is-bad':'')+'">'+esc(sd.msg)+'</p>':'')+(canReply(r)&&r.rp?'<div class="ui-btn-row"><button type="button" class="ui-btn ghost sm" data-fix>답글 고치기</button></div>':''):'<div class="rv-reply">아직 답글이 없습니다</div>')
       +'<div class="ui-btn-row">'+(link?'<a class="ui-btn ghost" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">상품 페이지 열기</a>':'')
       +'<a class="ui-btn soft" href="'+(isC(r)?'https://alphwidget.com/dashboard/review/list/list':r.p==='cp'?'https://wing.coupang.com/tenants/cs/product/review':'https://sell.smartstore.naver.com/#/review/search')+'" target="_blank" rel="noopener noreferrer">'+(isC(r)?'알파리뷰 관리':r.p==='cp'?'쿠팡 윙 상품평':'스마트스토어 리뷰 관리')+'</a></div>';
+  }
+  /* 답글 쓰는 칸 · AI 추천을 미리 넣어 두고, 고친 글은 다른 리뷰를 보고 와도 남는다 */
+  const RMAX=1000;
+  function compose(r,sd){
+    const dr=draftOf(r), fix=S.fix===r.id, val=S.edit[r.id]!=null?S.edit[r.id]:fix?r.rp:dr, on=!!(sd&&sd.on), care=isNeg(r)||iss(r).length>0;
+    return '<div class="rv-comp"><div class="rv-comp-h">'+(fix?'답글 고치기':'답글')+(dr&&!fix?'<span class="rv-pill ai">AI 추천</span>':'')+(care?'<span class="rv-pill neg">아쉬움이 담긴 리뷰 · 꼭 읽어 보고 보내세요</span>':'')+'</div>'
+      +'<textarea class="ui-field" id="rvTa" maxlength="'+RMAX+'" aria-label="답글"'+(on?' disabled':'')+' placeholder="'+(!dr&&!fix&&r.at>new Date(Date.now()-59*864e5).toISOString()?'AI 가 답글을 쓰는 중입니다 · 1~3분 뒤 저절로 들어옵니다. 직접 적어도 됩니다':'고객에게 보일 답글을 적어 주세요')+'">'+esc(val)+'</textarea>'
+      +'<div class="rv-comp-f"><span id="rvTaN">'+val.length+' / '+RMAX+'</span>'+(dr?'<button type="button" class="ui-btn ghost sm" data-draft'+(val===dr||on?' hidden':'')+'>AI 추천으로 되돌리기</button>':'')+'<span class="sp"></span>'
+      +(fix?'<button type="button" class="ui-btn ghost" data-nofix'+(on?' disabled':'')+'>취소</button>':'')+'<button type="button" class="ui-btn primary" data-send'+(on||!val.trim()?' disabled':'')+'>'+(on?'보내는 중…':fix?'고쳐서 전송':'전송')+'</button></div>'
+      +'<p class="rv-comp-m'+(sd&&sd.bad?' is-bad':'')+'">'+esc(sd?sd.msg:'전송하면 '+(isC(r)?'자사몰':'스마트스토어')+' 상품 페이지에 바로 공개됩니다')+'</p></div>';
   }
   const viewPick=UI.datePicker($('rvRange'),{mode:'range',max:kst(),presets:['last7','last30','month','prevMonth','custom'],value:S.range,resetValue:{start:S.range.start,end:S.range.end},
     onChange:v=>{ if(!v) return; S.range=v; S.n=STEP; load(false); }});
@@ -43961,8 +44081,21 @@ window.baroyamReviews=(function(){
     $('rvList').querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current')); b.setAttribute('aria-current','true');
     detail(); $('rvDetail').scrollTop=0; $('rvBox').classList.add('is-detail');
   });
-  $('rvDetail').addEventListener('click',e=>{ if(e.target.closest('[data-back]')) $('rvBox').classList.remove('is-detail'); });
-  $('rvRun').addEventListener('click',()=>start(['nv','cp']));
+  $('rvDetail').addEventListener('click',e=>{
+    if(e.target.closest('[data-back]')){ $('rvBox').classList.remove('is-detail'); return; }
+    const r=S.by.get(S.sel); if(!r) return;
+    if(e.target.closest('[data-send]')){ const t=$('rvTa').value.trim(); if(t) reply(r,t); }
+    else if(e.target.closest('[data-draft]')){ delete S.edit[r.id]; $('rvTa').value=draftOf(r); $('rvTa').dispatchEvent(new Event('input',{bubbles:true})); }
+    else if(e.target.closest('[data-fix]')){ S.fix=r.id; delete S.send[r.id]; delete S.edit[r.id]; detail(); $('rvTa').focus(); }
+    else if(e.target.closest('[data-nofix]')){ S.fix=''; delete S.edit[r.id]; delete S.send[r.id]; detail(); }
+  });
+  $('rvDetail').addEventListener('input',e=>{
+    if(e.target.id!=='rvTa') return;
+    const v=e.target.value, d=$('rvDetail').querySelector('[data-draft]'); S.edit[S.sel]=v;
+    $('rvTaN').textContent=v.length+' / '+RMAX; $('rvDetail').querySelector('[data-send]').disabled=!v.trim(); if(d) d.hidden=v===draftOf(S.by.get(S.sel));
+  });
+  $('rvRun').addEventListener('click',()=>start(['nv','cp','al']));
+  $('rvAlLogin').addEventListener('click',()=>start(['al'],true));
   /* 쿠팡 로그인 · 확장이 북마크·탭 없는 창을 열고, 사람이 로그인하면 그 창에서 바로 쿠팡만 모은다 */
   $('rvCpLogin').addEventListener('click',()=>start(['cp']));
   let last=0;
