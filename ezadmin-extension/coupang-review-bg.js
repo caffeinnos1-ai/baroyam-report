@@ -1,0 +1,227 @@
+// 김비서AI 확장프로그램 · 쿠팡 상품평 수집 (1.9.0~ · 2026-12-30)
+// ERP 리뷰수집 › "리뷰 업데이트"가 네이버 다음에 부른다 · 로그인된 쿠팡 윙의 상품평 화면을 새 창으로 열어 기간을 넣고 검색한 뒤 표를 읽는다(읽기만).
+// 화면 다루는 법은 예전 PC 리뷰 수집기(review-collector/src/scrapers/coupang.mjs)를 옮긴 것 ·
+//   윙은 한 번에 1개월까지만 조회되고 날짜를 하나 바꿀 때마다 검사하므로, 24일씩 나누고 누르는 순서도 그 안에 들게 짠다.
+// 기다리는 일은 모두 여기(심부름꾼)서 한다 · 내려 둔 창 안의 타이머는 크롬이 늦추기 때문.
+// 표의 칸은 뜻을 풀지 않고 그대로 ERP 로 넘긴다(저장 모양은 index.html 의 fromCoupang).
+
+const CP_REVIEW_URL = 'https://wing.coupang.com/tenants/cs/product/review';
+const CP_CHUNK = 24, CP_SPAN = 28, CP_DAY = 864e5;
+
+// ---- 아래 함수들은 윙 화면 안에서 돈다(바깥 변수를 쓰지 못함) ----
+function cpPageState() {
+  const vis = (e) => e.getClientRects().length > 0;
+  const table = [...document.querySelectorAll('table')].find((t) => /등록일/.test(t.textContent) && /상품평 코멘트/.test(t.textContent));
+  const total = [...document.querySelectorAll('body *')].find((n) => !n.children.length && /^총\s*[\d,]+개$/.test(n.textContent.trim()));
+  const act = document.querySelector('[data-wuic-props="name:paging"] [data-wuic-attrs*="active"]');
+  const next = document.querySelector('[data-wuic-props="name:paging"] [data-wuic-partial="next"]:not([data-wuic-attrs*="disabled"]) a');
+  const load = document.querySelector('img[alt="loading..."]');
+  const rows = table ? [...table.querySelectorAll('tr')].map((tr) => {
+    const td = [...tr.querySelectorAll(':scope > td')], a = td[2] && td[2].querySelector('a[href]');
+    return { cells: td.map((c) => c.textContent.replace(/\s+/g, ' ').trim()), url: a ? a.href : '', imgs: td[5] ? [...td[5].querySelectorAll('img')].map((i) => i.src).filter((u) => /^https:/.test(u)) : [] };
+  }).filter((r) => r.cells.length >= 7) : [];
+  return {
+    host: location.host, path: location.pathname, ready: [...document.querySelectorAll('h1,h2,h3,h4,h5,[role=heading]')].some((h) => vis(h) && h.textContent.trim() === '상품평'),
+    loading: !!(load && vis(load)), table: !!table, marked: !!document.querySelector('[data-baroyam-old]'), total: total ? +total.textContent.replace(/\D/g, '') : null,
+    active: act ? act.getAttribute('data-wuic-attrs') + act.textContent.trim() : '', next: !!next, rows,
+  };
+}
+// 검색 칸 펴기 → 상태 전체 · 50개씩 → 두 달력의 지금 날짜
+function cpPageForm() {
+  const vis = (e) => e.getClientRects().length > 0;
+  if (![...document.querySelectorAll('button[type="submit"]')].some(vis)) {
+    const o = [...document.querySelectorAll('button')].find((b) => vis(b) && b.textContent.includes('검색 열기'));
+    if (o) o.click();
+    return { wait: o ? '검색 칸이 열리기를' : '검색 단추를' };
+  }
+  [['true', ''], ['50', '50']].forEach(([has, v]) => {
+    const s = [...document.querySelectorAll('select')].find((x) => vis(x) && [...x.options].some((o) => o.value === has));
+    if (!s || s.value === v || ![...s.options].some((o) => o.value === v)) return;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v);
+    s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const d = [...document.querySelectorAll('[data-wuic-props^="name:datepk lang:"]')].filter(vis).map((p) => (p.getAttribute('data-wuic-props').match(/date:(\d{4}-\d{2}-\d{2})/) || [])[1]);
+  return d.length === 2 && d[0] && d[1] ? { start: d[0], end: d[1] } : { wait: '날짜 칸을' };
+}
+// 달력 한 걸음 · 부를 때마다 하나만 누른다
+function cpPageDate({ i, date }) {
+  const vis = (e) => !!e && e.getClientRects().length > 0;
+  const p = [...document.querySelectorAll('[data-wuic-props^="name:datepk lang:"]')].filter(vis)[i];
+  if (!p) return { did: 'none' };
+  if (p.getAttribute('data-wuic-props').includes('date:' + date)) return { did: 'done' };
+  const cal = p.querySelector('[data-wuic-partial="calendar"]');
+  if (!vis(cal)) { const o = p.querySelector('[data-wuic-partial="datepk"]'); if (o) o.click(); return { did: 'open' }; }
+  const title = ((cal.querySelector('[data-wuic-partial="title"]') || {}).textContent || '').trim(), m = title.match(/(\d{4})년\s*(\d{1,2})월/);
+  if (!m) return { did: 'none' };
+  const diff = (+date.slice(0, 4) * 12 + +date.slice(5, 7)) - (+m[1] * 12 + +m[2]);
+  const el = diff ? cal.querySelector('[data-wuic-partial="arrow-' + (diff < 0 ? 'left' : 'right') + '"]') : cal.querySelector('[data-wuic-action="day-clicked"][data-wuic-props~="date:' + date + '"]');
+  if (!el) return { did: 'none' };
+  el.click();
+  return { did: diff ? 'arrow' : 'day', title };
+}
+function cpPageTitle(i) {
+  const p = [...document.querySelectorAll('[data-wuic-props^="name:datepk lang:"]')].filter((e) => e.getClientRects().length > 0)[i];
+  const t = p && p.querySelector('[data-wuic-partial="calendar"] [data-wuic-partial="title"]');
+  return t ? t.textContent.trim() : '';
+}
+// 윙이 화면 안에 띄우는 안내 상자("검색 기간은 1개월 이내로…")를 닫고 그 글을 돌려준다
+function cpPageModal() {
+  for (const b of [...document.querySelectorAll('button,a,span[role=button]')].filter((e) => e.getClientRects().length > 0 && /^(확인|닫기|OK)$/i.test(e.textContent.trim()))) {
+    let n = b;
+    for (let d = 0; d < 6 && n.parentElement; d++) {
+      n = n.parentElement;
+      if (!/fixed|absolute/.test(getComputedStyle(n).position)) continue;
+      const t = n.textContent.replace(/\s+/g, ' ').trim();
+      if (t.length < 4 || t.length > 300 || !/기간|날짜|검색|조회/.test(t)) continue;
+      b.click();
+      return t.replace(/\s*(확인|닫기|OK)\s*$/i, '');
+    }
+  }
+  return '';
+}
+function cpPageGo(what) {
+  document.querySelectorAll('[data-baroyam-old]').forEach((e) => e.removeAttribute('data-baroyam-old'));
+  const t = [...document.querySelectorAll('table')].find((x) => /등록일/.test(x.textContent) && /상품평 코멘트/.test(x.textContent));
+  const tr = t && [...t.querySelectorAll('tr')].find((r) => r.querySelector('td'));
+  if (tr) tr.setAttribute('data-baroyam-old', '1');   // 이 표시가 사라지면 표가 새로 그려진 것
+  const el = what === 'next' ? document.querySelector('[data-wuic-props="name:paging"] [data-wuic-partial="next"]:not([data-wuic-attrs*="disabled"]) a')
+    : [...document.querySelectorAll('button[type="submit"]')].find((b) => b.getClientRects().length > 0);
+  if (el) el.click();
+  return !!el;
+}
+// ---------------------------------------------------------------------------
+
+const cpAdd = (s, n) => new Date(Date.parse(s) + n * CP_DAY).toISOString().slice(0, 10);
+const cpDist = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / CP_DAY);
+// 두 달력을 어떤 순서로 누를지 · 중간에도 시작 ≤ 끝, 한 달 이내가 되게 한다(예전 수집기 planRangeMoves)
+function cpMoves(cur, target) {
+  const out = []; let { start, end } = cur;
+  const push = (i, d) => { if ((i ? end : start) === d) return; out.push({ i, date: d }); if (i) end = d; else start = d; };
+  const ok = (a, b) => a <= b && cpDist(a, b) + 1 <= CP_SPAN;
+  if (ok(target.start, end)) { push(0, target.start); push(1, target.end); return out; }
+  if (ok(start, target.end)) { push(1, target.end); push(0, target.start); return out; }
+  if (start !== end) { if (Math.abs(cpDist(start, target.start)) <= Math.abs(cpDist(end, target.start))) push(1, start); else push(0, end); }
+  for (let g = 0; start !== target.start && g < 200; g++) {
+    const d = cpDist(start, target.start), n = Math.abs(d) <= CP_CHUNK ? target.start : cpAdd(start, d > 0 ? CP_CHUNK : -CP_CHUNK);
+    if (d < 0) { push(0, n); push(1, n); } else { push(1, n); push(0, n); }
+  }
+  push(1, target.end);
+  return out;
+}
+
+async function cpAlive(job) {
+  if (job.stop) throw new Error('수집을 멈췄습니다');
+  const t = await chrome.tabs.get(job.tabId).catch(() => null);
+  if (!t) { job.winId = null; throw Object.assign(new Error('쿠팡 창을 닫아 쿠팡은 건너뛰었습니다'), { closed: true }); }
+  return t;
+}
+const cpRun = (job, fn, arg) => nvExec(job.tabId, fn, arg === undefined ? null : arg);
+// fn 이 값을 줄 때까지 · 화면이 넘어가는 순간의 실행 오류는 다시 해 본다
+async function cpWait(job, ms, what, fn) {
+  const t0 = Date.now(); let last = null;
+  while (Date.now() - t0 < ms) {
+    await cpAlive(job);
+    try { const v = await fn(Date.now() - t0); if (v) return v; } catch (e) { if (e.stop || e.closed) throw e; last = e; }
+    await nvSleep(300);
+  }
+  throw new Error('쿠팡 화면에서 ' + what + ' 찾지 못했습니다' + (last ? '(' + last.message + ')' : ''));
+}
+async function cpModal(job) {
+  const m = await cpRun(job, cpPageModal);
+  if (m) throw Object.assign(new Error('쿠팡이 조회를 거절했습니다 · ' + m), { stop: true });
+}
+
+async function cpOpen(job) {
+  const win = await chrome.windows.create({ url: CP_REVIEW_URL, type: 'normal', state: 'minimized', focused: false });
+  job.winId = win.id; job.tabId = win.tabs[0].id;
+  const t0 = Date.now(); let shown = false, moved = 0, movedAt = Date.now();
+  while (Date.now() - t0 < NV_LOGIN_MS) {
+    await nvSleep(1000);
+    const t = await cpAlive(job);
+    if (t.status !== 'complete' && Date.now() - t0 < 20000) continue;
+    const s = await cpRun(job, cpPageState).catch(() => null);
+    if (s && s.ready && s.host === 'wing.coupang.com') {
+      if (shown) {
+        await chrome.windows.update(win.id, { state: 'minimized' }).catch(() => {});
+        if (job.dashTab) chrome.windows.update(job.dashTab.windowId, { focused: true }).catch(() => {});
+      }
+      return;
+    }
+    // 로그인 뒤 윙 첫 화면으로 간 경우 · 상품평 화면으로 보낸다(로그인·본인 확인 화면은 주소가 달라 건드리지 않음)
+    if (s && s.host === 'wing.coupang.com' && !/login/i.test(s.path) && !s.path.startsWith('/tenants/cs/product/review')) {
+      if (moved < 5 && Date.now() - movedAt > 3000) { moved++; movedAt = Date.now(); await chrome.tabs.update(job.tabId, { url: CP_REVIEW_URL }).catch(() => {}); }
+      continue;
+    }
+    if (!shown && Date.now() - t0 > (s && s.host === 'wing.coupang.com' ? 15000 : 4000)) {
+      shown = true;
+      await chrome.windows.update(win.id, { state: 'normal', focused: true, width: 1280, height: 880 }).catch(() => {});
+      job.say('쿠팡 윙에 로그인해 주세요 · 로그인하면 저절로 이어집니다(쿠팡을 건너뛰려면 그 창을 닫으세요)');
+    }
+  }
+  throw new Error('10분 동안 쿠팡에 로그인되지 않아 멈췄습니다');
+}
+
+async function cpPickDate(job, m) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 25000) {
+    await cpAlive(job);
+    const r = await cpRun(job, cpPageDate, m);
+    if (r.did === 'done') { await cpModal(job); return; }
+    await nvSleep(r.did === 'open' ? 600 : 250);
+    if (r.did === 'arrow') await cpWait(job, 5000, '달력의 다음 달을', async () => (await cpRun(job, cpPageTitle, m.i)) !== r.title);
+    if (r.did === 'day') { await nvSleep(400); await cpModal(job); }
+  }
+  throw new Error('쿠팡 달력에서 ' + m.date + ' 을 고르지 못했습니다');
+}
+// 새 표가 다 그려질 때까지 · 두 번 이어 같은 모양이고, 옛 표가 아니고, 날짜가 물어본 기간 안일 때
+async function cpTable(job, c, before) {
+  let sig = '';
+  return cpWait(job, 25000, '상품평 표를', async (ms) => {
+    await cpModal(job);
+    const s = await cpRun(job, cpPageState), now = JSON.stringify([s.active, s.total, s.rows]), same = now === sig;
+    sig = now;
+    if (s.loading || !s.table || !same || ms < 900) return null;
+    if (before ? s.active === before.active || JSON.stringify(s.rows) === JSON.stringify(before.rows) : s.marked && ms < 6000) return null;
+    const out = s.rows.some((r) => { const d = (r.cells[1].match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || []).slice(1).map((x) => x.padStart(2, '0')).join('-'); return d && (d < c.start || d > c.end); });
+    return out ? null : s;
+  });
+}
+async function cpChunk(job, c, label, got) {
+  const form = await cpWait(job, 12000, '검색 칸을', async () => { const f = await cpRun(job, cpPageForm); return f.wait ? null : f; });
+  for (const m of cpMoves(form, c)) await cpPickDate(job, m);
+  if (!(await cpRun(job, cpPageGo, 'search'))) throw new Error('쿠팡 화면에서 검색 단추를 찾지 못했습니다');
+  let s = await cpTable(job, c, null); const total = s.total, pages = [];
+  for (let n = 0; ; n++) {
+    pages.push(s.rows); got += s.rows.length;
+    job.say('쿠팡 상품평 ' + got + '건 읽는 중' + label);
+    if (!s.next || n > 2000) break;
+    await cpRun(job, cpPageGo, 'next');
+    s = await cpTable(job, c, s);
+  }
+  const n = pages.reduce((a, p) => a + p.length, 0);
+  if (total != null && n < total) throw new Error('쿠팡 상품평 ' + total + '건 중 ' + n + '건만 읽혔습니다');
+  return pages;
+}
+async function cpCollect(job, from, to) {
+  job.say('쿠팡 윙을 여는 중');
+  await cpOpen(job);
+  const chunks = [];
+  for (let a = from; a <= to; a = cpAdd(a, CP_CHUNK)) chunks.unshift({ start: a, end: cpAdd(a, CP_CHUNK - 1) < to ? cpAdd(a, CP_CHUNK - 1) : to });
+  let got = 0;
+  for (let k = 0; k < chunks.length; k++) {
+    const label = chunks.length > 1 ? ' (' + (k + 1) + ' / ' + chunks.length + ')' : '';
+    let pages;
+    try { pages = await cpChunk(job, chunks[k], label, got); }
+    catch (e) {
+      if (job.stop || e.closed) throw e;
+      // 내려 둔 창에서 화면이 덜 그려졌을 수 있다 · 창을 보이게 하고 새로 열어 한 번만 더
+      job.say('쿠팡 화면을 다시 여는 중' + label);
+      await chrome.windows.update(job.winId, { state: 'normal', focused: false, width: 1280, height: 880 }).catch(() => {});
+      await chrome.tabs.update(job.tabId, { url: CP_REVIEW_URL }); await nvSleep(1500);
+      await cpWait(job, 30000, '상품평 화면을', async () => (await cpRun(job, cpPageState)).ready);
+      pages = await cpChunk(job, chunks[k], label, got);
+    }
+    pages.forEach((rows) => { got += rows.length; job.port.postMessage({ type: 'page', rows }); });
+  }
+  return got;
+}
