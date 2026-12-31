@@ -6,6 +6,7 @@
 // nvOpen·nvExec·nvHidden·nvSleep 은 naver-bg.js 것을 같이 쓴다.
 
 const AL_URL = 'https://alphwidget.com/dashboard/review/list/list';
+const CAFE24_APPS = 'https://caffeinnos3.cafe24.com/disp/admin/shop1/myapps/list';
 const CAFE24_LOGIN = 'https://eclogin.cafe24.com/Shop/';
 
 // ---- 화면 안에서 도는 함수(바깥 변수를 쓰지 못함) ----
@@ -32,21 +33,21 @@ async function alPageCall({ method, path, body, token }) {
 // 카페24 창 안내 · 아래에 다음에 할 일을 띄우고, 알파리뷰로 가는 주소가 보이면 돌려준다(누르는 일은 사람이 하거나 확장이 그 주소로 옮긴다)
 function alPageGuide({ tried }) {
   const low = (e) => (e.innerText || e.textContent || '').replace(/\s+/g, ''), top = window === window.top;
-  const admin = /\/(disp\/)?admin\//.test(location.pathname) && !/eclogin|user\.cafe24/.test(location.host);
+  const login = [...document.querySelectorAll('#mall_id,input[type=password]')].some((e) => e.offsetParent), admin = !login && /\/(disp\/)?admin\//.test(location.pathname) && !/eclogin|user\.cafe24/.test(location.host);
   if (!admin) { const m = document.querySelector('#mall_id'); if (m && !m.value) { m.value = 'caffeinnos3'; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); } }
-  const web = (e) => (e && e.tagName === 'A' && /^https:/.test(e.href) && !tried.includes(e.href) ? e.href : '');
-  let btn = null, url = '', apps = '';
+  const web = (e) => (e && e.tagName === 'A' && /^https:/.test(e.href) && !!/#/.test(e.href) && !tried.includes(e.href) ? e.href : '');
+  let btn = null, url = '';
   if (admin) {
     const all = [...document.querySelectorAll('a,button')];
     btn = all.find((e) => {
-      if (/^알파리뷰$/.test(low(e))) return true;
-      if (!/^(관리하기|앱실행|실행하기|실행)$/.test(low(e))) return false;
+      if (/^알파리뷰(관리하기|실행|바로가기)?$/.test(low(e))) return true;
+      if (!/^(관리하기|앱실행|실행하기|실행|열기|바로가기)$/.test(low(e))) return false;
       for (let p = e.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) if (/알파리뷰/.test(low(p))) return [...p.querySelectorAll('a,button')].filter((x) => low(x) === low(e)).length === 1;
       return false;
     }) || null;
     url = web(btn);
-    if (!btn) apps = web(all.find((e) => /^(마이앱|내앱|앱관리|설치한앱|설치한앱관리)$/.test(low(e))));
-    if (btn) { btn.style.outline = '4px solid #ff6b2c'; btn.style.outlineOffset = '3px'; btn.scrollIntoView({ block: 'center' }); }
+    document.querySelectorAll('[data-by-al]').forEach((e) => e.removeAttribute('data-by-al'));
+    if (btn) { btn.setAttribute('data-by-al', '1'); btn.style.outline = '4px solid #ff6b2c'; btn.style.outlineOffset = '3px'; btn.scrollIntoView({ block: 'center' }); }
   }
   if (top) {
     let b = document.getElementById('byGuide');
@@ -55,7 +56,20 @@ function alPageGuide({ tried }) {
   }
   // 고칠 때 볼 것 · 앱 메뉴의 글자와 주소(물음표 뒤는 뺌)만
   const seen = admin ? [...document.querySelectorAll('a,button')].filter((e) => /앱|알파/.test(low(e)) && low(e).length < 30).slice(0, 40).map((e) => low(e) + ' → ' + String(e.href || e.getAttribute('onclick') || '').split('?')[0].slice(0, 160)) : [];
-  return { admin, path: location.host + location.pathname, url, apps, btn: !!btn, seen };
+  const near = admin && !btn ? [...document.querySelectorAll('body *')].filter((e) => /알파리뷰/.test(low(e)) && low(e).length < 200).slice(-3).map((e) => e.outerHTML.replace(/\?[^"' >]*/g, '').slice(0, 500)) : [];
+  return { admin, path: location.host + location.pathname, url, btn: !!btn, seen, near };
+}
+// 알파리뷰 단추를 대신 누른다 · 새 창은 크롬이 막으므로, 열려던 주소만 받아 확장이 직접 연다(화면 쪽 세계에서 돈다)
+async function alPageClick() {
+  const b = document.querySelector('[data-by-al]');
+  if (!b) return '';
+  const open = window.open; let url = '';
+  const fake = { closed: false, focus() {}, close() {} };
+  Object.defineProperty(fake, 'location', { get: () => fake._l, set: (v) => { url = String(v); } });
+  fake._l = { set href(v) { url = String(v); }, get href() { return url; }, replace(v) { url = String(v); }, assign(v) { url = String(v); } };
+  window.open = (u) => { if (u && u !== 'about:blank') url = String(u); return fake; };
+  try { b.click(); for (let i = 0; i < 30 && !url; i++) await new Promise((r) => setTimeout(r, 100)); } finally { window.open = open; }
+  try { return url ? new URL(url, location.href).href : ''; } catch (e) { return ''; }
 }
 async function nvPageDetail(id) {
   try {
@@ -76,15 +90,32 @@ async function nvPageReply({ id, text, replyId }) {
 // ------------------------------------------------------
 
 const alOk = (r) => !!(r && r.ok && r.data && Array.isArray(r.data.results));
-// 로그인 표식은 이 크롬이 켜져 있는 동안만 기억한다(storage.session · 디스크에 안 남고 크롬을 끄면 사라짐) · 창을 닫아도 다시 로그인하지 않게
-const alTok = async () => (await chrome.storage.session.get('alTok')).alTok || '';
+// 로그인 표식을 이 크롬에 기억한다(확장 저장소 · 쿠키처럼 이 PC 에만 있고 알파리뷰에만 보냄 · 1.10.2~) · 크롬을 껐다 켜도 다시 로그인하지 않게
+const alTok = async () => (await chrome.storage.local.get('alTok')).alTok || '';
 async function alCall(tab, o) {
   const token = await alTok(), r = await nvExec(tab, alPageCall, { ...o, token });
-  if (r && r.ok && r.token && r.token !== token) await chrome.storage.session.set({ alTok: r.token });
+  if (r && r.ok && r.token && r.token !== token) await chrome.storage.local.set({ alTok: r.token });
   return r;
 }
 const alList = (tab, { from, to, page, size }) => alCall(tab, { path: '/v2/shops/5637/reviews?' + new URLSearchParams({ page_size: String(size), page: String(page), from_date: from, to_date: to, ordering: 'latest', shop_id: '5637' }) });
 const alReply = (tab, { id, text, replyId }) => alCall(tab, { method: 'PATCH', path: '/shops/5637/reviews/reviewlist/comment/update/' + encodeURIComponent(id), body: replyId ? { content: text, id: replyId } : { content: text } });
+// 카페24 관리자가 보이면 마이앱 › 알파리뷰로 대신 들어간다 · 관리자 화면이면 true
+async function alStep(tabId, tried, snap) {
+  const fr = (await nvLimit(chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: alPageGuide, args: [{ tried }] }), 8000).catch(() => [])).filter((x) => x.result && x.result.admin), ad = fr.map((x) => x.result);
+  if (!ad.length) return false;
+  ad.forEach((x) => snap({ path: x.path, btn: x.btn, seen: x.seen, near: x.near }));
+  const hit = fr.find((x) => x.result.btn);
+  let go = hit ? hit.result.url : '';
+  if (hit && !go && !tried.includes('click')) {
+    tried.push('click');
+    const c = await nvLimit(chrome.scripting.executeScript({ target: { tabId, frameIds: [hit.frameId] }, world: 'MAIN', func: alPageClick }), 8000).catch(() => []);
+    go = (c[0] && c[0].result) || '';
+    snap({ click: go.split('?')[0] || '주소 없음' });
+  }
+  if (!hit && !tried.includes(CAFE24_APPS)) go = CAFE24_APPS;
+  if (/^https:\/\/([\w-]+\.)*(cafe24|alphwidget|cafe24api)\.com\//.test(go)) { tried.push(go); snap({ go: go.split('?')[0] }); await chrome.tabs.update(tabId, { url: go }).catch(() => {}); }
+  return true;
+}
 // 로그인된 알파리뷰 탭 찾기 · 없으면 창을 내려 둔 채 열어 보고, 로그인이 필요하면 login 일 때만 카페24 관리자 로그인 창을 띄운다
 // (알파리뷰는 따로 로그인 화면이 없고, 카페24 관리자 › 앱 › 알파리뷰 관리하기로 들어가면 로그인된다)
 async function alOpen(job, login) {
@@ -112,13 +143,26 @@ async function alOpen(job, login) {
     tries++;
     if (alOk(await probe(tab))) return tab;
   }
+  // 카페24 관리자에 로그인돼 있으면 내려 둔 창에서 알파리뷰까지 저절로 들어간다(리뷰 업데이트도 여기까지는 한다)
+  const tried = [CAFE24_APPS];
+  job.say('자사몰에 자동으로 들어가는 중');
+  await chrome.tabs.update(tab, { url: CAFE24_APPS }).catch(() => {});
+  for (let i = 0, seen = false, away = 0; i < 15 && away < 3; i++) {
+    if (job.stop) throw new Error('멈췄습니다');
+    await nvSleep(1000);
+    const t = await chrome.tabs.get(tab).catch(() => null);
+    if (!t) break;
+    if (t.status !== 'complete') continue;
+    if (/^https:\/\/([\w-]+\.)*alphwidget\.com\//.test(t.url || '') || tried.includes('click')) { id = await find(); if (id != null) return id; }
+    if (await alStep(tab, tried, snap)) seen = true; else if (!seen) away++;
+  }
   if (!login) throw Object.assign(new Error('자사몰(알파리뷰) 로그인이 필요합니다'), { login: true });
   // 앱을 누르면 새 탭으로 열리므로 탭이 보이는 보통 창으로 띄운다
   if (await chrome.tabs.get(tab).catch(() => null)) await chrome.tabs.update(tab, { url: CAFE24_LOGIN });
   await chrome.windows.update(win.id, { state: 'normal', focused: true }).catch(() => {});
   await chrome.windows.update(win.id, { width: 1280, height: 880 }).catch(() => {});
   job.say('열린 창에서 카페24 관리자로 로그인해 주세요 · 그다음 할 일은 그 창 아래에 나옵니다');
-  const tried = [];
+  tried.length = 0;
   for (const t0 = Date.now(); Date.now() - t0 < NV_LOGIN_MS;) {
     if (job.stop) throw new Error('멈췄습니다');
     await nvSleep(1500);
@@ -131,13 +175,7 @@ async function alOpen(job, login) {
     if (!(await chrome.windows.get(win.id).catch(() => null))) { job.winId = null; throw new Error('로그인 창을 닫아 멈췄습니다'); }
     for (const t of await chrome.tabs.query({ windowId: win.id, active: true, url: 'https://*.cafe24.com/*' })) {
       if (t.status !== 'complete') continue;
-      const fr = (await nvLimit(chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, func: alPageGuide, args: [{ tried }] }), 8000).catch(() => [])).map((x) => x.result).filter(Boolean);
-      const ad = fr.filter((x) => x.admin);
-      if (!ad.length) continue;
-      ad.forEach((x) => snap({ path: x.path, btn: x.btn, seen: x.seen }));
-      job.say('카페24 로그인됨 · 그 창에서 앱 › 마이앱 › 알파리뷰 "관리하기"를 눌러 주세요');
-      const go = (ad.find((x) => x.url) || {}).url || (ad.some((x) => x.btn) ? '' : (ad.find((x) => x.apps) || {}).apps);
-      if (go) { tried.push(go); snap({ go: go.split('?')[0] }); await chrome.tabs.update(t.id, { url: go }).catch(() => {}); }
+      if (await alStep(t.id, tried, snap)) job.say('카페24 로그인됨 · 알파리뷰로 들어가는 중 · 멈춰 있으면 그 창 아래 안내대로 눌러 주세요');
     }
   }
   throw new Error('10분 동안 로그인되지 않아 멈췄습니다');
