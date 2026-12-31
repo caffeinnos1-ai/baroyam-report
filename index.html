@@ -43869,7 +43869,7 @@ window.baroyamReviews=(function(){
     if(sending()){ note('답글을 보내는 중입니다 · 끝난 뒤 다시 눌러 주세요'); return; }
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
     if(!ver[0]){ note('네이버·쿠팡 리뷰 업데이트는 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 됩니다 · 휴대폰이나 다른 PC에서는 모아 둔 리뷰를 보기만 합니다. 설치 방법은 어드민 판매·재고의 어드민 수집과 같습니다.',true); return; }
-    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010002){ note('확장 프로그램을 새 버전(1.10.2)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
+    if(ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010003){ note('확장 프로그램을 새 버전(1.10.3)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)한 뒤 다시 눌러 주세요.',true); return; }
     const v=runPick.value; if(!v) return;
     const to=v.end>kst()?kst():v.end;
     S.done=[]; S.bad=false; S.q2=plats; S.login=!!login; busy(true); next(v.start,to);
@@ -43951,7 +43951,7 @@ window.baroyamReviews=(function(){
   function reply(r,text){
     if(S.busy){ S.send[r.id]={msg:'리뷰를 모으는 중입니다 · 끝난 뒤 다시 눌러 주세요',bad:1}; detail(); return; }
     const ver=(document.documentElement.dataset.baroyamInvExt||'').split('.').map(Number);
-    if(!ver[0]||ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010002){ S.send[r.id]={msg:ver[0]?'확장 프로그램을 새 버전(1.10.2)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)해 주세요':'답글은 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 보낼 수 있습니다',bad:1}; detail(); return; }
+    if(!ver[0]||ver[0]*1e6+(ver[1]||0)*1e3+(ver[2]||0)<1010003){ S.send[r.id]={msg:ver[0]?'확장 프로그램을 새 버전(1.10.3)으로 바꿔 주세요 · chrome://extensions 에서 "김비서AI 확장프로그램"의 새로고침(↻)을 누르고, 이 화면도 새로고침(F5)해 주세요':'답글은 "김비서AI 확장프로그램"이 깔린 PC 크롬에서 보낼 수 있습니다',bad:1}; detail(); return; }
     S.edit[r.id]=text; S.send[r.id]={on:1,msg:'보내는 중…'}; detail();
     window.postMessage({source:'baroyam-dashboard',type:'review-reply',rid:r.id,p:isC(r)?'al':'nv',id:isC(r)?r.a:r.id,text,prev:r.rp||'',day:kst(r.at)},location.origin);
   }
@@ -43976,7 +43976,7 @@ window.baroyamReviews=(function(){
   });
   window.addEventListener('message',async e=>{
     const d=e.data;
-    if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||/^reply-/.test(d.type)||!S.buf) return;
+    if(e.source!==window||!d||d.source!=='baroyam-nv-ext'||/^reply-/.test(d.type)||(!S.buf&&d.type!=='snap')) return;
     if(d.type==='status'){ note(d.message); return; }
     /* 쿠팡에서 막혔을 때의 화면 모양(단추·제목 글자만) · 고칠 때 보려고 남긴다 */
     if(d.type==='snap'){ db().fileUpload(BK,(d.al?ROOTS.al:ROOTS.cp)+'/_fail/'+Date.now()+'_'+uid()+'.json',new File([JSON.stringify({at:new Date().toISOString(),message:d.message,ver:d.ver,snap:d.snap})],'r.json',{type:'application/json'})).catch(x=>console.error(x)); return; }
@@ -44057,7 +44057,7 @@ window.baroyamReviews=(function(){
       +'<div><dt>리뷰 번호</dt><dd>'+esc(r.p==='cp'?'쿠팡은 번호를 주지 않음':r.id.replace('c24:',''))+'</dd></div><div><dt>구분</dt><dd>'+esc(r.k||'일반')+' 리뷰</dd></div></dl>'
       +(canReply(r)&&(!r.ra||S.fix===r.id)?compose(r,sd):r.ra<0?'<div class="rv-reply">'+(isC(r)&&S.runs.al&&kst(r.at)<=S.runs.al.to&&kst(r.at)>=S.runs.al.from?'이 리뷰는 알파리뷰에서 짝을 찾지 못해 여기서 답글을 달 수 없습니다 · 아래 알파리뷰 관리에서 달아 주세요':isC(r)?'위의 <b style="display:inline">자사몰 로그인</b>을 한 번 하면 답글 상태를 확인하고 여기서 바로 답글을 달 수 있습니다':'쿠팡 상품평에는 답글 정보가 없습니다')+'</div>':r.ra?'<div class="rv-reply"><b>판매자 답글'+(r.rpAt&&!isNaN(Date.parse(r.rpAt))?' · '+when(r.rpAt):'')+'</b>'+esc(r.rp||'답글이 달려 있습니다(글은 읽지 못했습니다)')+'</div>'+(sd?'<p class="rv-comp-m'+(sd.bad?' is-bad':'')+'">'+esc(sd.msg)+'</p>':'')+(canReply(r)&&r.rp?'<div class="ui-btn-row"><button type="button" class="ui-btn ghost sm" data-fix>답글 고치기</button></div>':''):'<div class="rv-reply">아직 답글이 없습니다</div>')
       +'<div class="ui-btn-row">'+(link?'<a class="ui-btn ghost" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">상품 페이지 열기</a>':'')
-      +'<a class="ui-btn soft" href="'+(isC(r)?'https://alphwidget.com/dashboard/review/list/list':r.p==='cp'?'https://wing.coupang.com/tenants/cs/product/review':'https://sell.smartstore.naver.com/#/review/search')+'" target="_blank" rel="noopener noreferrer">'+(isC(r)?'알파리뷰 관리':r.p==='cp'?'쿠팡 윙 상품평':'스마트스토어 리뷰 관리')+'</a></div>';
+      +'<a class="ui-btn soft" href="'+(isC(r)?'https://alphwidget.com/dashboard/review/manage/reviews':r.p==='cp'?'https://wing.coupang.com/tenants/cs/product/review':'https://sell.smartstore.naver.com/#/review/search')+'" target="_blank" rel="noopener noreferrer">'+(isC(r)?'알파리뷰 관리':r.p==='cp'?'쿠팡 윙 상품평':'스마트스토어 리뷰 관리')+'</a></div>';
   }
   /* 답글 쓰는 칸 · AI 추천을 미리 넣어 두고, 고친 글은 다른 리뷰를 보고 와도 남는다 */
   const RMAX=1000;

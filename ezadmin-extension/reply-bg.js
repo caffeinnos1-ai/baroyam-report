@@ -5,27 +5,34 @@
 // 보내기 직전에 지금 달린 답글을 다시 읽어, ERP 가 알던 것과 다르면 덮어쓰지 않고 알려 준다 · 보낸 뒤에는 다시 읽어 정말 달렸는지 본다.
 // nvOpen·nvExec·nvHidden·nvSleep 은 naver-bg.js 것을 같이 쓴다.
 
-const AL_URL = 'https://alphwidget.com/dashboard/review/list/list';
+const AL_URL = 'https://alphwidget.com/dashboard/review/manage/reviews';
 const CAFE24_APPS = 'https://caffeinnos3.cafe24.com/disp/admin/shop1/myapps/list';
 const CAFE24_LOGIN = 'https://eclogin.cafe24.com/Shop/';
 
 // ---- 화면 안에서 도는 함수(바깥 변수를 쓰지 못함) ----
 // 알파리뷰는 로그인 표식을 쿠키가 아니라 그 탭의 sessionStorage('token')에 둔다 → 같이 보내지 않으면 로그인해도 403(2026-12-31 자사몰 로그인이 멈춘 원인).
 // 새 로그인 방식(core_kc_access 쿠키)도 있어 차례로 써 보고, 401·403 이 아닌 첫 답을 쓴다
+// 리뷰 서버는 X-Alpha-Shop-Id 가 붙은 요청을 크롬 단계에서 막는다(CORS) → 그 방식은 맨 뒤에만 둔다(1.10.2 까지 답글이 HTTP 0 으로 실패한 원인).
+// 답글(PATCH)은 두 번 보내면 안 되므로, 먼저 읽기로 통하는 방식을 찾은 뒤 그 방식으로만 한 번 보낸다
 async function alPageCall({ method, path, body, token }) {
   const mine = sessionStorage.getItem('token') || '', ck = (document.cookie.split('; ').find((c) => c.startsWith('core_kc_access=')) || '').slice(15);
   const ways = [...new Set([mine, token].filter(Boolean))].map((t) => ({ token: t, h: { Authorization: 'Token ' + t } }));
-  if (ck) ways.unshift({ token: mine, h: { Authorization: 'Bearer ' + decodeURIComponent(ck), 'X-Alpha-Shop-Id': '5637' } });
+  if (ck) { const a = 'Bearer ' + decodeURIComponent(ck); ways.push({ token: mine, h: { Authorization: a } }, { token: mine, h: { Authorization: a, 'X-Alpha-Shop-Id': '5637' } }); }
   if (!ways.length) ways.push({ token: '', h: {} });
+  const write = !!method && method !== 'GET', day = new Date().toISOString().slice(0, 10);
   let out = { ok: false, status: 0, data: null };
   for (const w of ways) {
+    if (write) {
+      const p = await fetch('https://review.alphwidget.com/v2/shops/5637/reviews?page_size=1&page=1&from_date=' + day + '&to_date=' + day + '&ordering=latest&shop_id=5637', { credentials: 'include', headers: { Accept: 'application/json', ...w.h } }).catch(() => null);
+      if (!p || !p.ok) { out = { ok: false, status: p ? p.status : out.status, data: null }; continue; }
+    }
     try {
       const h = { Accept: 'application/json', ...w.h };
       if (body) h['Content-Type'] = 'application/json';
       const r = await fetch('https://review.alphwidget.com' + path, { method: method || 'GET', credentials: 'include', headers: h, body: body ? JSON.stringify(body) : undefined });
-      out = { ok: r.ok, status: r.status, data: await r.json().catch(() => null), token: w.token };
+      out = { ok: r.ok, status: r.status, data: await r.json().catch(() => null), token: w.token, h: w.h };
       if (![401, 403].includes(r.status)) break;
-    } catch (e) { out = { ok: false, status: 0, data: null }; if (method && method !== 'GET') break; }
+    } catch (e) { out = { ok: false, status: 0, data: null, h: w.h, err: String(e.message || e) }; if (write) break; }
   }
   out.has = { token: !!mine, saved: !!token, cookie: !!ck };
   return out;
@@ -98,7 +105,16 @@ async function alCall(tab, o) {
   return r;
 }
 const alList = (tab, { from, to, page, size }) => alCall(tab, { path: '/v2/shops/5637/reviews?' + new URLSearchParams({ page_size: String(size), page: String(page), from_date: from, to_date: to, ordering: 'latest', shop_id: '5637' }) });
-const alReply = (tab, { id, text, replyId }) => alCall(tab, { method: 'PATCH', path: '/shops/5637/reviews/reviewlist/comment/update/' + encodeURIComponent(id), body: replyId ? { content: text, id: replyId } : { content: text } });
+const alReplyReq = ({ id, text, replyId }) => ({ method: 'PATCH', path: '/shops/5637/reviews/reviewlist/comment/update/' + encodeURIComponent(id), body: replyId ? { content: text, id: replyId } : { content: text } });
+const alReply = (tab, o) => alCall(tab, alReplyReq(o));
+// 화면 안에서 보낸 답글이 크롬에 막혔을 때만(HTTP 0) 확장이 직접 보낸다 · 확장은 그 막힘을 받지 않고, 서버가 거절한 이유도 읽을 수 있다
+async function alDirect(o, h) {
+  const q = alReplyReq(o);
+  try {
+    const r = await nvLimit(fetch('https://review.alphwidget.com' + q.path, { method: q.method, credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...h }, body: JSON.stringify(q.body) }), 20000);
+    return { ok: r.ok, status: r.status, data: await r.json().catch(() => null) };
+  } catch (e) { return { ok: false, status: 0, data: null, err: String(e.message || e) }; }
+}
 // 카페24 관리자가 보이면 마이앱 › 알파리뷰로 대신 들어간다 · 관리자 화면이면 true
 async function alStep(tabId, tried, snap) {
   const fr = (await nvLimit(chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: alPageGuide, args: [{ tried }] }), 8000).catch(() => [])).filter((x) => x.result && x.result.admin), ad = fr.map((x) => x.result);
@@ -230,12 +246,21 @@ async function rpSend(job, m) {
   const cur = await now();
   if (cur && rpSame(cur.text, m.text)) return { reply: cur };
   if (cur && !rpSame(cur.text, m.prev)) return { exists: cur };
-  const o = { id: m.id, text: m.text, replyId: cur ? cur.id : '' }, r = await (nv ? nvExec(job.tab, nvPageReply, o) : alReply(job.tab, o));
+  const o = { id: m.id, text: m.text, replyId: cur ? cur.id : '' };
+  let r = await (nv ? nvExec(job.tab, nvPageReply, o) : alReply(job.tab, o));
   // 응답이 끊겼어도 달렸을 수 있어, 실패로 알리기 전에 다시 읽어 본다
-  let after = null;
-  for (let i = 0; i < 4 && !(after && rpSame(after.text, m.text)); i++) { if (i) await nvSleep(700); after = await now().catch(() => null); if (r && !r.ok && r.status) break; }
+  let after = null, read = false;
+  const check = async () => { for (let i = 0; i < 4 && !(after && rpSame(after.text, m.text)); i++) { if (i) await nvSleep(700); read = true; after = await now().catch(() => { read = false; return null; }); if (r && !r.ok && r.status) break; } };
+  await check();
+  // 안 달린 것을 확실히 읽었을 때만 한 번 더 보낸다(두 번 달리지 않게)
+  if (!nv && r && !r.ok && !r.status && r.h && read && !(after && rpSame(after.text, m.text))) {
+    if (job.snap) job.snap({ reply: 0, err: r.err, has: r.has });
+    r = await alDirect(o, r.h);
+    await check();
+  }
+  if (!nv && job.snap && !(r && r.ok)) job.snap({ reply: (r && r.status) || 0, err: r && r.err, has: r && r.has, said: JSON.stringify((r && r.data) || '').slice(0, 300) });
   if (after && rpSame(after.text, m.text)) return { reply: after };
-  if (!r || !r.ok) throw Object.assign(new Error(r && rpAuth(r.status) ? (nv ? '스마트스토어' : '알파리뷰') + ' 로그인이 풀렸거나 답글 권한이 없습니다 · 다시 눌러 주세요' : ((r && r.message) || '답글이 등록되지 않았습니다') + '(HTTP ' + ((r && r.status) || 0) + ')'), { auth: r && rpAuth(r.status) });
+  if (!r || !r.ok) throw Object.assign(new Error(r && rpAuth(r.status) ? (nv ? '스마트스토어' : '알파리뷰') + ' 로그인이 풀렸거나 답글 권한이 없습니다 · 다시 눌러 주세요' : ((r && (r.message || (r.data && typeof r.data.detail === 'string' && r.data.detail) || (r.data && typeof r.data.message === 'string' && r.data.message))) || '답글이 등록되지 않았습니다') + '(HTTP ' + ((r && r.status) || 0) + ')'), { auth: r && rpAuth(r.status) });
   throw new Error('보냈지만 달렸는지 확인하지 못했습니다 · 판매자센터에서 확인해 주세요');
 }
 const rpOpen = new Set();   // 답글용으로 열어 둔 창 · 수집을 시작하기 전에 닫는다(수집이 그 탭을 쓰다가 닫히지 않게)
@@ -251,6 +276,7 @@ chrome.runtime.onConnect.addListener((port) => {
       const post = (o) => { try { port.postMessage({ rid: m.rid, ...o }); } catch (e) {} };
       const job = jobs[m.p] || (jobs[m.p] = { port, stop: false, winId: null, tab: null, dashTab: port.sender && port.sender.tab });
       job.say = (message) => post({ type: 'reply-status', message });
+      job.snap = (snap) => { try { port.postMessage({ type: 'snap', al: 1, ver: chrome.runtime.getManifest().version, snap }); } catch (e) {} };
       try {
         if (!/^(nv|al)$/.test(m.p) || !m.id || !String(m.text || '').trim()) throw new Error('보낼 답글이 비어 있습니다');
         if (nvRunning) throw new Error('리뷰를 모으는 중입니다 · 끝난 뒤 다시 눌러 주세요');
